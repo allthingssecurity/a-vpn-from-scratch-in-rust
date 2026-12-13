@@ -1,0 +1,150 @@
+# pouch-lab$ sudo sh ch08-cookies/netns.sh <step>   (README steps 7, 8, 9 and 13, once each at tag ch08, then step 7 again; only the summary lines are kept: Raghav's load, the pings, Manav's tally, Raghav's per-second counts; the book's own runs are ch08-wall.txt and ch08-flood*.txt)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+--- sudo env POUCH=<chapter 7's pouch> sh ch08-cookies/netns.sh wall
+Raghav's pouch over those 15 s: 100% of one processor
+the lab VM over those 15 s: 63% busy (both processors)
+16 packets transmitted, 1 received, 93.75% packet loss, time 15384ms
+Manav: 1999989 letters 1 in 20.0 s (99998 a second), from 254 made-up addresses (1880628 address-and-port pairs) in 203.0.113.0/24; 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 0 cookie replies (64 bytes each) and 0 other letters
+--- sudo sh ch08-cookies/netns.sh flood
+Raghav's pouch over those 15 s: 52% of one processor
+the lab VM over those 15 s: 30% busy (both processors)
+16 packets transmitted, 12 received, 25% packet loss, time 15379ms
+Manav: 1999986 letters 1 in 20.0 s (99998 a second), from 254 made-up addresses (1880625 address-and-port pairs) in 203.0.113.0/24; 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 1998059 cookie replies (64 bytes each) and 0 other letters
+   1.622 s  Raghav: the last second: 40 letters 1, 0 cookie replies, 0 with mac2, 40 X25519 runs
+   2.622 s  Raghav: the last second: 100130 letters 1, 100120 cookie replies, 0 with mac2, 10 X25519 runs
+   3.622 s  Raghav: the last second: 100008 letters 1, 100008 cookie replies, 0 with mac2, 0 X25519 runs
+   4.622 s  Raghav: the last second: 100026 letters 1, 100026 cookie replies, 0 with mac2, 0 X25519 runs
+   5.631 s  Raghav: the last second: 100912 letters 1, 100912 cookie replies, 0 with mac2, 0 X25519 runs
+   6.641 s  Raghav: the last second: 100896 letters 1, 100896 cookie replies, 0 with mac2, 0 X25519 runs
+   7.650 s  Raghav: the last second: 100900 letters 1, 100900 cookie replies, 0 with mac2, 0 X25519 runs
+   8.659 s  Raghav: the last second: 100895 letters 1, 100894 cookie replies, 1 with mac2, 1 X25519 runs
+   9.669 s  Raghav: the last second: 100937 letters 1, 100937 cookie replies, 0 with mac2, 0 X25519 runs
+  10.668 s  Raghav: the last second: 99968 letters 1, 99968 cookie replies, 0 with mac2, 0 X25519 runs
+  11.668 s  Raghav: the last second: 99683 letters 1, 99683 cookie replies, 0 with mac2, 0 X25519 runs
+  12.668 s  Raghav: the last second: 99982 letters 1, 99982 cookie replies, 0 with mac2, 0 X25519 runs
+  13.677 s  Raghav: the last second: 100891 letters 1, 100891 cookie replies, 0 with mac2, 0 X25519 runs
+  14.685 s  Raghav: the last second: 100814 letters 1, 100814 cookie replies, 0 with mac2, 0 X25519 runs
+  15.695 s  Raghav: the last second: 100932 letters 1, 100932 cookie replies, 0 with mac2, 0 X25519 runs
+  16.704 s  Raghav: the last second: 100921 letters 1, 100921 cookie replies, 0 with mac2, 0 X25519 runs
+  17.713 s  Raghav: the last second: 100892 letters 1, 100892 cookie replies, 0 with mac2, 0 X25519 runs
+  18.722 s  Raghav: the last second: 100916 letters 1, 100916 cookie replies, 0 with mac2, 0 X25519 runs
+  19.731 s  Raghav: the last second: 100927 letters 1, 100927 cookie replies, 0 with mac2, 0 X25519 runs
+  20.731 s  Raghav: the last second: 99643 letters 1, 99643 cookie replies, 0 with mac2, 0 X25519 runs
+  21.734 s  Raghav: the last second: 87798 letters 1, 87798 cookie replies, 0 with mac2, 0 X25519 runs
+--- sudo sh ch08-cookies/netns.sh flood --no-cookies
+Raghav's pouch over those 15 s: 100% of one processor
+the lab VM over those 15 s: 64% busy (both processors)
+16 packets transmitted, 0 received, 100% packet loss, time 15365ms
+Manav: 1999972 letters 1 in 20.0 s (99998 a second), from 254 made-up addresses (1880613 address-and-port pairs) in 203.0.113.0/24; 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 0 cookie replies (64 bytes each) and 0 other letters
+   1.528 s  Raghav: the last second: 229 letters 1, 0 cookie replies, 0 with mac2, 229 X25519 runs
+   2.538 s  Raghav: the last second: 22377 letters 1, 0 cookie replies, 0 with mac2, 22377 X25519 runs
+   3.546 s  Raghav: the last second: 22254 letters 1, 0 cookie replies, 0 with mac2, 22254 X25519 runs
+   4.556 s  Raghav: the last second: 22418 letters 1, 0 cookie replies, 0 with mac2, 22418 X25519 runs
+   5.565 s  Raghav: the last second: 22211 letters 1, 0 cookie replies, 0 with mac2, 22211 X25519 runs
+   6.574 s  Raghav: the last second: 22406 letters 1, 0 cookie replies, 0 with mac2, 22406 X25519 runs
+   7.575 s  Raghav: the last second: 21748 letters 1, 0 cookie replies, 0 with mac2, 21748 X25519 runs
+   8.585 s  Raghav: the last second: 21870 letters 1, 0 cookie replies, 0 with mac2, 21870 X25519 runs
+   9.584 s  Raghav: the last second: 21920 letters 1, 0 cookie replies, 0 with mac2, 21920 X25519 runs
+  10.588 s  Raghav: the last second: 21905 letters 1, 0 cookie replies, 0 with mac2, 21905 X25519 runs
+  11.596 s  Raghav: the last second: 22147 letters 1, 0 cookie replies, 0 with mac2, 22147 X25519 runs
+  12.605 s  Raghav: the last second: 22700 letters 1, 0 cookie replies, 0 with mac2, 22700 X25519 runs
+  13.614 s  Raghav: the last second: 22142 letters 1, 0 cookie replies, 0 with mac2, 22142 X25519 runs
+  14.622 s  Raghav: the last second: 22295 letters 1, 0 cookie replies, 0 with mac2, 22295 X25519 runs
+  15.630 s  Raghav: the last second: 22238 letters 1, 0 cookie replies, 0 with mac2, 22238 X25519 runs
+  16.639 s  Raghav: the last second: 22053 letters 1, 0 cookie replies, 0 with mac2, 22053 X25519 runs
+  17.648 s  Raghav: the last second: 22248 letters 1, 0 cookie replies, 0 with mac2, 22248 X25519 runs
+  18.657 s  Raghav: the last second: 22519 letters 1, 0 cookie replies, 0 with mac2, 22519 X25519 runs
+  19.665 s  Raghav: the last second: 22251 letters 1, 0 cookie replies, 0 with mac2, 22251 X25519 runs
+  20.665 s  Raghav: the last second: 21961 letters 1, 0 cookie replies, 0 with mac2, 21961 X25519 runs
+  21.672 s  Raghav: the last second: 18979 letters 1, 0 cookie replies, 0 with mac2, 18979 X25519 runs
+--- sudo sh ch08-cookies/netns.sh flood --quick-fix-rate-limit
+Raghav's pouch over those 15 s: 35% of one processor
+the lab VM over those 15 s: 35% busy (both processors)
+16 packets transmitted, 12 received, 25% packet loss, time 15349ms
+Manav: 1999980 letters 1 in 20.0 s (99998 a second), from 254 made-up addresses (1880620 address-and-port pairs) in 203.0.113.0/24; 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 0 cookie replies (64 bytes each) and 0 other letters
+   1.522 s  Raghav: the last second: 184 letters 1, 0 cookie replies, 0 with mac2, 184 X25519 runs
+   2.532 s  Raghav: the last second: 95975 letters 1, 0 cookie replies, 0 with mac2, 6074 X25519 runs
+   3.541 s  Raghav: the last second: 100841 letters 1, 0 cookie replies, 0 with mac2, 5146 X25519 runs
+   4.550 s  Raghav: the last second: 100850 letters 1, 0 cookie replies, 0 with mac2, 5092 X25519 runs
+   5.558 s  Raghav: the last second: 100840 letters 1, 0 cookie replies, 0 with mac2, 5091 X25519 runs
+   6.568 s  Raghav: the last second: 100577 letters 1, 0 cookie replies, 0 with mac2, 5136 X25519 runs
+   7.568 s  Raghav: the last second: 100037 letters 1, 0 cookie replies, 0 with mac2, 5075 X25519 runs
+   8.577 s  Raghav: the last second: 100838 letters 1, 0 cookie replies, 0 with mac2, 5193 X25519 runs
+   9.585 s  Raghav: the last second: 100826 letters 1, 0 cookie replies, 0 with mac2, 5127 X25519 runs
+  10.593 s  Raghav: the last second: 100825 letters 1, 0 cookie replies, 0 with mac2, 5105 X25519 runs
+  11.603 s  Raghav: the last second: 100267 letters 1, 0 cookie replies, 0 with mac2, 5096 X25519 runs
+  12.610 s  Raghav: the last second: 100756 letters 1, 0 cookie replies, 0 with mac2, 5085 X25519 runs
+  13.618 s  Raghav: the last second: 100759 letters 1, 0 cookie replies, 0 with mac2, 5146 X25519 runs
+  14.627 s  Raghav: the last second: 100828 letters 1, 0 cookie replies, 0 with mac2, 5172 X25519 runs
+  15.635 s  Raghav: the last second: 100820 letters 1, 0 cookie replies, 0 with mac2, 5129 X25519 runs
+  16.643 s  Raghav: the last second: 100787 letters 1, 0 cookie replies, 0 with mac2, 5110 X25519 runs
+  17.651 s  Raghav: the last second: 100839 letters 1, 0 cookie replies, 0 with mac2, 5090 X25519 runs
+  18.660 s  Raghav: the last second: 100806 letters 1, 0 cookie replies, 0 with mac2, 5087 X25519 runs
+  19.668 s  Raghav: the last second: 100443 letters 1, 0 cookie replies, 0 with mac2, 5139 X25519 runs
+  20.678 s  Raghav: the last second: 100941 letters 1, 0 cookie replies, 0 with mac2, 5189 X25519 runs
+  21.684 s  Raghav: the last second: 82521 letters 1, 0 cookie replies, 0 with mac2, 4152 X25519 runs
+--- sudo env FROM=192.0.2.1 sh ch08-cookies/netns.sh flood --quick-fix-rate-limit
+Raghav's pouch over those 15 s: 13% of one processor
+the lab VM over those 15 s: 20% busy (both processors)
+16 packets transmitted, 0 received, 100% packet loss, time 15366ms
+Manav: 1999970 letters 1 in 20.0 s (99998 a second), from 1 made-up addresses (64512 address-and-port pairs) (every one 192.0.2.1, someone else's); 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 0 cookie replies (64 bytes each) and 0 other letters
+   1.523 s  Raghav: the last second: 985 letters 1, 0 cookie replies, 0 with mac2, 5 X25519 runs
+   2.532 s  Raghav: the last second: 100846 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+   3.532 s  Raghav: the last second: 99980 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+   4.540 s  Raghav: the last second: 100752 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+   5.548 s  Raghav: the last second: 100809 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+   6.557 s  Raghav: the last second: 100825 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+   7.565 s  Raghav: the last second: 100863 letters 1, 0 cookie replies, 0 with mac2, 21 X25519 runs
+   8.574 s  Raghav: the last second: 100809 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+   9.582 s  Raghav: the last second: 100841 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+  10.591 s  Raghav: the last second: 100871 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+  11.599 s  Raghav: the last second: 100842 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+  12.607 s  Raghav: the last second: 100795 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+  13.607 s  Raghav: the last second: 100001 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+  14.615 s  Raghav: the last second: 100847 letters 1, 0 cookie replies, 0 with mac2, 21 X25519 runs
+  15.623 s  Raghav: the last second: 100798 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+  16.632 s  Raghav: the last second: 100874 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+  17.641 s  Raghav: the last second: 100874 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+  18.649 s  Raghav: the last second: 100793 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+  19.657 s  Raghav: the last second: 100809 letters 1, 0 cookie replies, 0 with mac2, 20 X25519 runs
+  20.665 s  Raghav: the last second: 100825 letters 1, 0 cookie replies, 0 with mac2, 21 X25519 runs
+  21.669 s  Raghav: the last second: 84812 letters 1, 0 cookie replies, 0 with mac2, 17 X25519 runs
+--- sudo env FROM=192.0.2.1 sh ch08-cookies/netns.sh flood
+Raghav's pouch over those 15 s: 42% of one processor
+the lab VM over those 15 s: 37% busy (both processors)
+16 packets transmitted, 12 received, 25% packet loss, time 15353ms
+Manav: 1999983 letters 1 in 20.0 s (99998 a second), from 1 made-up addresses (64512 address-and-port pairs) (every one 192.0.2.1, someone else's); 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 0 cookie replies (64 bytes each) and 0 other letters
+   1.528 s  Raghav: the last second: 964 letters 1, 914 cookie replies, 0 with mac2, 50 X25519 runs
+   2.531 s  Raghav: the last second: 99695 letters 1, 99695 cookie replies, 0 with mac2, 0 X25519 runs
+   3.530 s  Raghav: the last second: 99978 letters 1, 99978 cookie replies, 0 with mac2, 0 X25519 runs
+   4.531 s  Raghav: the last second: 100027 letters 1, 100027 cookie replies, 0 with mac2, 0 X25519 runs
+   5.531 s  Raghav: the last second: 99992 letters 1, 99992 cookie replies, 0 with mac2, 0 X25519 runs
+   6.530 s  Raghav: the last second: 99887 letters 1, 99887 cookie replies, 0 with mac2, 0 X25519 runs
+   7.539 s  Raghav: the last second: 100890 letters 1, 100890 cookie replies, 0 with mac2, 0 X25519 runs
+   8.548 s  Raghav: the last second: 100913 letters 1, 100912 cookie replies, 1 with mac2, 1 X25519 runs
+   9.557 s  Raghav: the last second: 100807 letters 1, 100807 cookie replies, 0 with mac2, 0 X25519 runs
+  10.559 s  Raghav: the last second: 99402 letters 1, 99402 cookie replies, 0 with mac2, 0 X25519 runs
+  11.568 s  Raghav: the last second: 100908 letters 1, 100908 cookie replies, 0 with mac2, 0 X25519 runs
+  12.568 s  Raghav: the last second: 99986 letters 1, 99986 cookie replies, 0 with mac2, 0 X25519 runs
+  13.577 s  Raghav: the last second: 100808 letters 1, 100808 cookie replies, 0 with mac2, 0 X25519 runs
+  14.586 s  Raghav: the last second: 100900 letters 1, 100900 cookie replies, 0 with mac2, 0 X25519 runs
+  15.594 s  Raghav: the last second: 100861 letters 1, 100861 cookie replies, 0 with mac2, 0 X25519 runs
+  16.603 s  Raghav: the last second: 100919 letters 1, 100919 cookie replies, 0 with mac2, 0 X25519 runs
+  17.603 s  Raghav: the last second: 100015 letters 1, 100015 cookie replies, 0 with mac2, 0 X25519 runs
+  18.604 s  Raghav: the last second: 100067 letters 1, 100067 cookie replies, 0 with mac2, 0 X25519 runs
+  19.604 s  Raghav: the last second: 100001 letters 1, 100001 cookie replies, 0 with mac2, 0 X25519 runs
+  20.614 s  Raghav: the last second: 100747 letters 1, 100747 cookie replies, 0 with mac2, 0 X25519 runs
+  21.620 s  Raghav: the last second: 90472 letters 1, 90472 cookie replies, 0 with mac2, 0 X25519 runs
+--- sudo env POUCH=<chapter 7's pouch> sh ch08-cookies/netns.sh wall   (again, for the refusal count, which the first pass did not keep)
+Raghav's pouch over those 15 s: 100% of one processor
+the lab VM over those 15 s: 63% busy (both processors)
+16 packets transmitted, 6 received, 62.5% packet loss, time 15272ms
+Manav: 1999975 letters 1 in 20.0 s (99998 a second), from 254 made-up addresses (1880615 address-and-port pairs) in 203.0.113.0/24; 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 0 cookie replies (64 bytes each) and 0 other letters
+lines 'Raghav refused ... the sealed static key does not open': 439850

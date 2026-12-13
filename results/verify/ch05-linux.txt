@@ -1,0 +1,21 @@
+# ch05, Linux: Ubuntu 26.04 LTS (aarch64, Lima VM pouch-lab made fresh on 2026-12-13 by sh code/lab/setup.sh vm and wggo, 2 CPUs, 4 GiB), kernel 7.0.0-28-generic, rustc 1.100.1, Python 3.14.4, wireguard-tools 1.0.20250521-1ubuntu1, wireguard-go v0.0.20250522-3-gb3bc704, go1.26.8, 2026-12-13
+# tag ch05 in the fresh clone on the Mac; sh code/chNN-*/run.sh in full: the Mac part, then the VM part through linux-box.sh run (a copy on the VM's own disk)
+
+commit 283e32e, version = "0.5.0"
+run.sh exit 0 (28 s): ch05: all runs match the book (results/raw/ch05-*.txt)
+results files rewritten: 10, untracked: 0
+changed lines beyond headers and order: 90
+Mac ports left: 0 tcp, 0 udp
+VM namespaces left: 
+VM links: lo eth0 lima0 
+results files rewritten by the run: ch05-byhand.txt ch05-ekta.txt ch05-first-light.txt ch05-hops.txt ch05-manav.txt ch05-nomac1.txt ch05-reverse.txt ch05-speed.txt ch05-test.txt ch05-timing.txt 
+
+# rerun after the dmesg fix (the kernel's log read from a time mark), tag ch05 moved to its side commit
+commit eedc97c, version = "0.5.0"
+run.sh exit 0 (27 s): ch05: all runs match the book (results/raw/ch05-*.txt)
+results files rewritten: 10, untracked: 0
+changed lines beyond headers and order: 90
+Mac ports left: 0 tcp, 0 udp
+VM namespaces left: 
+VM links: lo eth0 lima0 
+results files rewritten by the rerun: ch05-byhand.txt ch05-ekta.txt ch05-first-light.txt ch05-hops.txt ch05-manav.txt ch05-nomac1.txt ch05-reverse.txt ch05-speed.txt ch05-test.txt ch05-timing.txt 

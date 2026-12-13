@@ -1,0 +1,19 @@
+# sudo sh ch09-roaming/mac-sudo.sh full
+# the Mac: macOS 27.2.1, Apple M4 Pro, pouch 1.0.0, 2026-12-13, as root through sudo
+mac# ifconfig utun5 inet 10.9.0.1 10.9.0.2 mtu 1420 up
+mac# route -q -n add -inet 0.0.0.0/1 -interface utun5
+add net 0.0.0.0: gateway utun5
+mac# route -q -n add -inet 128.0.0.0/1 -interface utun5
+add net 128.0.0.0: gateway utun5
+mac# route -q -n add -inet VM_IP -interface bridge100   (the endpoint route, the way to the VM before)
+add host VM_IP: gateway bridge100
+mac# route -n get 198.51.100.80
+   route to: 198.51.100.80
+  interface: utun5
+mac# route -n get VM_IP
+  interface: bridge100
+mac# ping -c 3 10.9.0.2
+3 packets transmitted, 3 packets received, 0.0% packet loss
+   0.001 s  Ira: sent letter 1 (try 1), 148 bytes, to VM_IP:7701: pouch starts; clock 400000006b1ebdf114000000
+   0.001 s    if no letter 2 comes, again at 5.164 s (5000 ms + 164 ms of jitter)
+   0.007 s  Ira got: letter 2, 92 bytes, from VM_IP:7701: new keys, send 2e394c88..., receive 27230bba..., index 0xcf28c1f1; they become current

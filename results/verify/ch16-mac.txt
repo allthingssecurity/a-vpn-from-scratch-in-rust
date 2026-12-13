@@ -1,0 +1,15 @@
+# ch16, Mac: the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.95.0, Python 3.15.2 (and /usr/bin/python3 3.9.6), 2026-12-13
+# a fresh clone of the repository (no code/target of its own, shared CARGO_TARGET_DIR), git checkout -f ch16; pouch-check.sh, byhand.py with and without --answers, run.sh's Mac part (BOX set to no VM, so run.sh stops at its VM part by design; the full run is in ch16-linux.txt)
+
+commit ef96733; pouch version in Cargo.toml: version = "1.0.0"
+--- pouch-check.sh
+pouch-check exit 0 (24 s): pouch: builds clean, no dependency the book does not allow (rustc 1.100.1 (20ddd0171 2026-11-25))
+tests: 227 passed, 0 failed (all test binaries)
+--- byhand.py
+byhand --answers exit 0
+byhand: identical to results/raw/ch16-byhand.txt (      38 lines)
+byhand without --answers: no answers printed (      34 lines)
+--- run.sh, Mac part (BOX points at no VM, so it stops at the VM part)
+run.sh exit 1 (49 s): ch16: no lab VM no-vm-mac-only-check: sh code/lab/setup.sh vm
+ports left:        0 tcp,        0 udp
+Mac part's results compared with the tag's (header lines dropped): differences only in timings, test order and ephemeral ports

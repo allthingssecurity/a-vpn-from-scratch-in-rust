@@ -79,7 +79,8 @@ per_s = 5_000_000 / 8 / 1452
 print(f"§13.9 at 5 Mbit/s: 5,000,000 ÷ 8 ÷ 1,452 = {per_s:.0f} full letters a second; 1% of them = "
       f"{per_s / 100:.1f}, about {round(per_s / 100)} lost a second")
 print(f"§13.9 measured at 1% loss: direct 5 and 5 Mbit/s, relayed 14 and 15: {14 / 5:.1f} to {15 / 5:.1f} times as much")
-print(f"§13.9 another run at 1% loss: direct 6 and 6 Mbit/s, relayed 11 and 12: {11 / 6:.1f} to {12 / 6:.1f} times as much")
+print("§13.9 two more runs at 1% loss (ch13-meltdown-2.txt): direct 6 and 5, relayed 11 and 12; direct 6 and 5, relayed 12 and 9")
+print(f"§13.9 across the three runs: direct 5 to 6 Mbit/s, relayed 9 to 15: 9 ÷ 6 = {9 / 6:.1f}, 15 ÷ 5 = {15 / 5:.1f} times as much")
 mathis = 1380 * 8 / 0.020 * 1.22 / 0.01 ** 0.5 / 1e6
 print(f"§13.9 Mathis: √0.01 = {0.01 ** 0.5:.1f}; 1,380 × 8 ÷ 0.020 × 1.22 ÷ 0.1 = {mathis:.1f} Mbit/s")
 

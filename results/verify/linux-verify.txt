@@ -1,0 +1,71 @@
+# Final verification of every chapter (VERIFY.md), 2026-12-13. Linux: the lab VM pouch-lab, deleted and made
+# fresh by following ch00-setup.md (sh code/lab/setup.sh vm, then sh code/lab/setup.sh wggo): Ubuntu 26.04 LTS
+# (aarch64, Lima 2.2.0, 2 CPUs, 4 GiB), kernel 7.0.0-28-generic, Rust 1.100.1 (rustup), Python 3.14.4,
+# wireguard-tools 1.0.20250521-1ubuntu1, wireguard-go v0.0.20250522-3-gb3bc704 (Go 1.26.8, golang-go 2:1.26~1).
+# The Mac: macOS 27.2.1, Apple M4 Pro, Rust 1.100.1, Python 3.15.2 (and Apple's 3.9.6), Homebrew's
+# wireguard-tools v1.0.20260223 and wireguard-go v0.0.20250522. No sudo on the Mac.
+# Method: a fresh clone in a scratch folder (shared CARGO_TARGET_DIR, -j 2, niced); at each tag, on the Mac,
+# sh code/tools/pouch-check.sh, byhand.py with and without --answers, then the chapter's run.sh in full (its Mac
+# part, then its VM part through linux-box.sh run, a copy on the VM's own disk). run.sh's verdict is its own
+# checks (grep -q on every verdict the chapter quotes). Every results file it rewrote was then compared with the
+# tag's copy: apart from header lines and the order cargo prints tests in, the differences are timings and values
+# the system picks (kernel IP identifiers and checksums, capture timestamps, NAT and ephemeral ports, random
+# salts and ephemeral keys from /dev/urandom or the kernel, handshake ages, byte counts in wg show).
+# Full outputs: results/verify/chNN-mac.txt and chNN-linux.txt.
+
+ch00 (2026-12-13): PASS, with one deviation. On the Mac at tag ch01: cargo run printed "pouch 0.1.0", cargo test
+  53, 2, 13 (1 ignored), 3 and four parts with no tests, as printed; sh code/lab/setup.sh: every tool ok.
+  limactl delete --force pouch-lab, then sh code/lab/setup.sh vm: 65 s (Ubuntu's image already in Lima's cache),
+  the same last seven lines as the page; lima0 192.168.64.2/24, as printed. Deviation: the VM's
+  "git clone {{REPO}} vpn-book" cannot work yet (the repository is not public: "could not read Username"); the
+  clone was made from a git bundle of the local repository instead, then git checkout ch01 and cargo run printed
+  "pouch 0.1.0". cargo is on the PATH in a new VM shell, as the page says. sh code/lab/setup.sh wggo: 23 s.
+  Fixed on the way: tag ch01's lab env.sh and setup.sh still asked for python3 3.10 while the page (and Apple's
+  python3 3.9) says 3.9; ch01 got main's two lines (side commit).
+
+ch01: FIXED (text). Mac: pouch-check (71 tests), byhand identical (no answers without --answers). Linux: run.sh
+  12 s, all runs match the book; IP identifiers, capture times and round-trip times differ, and the fresh VM's
+  name lookup had no "[1au]" note and 33 bytes where the book's had 44 (section 1.3 now says the note may be
+  missing: 44 - 33 = 11 bytes).
+ch02: PASS. Mac: pouch-check (77 tests), byhand identical. Linux: run.sh 73 s, all runs match the book; captures
+  differ in IP identifiers, checksums, ping payload times and the VM's IPv6 announcements. Tag ch02 got the Mac
+  sudo captures (mac-sudo.sh's no-name line, ch02-mac-sudo-tun/tunnel/vm.txt) as on main.
+ch03: PASS. Mac: pouch-check (120 tests), byhand identical. Linux: run.sh 48 s, all runs match the book; seal
+  speeds differ.
+ch04: PASS. Mac: pouch-check (133 tests), byhand identical. Linux: run.sh 38 s, all runs match the book; the
+  salts differ, as the chapter says they will (/dev/urandom).
+ch05: FIXED (script). Mac: pouch-check (145 tests), byhand identical. Linux: run.sh 28 s, all runs match the book
+  on the first run; vm.sh read the kernel's log from a line count, which reads nothing once the log is full (see
+  ch15); fixed, rerun 27 s, all runs match the book, the kernel's lines present.
+ch06: FIXED (script, as ch05). Mac: pouch-check (154 tests), byhand identical. Linux: run.sh 153 s, then 151 s
+  after the fix: all runs match the book.
+ch07: FIXED (script, as ch05). Mac: pouch-check (161 tests), byhand identical. Linux: run.sh 1302 s, then 1298 s
+  after the fix: all runs match the book.
+ch08: FIXED (script, as ch05). Mac: pouch-check (169 tests), byhand identical. Linux: run.sh 348 s, then 345 s
+  after the fix: all runs match the book.
+ch09: FIXED (script, as ch05). Mac: pouch-check (177 tests), byhand identical. Linux: run.sh 323 s, then 316 s
+  after the fix (netns.sh routing-kernel's dmesg mark): all runs match the book. Tag ch09 got mac-sudo.sh's
+  no-name line and ch09-mac-sudo-full.txt as on main; tags ch10 and ch11 had an older ch09 netns.sh (without the
+  modprobe before the debug switch) and now carry main's.
+ch10: PASS on the second run. Mac: pouch-check (184 tests), byhand identical. Linux: the first run stopped after
+  the Mac part (89 s) with no message, and its vm.log was removed by the next checkout, so the cause was not
+  captured; the rerun (sh -x, same tag) took 469 s: all runs match the book (vm.sh: done; the table's eight rows,
+  ping under load, 160 of Manav's copies refused, 4 of 4 mixed runs).
+ch11: PASS. Mac: pouch-check (193 tests), byhand identical. Linux: run.sh 190 s, all runs match the book (RFC
+  5769's responses, endpoint-independent and endpoint-dependent mapping, the provider's gate).
+ch12: PASS. Mac: pouch-check (198 tests), byhand identical. Linux: run.sh 584 s, all runs match the book;
+  ch12-matrix.txt byte-identical to the book's (through ordinary routers Ira's knocks 14 of 15 in and Raghav's
+  15 of 15; through a strict provider 0 of 15 each way); NAT ports and conntrack entries differ elsewhere.
+ch13: PASS. Mac: pouch-check (203 tests), byhand identical. Linux: run.sh 311 s, all runs match the book.
+ch14: PASS. Mac: pouch-check (211 tests), byhand identical. Linux: run.sh 113 s, all runs match the book.
+ch15: FIXED (script). Mac: sh code/lab/setup.sh acvp fetched both ACVP files (sha256 checked); pouch-check (218
+  tests), byhand identical. Linux: run.sh 422 s, exit 1: ch15-kernel-ira.txt had no kernel line. The VM's kernel
+  log was full (about 4,000 lines after chapters 5 to 14 in one boot), so "MARK=$(dmesg | wc -l)" then
+  "tail -n +MARK" read nothing. Fixed in ch05-ch08 vm.sh, ch09 and ch15 netns.sh (the mark is the time of the
+  log's last line) on main and on every tag from ch05 on; rerun 422 s: all runs match the book, with
+  "wireguard: wg0: Invalid handshake response from 192.0.2.2:51820".
+ch16: PASS. Mac: pouch-check (227 tests), byhand identical. Linux: run.sh 83 s, all runs match the book.
+
+After every run: no party listening on the Mac's 7700-7709 (TCP or UDP); no namespace left in the VM; its links
+lo, eth0 and lima0 only. check-listings.py --tag chNN: 0 problems for every chapter; check-chapter.py --final:
+0 problems for all 17 files.

@@ -1,0 +1,11 @@
+# ch14, Linux: Ubuntu 26.04 LTS (aarch64, Lima VM pouch-lab made fresh on 2026-12-13 by sh code/lab/setup.sh vm and wggo, 2 CPUs, 4 GiB), kernel 7.0.0-28-generic, rustc 1.100.1, Python 3.14.4, wireguard-tools 1.0.20250521-1ubuntu1, wireguard-go v0.0.20250522-3-gb3bc704, go1.26.8, 2026-12-13
+# tag ch14 in the fresh clone on the Mac; sh code/chNN-*/run.sh in full: the Mac part, then the VM part through linux-box.sh run (a copy on the VM's own disk)
+
+commit a1965b6, version = "0.14.0"
+run.sh exit 0 (113 s): ch14: all runs match the book (results/raw/ch14-*.txt)
+results files rewritten: 6, untracked: 0
+changed lines beyond headers and order: 1051
+Mac ports left: 0 tcp, 0 udp
+VM namespaces left: 
+VM links: lo eth0 lima0 
+results files rewritten by the run: ch14-byhand.txt ch14-mac-join.txt ch14-manav-no-approval.txt ch14-manav.txt ch14-mesh.txt ch14-test.txt 

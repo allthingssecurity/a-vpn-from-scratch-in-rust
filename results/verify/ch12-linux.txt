@@ -1,0 +1,11 @@
+# ch12, Linux: Ubuntu 26.04 LTS (aarch64, Lima VM pouch-lab made fresh on 2026-12-13 by sh code/lab/setup.sh vm and wggo, 2 CPUs, 4 GiB), kernel 7.0.0-28-generic, rustc 1.100.1, Python 3.14.4, wireguard-tools 1.0.20250521-1ubuntu1, wireguard-go v0.0.20250522-3-gb3bc704, go1.26.8, 2026-12-13
+# tag ch12 in the fresh clone on the Mac; sh code/chNN-*/run.sh in full: the Mac part, then the VM part through linux-box.sh run (a copy on the VM's own disk)
+
+commit 2d4b302, version = "0.12.0"
+run.sh exit 0 (584 s): ch12: all runs match the book (results/raw/ch12-*.txt)
+results files rewritten: 12, untracked: 0
+changed lines beyond headers and order: 1372
+Mac ports left: 0 tcp, 0 udp
+VM namespaces left: 
+VM links: lo eth0 lima0 
+results files rewritten by the run: ch12-door-every-second.txt ch12-door-keepalive.txt ch12-door-none.txt ch12-ipv6.txt ch12-kernel-pouch-starts.txt ch12-kernel.txt ch12-one-punch-late.txt ch12-one-punch.txt ch12-punch-strict.txt ch12-punch.txt ch12-test.txt ch12-tunnel.txt 

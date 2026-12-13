@@ -101,7 +101,7 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do busy || break; sleep 1; done
 if busy; then echo "mac-sudo.sh: a port in $PORT_FIRST-$PORT_LAST is busy" >&2; exit 1; fi
 
 # --- 1. build, as you ---
-echo "mac-sudo.sh: building pouch (as $U)"
+echo "mac-sudo.sh: building pouch (as you, not root)"
 limit 900 as_user nice -n 19 cargo build -q --release -j 2 -p pouch
 POUCH="${CARGO_TARGET_DIR:-$CODE/target}/release/pouch"
 [ -x "$POUCH" ] || { echo "mac-sudo.sh: no $POUCH" >&2; exit 1; }

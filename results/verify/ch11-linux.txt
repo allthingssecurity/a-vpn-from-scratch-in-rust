@@ -1,0 +1,11 @@
+# ch11, Linux: Ubuntu 26.04 LTS (aarch64, Lima VM pouch-lab made fresh on 2026-12-13 by sh code/lab/setup.sh vm and wggo, 2 CPUs, 4 GiB), kernel 7.0.0-28-generic, rustc 1.100.1, Python 3.14.4, wireguard-tools 1.0.20250521-1ubuntu1, wireguard-go v0.0.20250522-3-gb3bc704, go1.26.8, 2026-12-13
+# tag ch11 in the fresh clone on the Mac; sh code/chNN-*/run.sh in full: the Mac part, then the VM part through linux-box.sh run (a copy on the VM's own disk)
+
+commit 3da41c7, version = "0.11.0"
+run.sh exit 0 (190 s): ch11: all runs match the book (results/raw/ch11-*.txt)
+results files rewritten: 7, untracked: 0
+changed lines beyond headers and order: 57
+Mac ports left: 0 tcp, 0 udp
+VM namespaces left: 
+VM links: lo eth0 lima0 
+results files rewritten by the run: ch11-first-letter.txt ch11-lifetime.txt ch11-quick-fix.txt ch11-register.txt ch11-stun-strict.txt ch11-test.txt ch11-wall.txt 
