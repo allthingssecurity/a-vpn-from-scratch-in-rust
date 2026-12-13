@@ -39,18 +39,38 @@ pub fn seal(
     packet: &[u8],
     mtu: usize,
 ) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    seal_into(key, receiver, counter, packet, mtu, &mut out)?;
+    Ok(out)
+}
+
+/// Chapter 10: the same letter, written into `out`, a buffer kept from
+/// one letter to the next: the header, the packet copied in once and
+/// padded, sealed where it lies, then the tag. Once `out` has grown to
+/// the biggest letter, sealing allocates nothing.
+pub fn seal_into(
+    key: &[u8; 32],
+    receiver: u32,
+    counter: u64,
+    packet: &[u8],
+    mtu: usize,
+    out: &mut Vec<u8>,
+) -> Result<(), String> {
     if counter >= COUNTER_LIMIT {
         return Err("this key has sealed all the letters it may".into());
     }
-    let mut msg = vec![0u8; HEADER_LEN];
-    msg[0] = TRANSPORT; // bytes 1-3 stay zero
-    msg[4..8].copy_from_slice(&receiver.to_le_bytes());
-    msg[8..16].copy_from_slice(&counter.to_le_bytes());
-    let mut padded = packet.to_vec();
-    padded.resize(padded_len(packet.len(), mtu), 0);
+    let padded = padded_len(packet.len(), mtu);
+    out.clear();
+    out.resize(HEADER_LEN, 0);
+    out[0] = TRANSPORT; // bytes 1-3 stay zero
+    out[4..8].copy_from_slice(&receiver.to_le_bytes());
+    out[8..16].copy_from_slice(&counter.to_le_bytes());
+    out.extend_from_slice(packet);
+    out.resize(HEADER_LEN + padded, 0);
     let nonce = aead::counter_nonce(counter); // 4 zeros, then the counter
-    msg.extend(aead::seal(key, &nonce, &[], &padded));
-    Ok(msg)
+    let tag = aead::seal_in_place(key, &nonce, &[], &mut out[HEADER_LEN..]);
+    out.extend_from_slice(&tag);
+    Ok(())
 }
 
 /// The open part of a transport letter: whose docket, and which counter.
@@ -84,12 +104,27 @@ pub fn outside(msg: &[u8]) -> Result<Outside, String> {
 /// The counter is not judged here; the replay window does that, after
 /// the seal has proved the counter is the sender's.
 pub fn open(key: &[u8; 32], msg: &[u8]) -> Result<Vec<u8>, String> {
+    let mut buf = msg.to_vec();
+    let n = open_in_place(key, &mut buf)?.len();
+    buf.drain(..HEADER_LEN);
+    buf.truncate(n);
+    Ok(buf)
+}
+
+/// Chapter 10: open the letter where it lies, in the buffer it was
+/// received into; the padded packet is the slice returned.
+pub fn open_in_place<'a>(
+    key: &[u8; 32],
+    msg: &'a mut [u8],
+) -> Result<&'a [u8], String> {
     let o = outside(msg)?;
     if o.counter >= COUNTER_LIMIT {
         return Err(format!("counter {} is past the limit", o.counter));
     }
     let nonce = aead::counter_nonce(o.counter);
-    aead::open(key, &nonce, &[], &msg[HEADER_LEN..])
+    let sealed = &mut msg[HEADER_LEN..];
+    let n = aead::open_in_place(key, &nonce, &[], sealed)?;
+    Ok(&sealed[..n])
 }
 
 /// The packet without its padding: an IPv4 packet says its own length in
@@ -156,6 +191,21 @@ mod tests {
         assert_eq!(unpad(&padded).unwrap(), &p[..]);
         m[8] = 6; // Manav changes the counter in the open
         assert!(open(&k, &m).is_err());
+    }
+
+    // Chapter 10: one buffer, reused, gives the same letters.
+    #[test]
+    fn seal_into_reuses_one_buffer() {
+        let k = [7u8; 32];
+        let mut out = Vec::new();
+        for (counter, len) in [(0, 84), (1, 1420), (2, 0), (3, 84)] {
+            let p = if len == 0 { Vec::new() } else { packet(len) };
+            seal_into(&k, 9, counter, &p, 1420, &mut out).unwrap();
+            assert_eq!(out, seal(&k, 9, counter, &p, 1420).unwrap());
+            let mut m = out.clone();
+            let inside = open_in_place(&k, &mut m).unwrap();
+            assert_eq!(unpad(inside).unwrap(), &p[..]);
+        }
     }
 
     #[test]

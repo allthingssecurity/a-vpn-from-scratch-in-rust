@@ -1,0 +1,29 @@
+# cargo test -p pouch --lib -- chacha20 poly1305 aead transport
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+test chacha20::tests::first_line_on_small_numbers ... ok
+test chacha20::tests::constants_spell_expand_32_byte_k ... ok
+test aead::tests::same_compares_every_byte ... ok
+test aead::tests::a_changed_byte_is_refused ... ok
+test chacha20::tests::rfc8439_2_3_2_block ... ok
+test chacha20::tests::rfc8439_2_1_1_quarter_round ... ok
+test aead::tests::a_changed_label_is_refused ... ok
+test aead::tests::rfc8439_2_8_2 ... ok
+test aead::tests::counter_nonce_layout ... ok
+test poly1305::tests::one_byte_changes_the_tag ... ok
+test chacha20::tests::rfc8439_a_2_vector_2 ... ok
+test chacha20::tests::sealing_twice_opens ... ok
+test poly1305::tests::rfc8439_2_5_2 ... ok
+test poly1305::tests::pieces_match_one_buffer ... ok
+test poly1305::tests::small_clock ... ok
+test aead::tests::rfc8439_a_5_open ... ok
+test transport::tests::round_trip_and_tamper ... ok
+test transport::tests::unpad_refuses_nonsense ... ok
+test transport::tests::the_limit ... ok
+test transport::tests::sizes ... ok
+test xchacha::tests::draft_2_2_1_hchacha20 ... ok
+test poly1305::tests::rfc8439_a_3_corner_cases ... ok
+test xchacha::tests::draft_a_3_1_aead ... ok
+test transport::tests::seal_into_reuses_one_buffer ... ok
+test poly1305::tests::three_limbs_match_five ... ok
+test chacha20::tests::four_at_a_time_matches_one_by_one ... ok
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.09s

@@ -28,17 +28,55 @@ pub fn poly_key(key: &[u8; 32], nonce: &[u8; 12]) -> [u8; 32] {
 
 /// What Poly1305 reads (RFC 8439, 2.8): the associated data and the
 /// sealed contents, each padded with zeros to a multiple of 16, then
-/// both lengths as 8 little-endian bytes.
+/// both lengths as 8 little-endian bytes. Chapter 10: fed to Poly1305
+/// piece by piece, where chapter 3 copied all of it into one new buffer.
 fn tag_of(otk: &[u8; 32], aad: &[u8], sealed: &[u8]) -> [u8; 16] {
-    let pad = |n: usize| vec![0u8; (16 - n % 16) % 16];
-    let mut m = Vec::with_capacity(aad.len() + sealed.len() + 46);
-    m.extend_from_slice(aad);
-    m.extend(pad(aad.len()));
-    m.extend_from_slice(sealed);
-    m.extend(pad(sealed.len()));
-    m.extend_from_slice(&(aad.len() as u64).to_le_bytes());
-    m.extend_from_slice(&(sealed.len() as u64).to_le_bytes());
-    poly1305::tag(otk, &m)
+    let mut p = poly1305::Poly1305::new(otk);
+    p.update_padded(aad);
+    p.update_padded(sealed);
+    let mut lengths = [0u8; 16];
+    lengths[..8].copy_from_slice(&(aad.len() as u64).to_le_bytes());
+    lengths[8..].copy_from_slice(&(sealed.len() as u64).to_le_bytes());
+    p.update_padded(&lengths);
+    p.finish()
+}
+
+/// Chapter 10: seal `buf` where it lies (it comes back hidden) and
+/// return the 16-byte tag. No new buffer.
+pub fn seal_in_place(
+    key: &[u8; 32],
+    nonce: &[u8; 12],
+    aad: &[u8],
+    buf: &mut [u8],
+) -> [u8; 16] {
+    chacha20::xor_keystream(key, 1, nonce, buf); // block 0 made otk
+    tag_of(&poly_key(key, nonce), aad, buf)
+}
+
+/// Chapter 10: open `buf`, the sealed bytes followed by their tag, where
+/// it lies. Only if the tag fits is the keystream undone; then the first
+/// `buf.len() - 16` bytes are the contents, and their length is returned.
+pub fn open_in_place(
+    key: &[u8; 32],
+    nonce: &[u8; 12],
+    aad: &[u8],
+    buf: &mut [u8],
+) -> Result<usize, String> {
+    if buf.len() < TAG_LEN {
+        return Err(format!(
+            "{} bytes is too short to hold a {TAG_LEN}-byte seal",
+            buf.len()
+        ));
+    }
+    let n = buf.len() - TAG_LEN;
+    let (sealed, tag) = buf.split_at_mut(n);
+    if !same(&tag_of(&poly_key(key, nonce), aad, sealed), tag) {
+        return Err("the seal does not fit: changed on the way, or \
+                    sealed with another key or nonce"
+            .into());
+    }
+    chacha20::xor_keystream(key, 1, nonce, sealed);
+    Ok(n)
 }
 
 /// Seal `plain`: the hidden bytes (as long as `plain`), then the tag.
@@ -49,8 +87,7 @@ pub fn seal(
     plain: &[u8],
 ) -> Vec<u8> {
     let mut out = plain.to_vec();
-    chacha20::xor_keystream(key, 1, nonce, &mut out); // block 0 made otk
-    let tag = tag_of(&poly_key(key, nonce), aad, &out);
+    let tag = seal_in_place(key, nonce, aad, &mut out);
     out.extend_from_slice(&tag);
     out
 }
@@ -63,22 +100,10 @@ pub fn open(
     aad: &[u8],
     pouch: &[u8],
 ) -> Result<Vec<u8>, String> {
-    if pouch.len() < TAG_LEN {
-        return Err(format!(
-            "{} bytes is too short to hold a {TAG_LEN}-byte seal",
-            pouch.len()
-        ));
-    }
-    let (sealed, tag) = pouch.split_at(pouch.len() - TAG_LEN);
-    let want = tag_of(&poly_key(key, nonce), aad, sealed);
-    if !same(&want, tag) {
-        return Err("the seal does not fit: changed on the way, or \
-                    sealed with another key or nonce"
-            .into());
-    }
-    let mut plain = sealed.to_vec();
-    chacha20::xor_keystream(key, 1, nonce, &mut plain);
-    Ok(plain)
+    let mut buf = pouch.to_vec();
+    let n = open_in_place(key, nonce, aad, &mut buf)?;
+    buf.truncate(n);
+    Ok(buf)
 }
 
 /// Compare two tags in constant time: look at every byte, whatever the
@@ -126,6 +151,50 @@ mod tests {
         let tag = hex("1a e1 0b 59 4f 09 e2 6a 7e 90 2e cb d0 60 06 91");
         assert_eq!(out[114..], tag[..]);
         assert_eq!(open(&key, &nonce, &aad, &out).unwrap(), SUNSCREEN);
+    }
+
+    /// RFC 8439, A.5: the 265 sealed bytes.
+    const A5_SEALED: &str = "64 a0 86 15 75 86 1a f4 60 f0 62 c7 9b e6 43 bd
+         5e 80 5c fd 34 5c f3 89 f1 08 67 0a c7 6c 8c b2
+         4c 6c fc 18 75 5d 43 ee a0 9e e9 4e 38 2d 26 b0
+         bd b7 b7 3c 32 1b 01 00 d4 f0 3b 7f 35 58 94 cf
+         33 2f 83 0e 71 0b 97 ce 98 c8 a8 4a bd 0b 94 81
+         14 ad 17 6e 00 8d 33 bd 60 f9 82 b1 ff 37 c8 55
+         97 97 a0 6e f4 f0 ef 61 c1 86 32 4e 2b 35 06 38
+         36 06 90 7b 6a 7c 02 b0 f9 f6 15 7b 53 c8 67 e4
+         b9 16 6c 76 7b 80 4d 46 a5 9b 52 16 cd e7 a4 e9
+         90 40 c5 a4 04 33 22 5e e2 82 a1 b0 a0 6c 52 3e
+         af 45 34 d7 f8 3f a1 15 5b 00 47 71 8c bc 54 6a
+         0d 07 2b 04 b3 56 4e ea 1b 42 22 73 f5 48 27 1a
+         0b b2 31 60 53 fa 76 99 19 55 eb d6 31 59 43 4e
+         ce bb 4e 46 6d ae 5a 10 73 a6 72 76 27 09 7a 10
+         49 e6 17 d9 1d 36 10 94 fa 68 f0 ff 77 98 71 30
+         30 5b ea ba 2e da 04 df 99 7b 71 4d 6c 6f 2c 29
+         a6 ad 5c b4 02 2b 02 70 9b";
+
+    // RFC 8439, A.5: opening a 265-byte AEAD message (key, nonce, AAD,
+    // ciphertext and tag as printed there), in place.
+    #[test]
+    fn rfc8439_a_5_open() {
+        let key: [u8; 32] =
+            hex("1c 92 40 a5 eb 55 d3 8a f3 33 88 86 04 f6 b5 f0
+             47 39 17 c1 40 2b 80 09 9d ca 5c bc 20 70 75 c0")
+            .try_into()
+            .unwrap();
+        let nonce: [u8; 12] = hex("00 00 00 00 01 02 03 04 05 06 07 08")
+            .try_into()
+            .unwrap();
+        let aad = hex("f3 33 88 86 00 00 00 00 00 00 4e 91");
+        let mut buf = hex(A5_SEALED);
+        buf.extend(hex("ee ad 9d 67 89 0c bb 22 39 23 36 fe a1 85 1f 38"));
+        let n = open_in_place(&key, &nonce, &aad, &mut buf).unwrap();
+        assert_eq!(n, 265);
+        assert!(buf[..n].starts_with(b"Internet-Drafts are draft documents"));
+        assert!(buf[..n].ends_with("in progress./\u{201d}".as_bytes()));
+        // and sealing it again gives the RFC's bytes and tag back
+        let tag = seal_in_place(&key, &nonce, &aad, &mut buf[..n]);
+        assert_eq!(buf[..n], hex(A5_SEALED)[..]);
+        assert_eq!(tag[..4], [0xee, 0xad, 0x9d, 0x67]);
     }
 
     #[test]

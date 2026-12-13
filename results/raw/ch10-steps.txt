@@ -1,0 +1,7 @@
+# pouch-lab$ sudo sh ch10-fast/netns.sh steps
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2 processors, wireguard-tools v1.0.20250521, iperf 3.20, perf version 7.0.12, 2026-12-13
+iperf3 TCP, 5 s a run, 3 runs each: pouch one improvement at a time
+0 chapter 9's pouch                median   955 Mbit/s (941 to 1029), 3 runs
+1+2 buffers, crypto (--batch 1)    median  1385 Mbit/s (1370 to 1402), 3 runs
+3 batches of 32                    median  2002 Mbit/s (1994 to 2056), 3 runs
+4 two workers (--workers 2)        median  1471 Mbit/s (1465 to 1472), 3 runs

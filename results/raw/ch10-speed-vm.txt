@@ -1,0 +1,18 @@
+# pouch-lab$ cargo run --release --example ch10_speed
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2 processors, wireguard-tools v1.0.20250521, iperf 3.20, perf version 7.0.12, 2026-12-13
+ch10_speed: 1420-byte packets (1420 sealed), 5 runs of 0.4 s, median (fastest to slowest); 2 processors
+-- sealing, part by part
+ChaCha20, one block at a time (chapter 9)      1.90 us a letter (1.89 to 1.91),   746 MB/s
+ChaCha20, four blocks at once (chapter 10)     1.20 us a letter (1.20 to 1.21),  1181 MB/s
+Poly1305, five 26-bit limbs (chapter 9)        0.55 us a letter (0.54 to 0.55),  2594 MB/s
+Poly1305, three 64-bit limbs (chapter 10)      0.46 us a letter (0.46 to 0.46),  3079 MB/s
+-- a whole letter
+seal, chapter 9's way                          2.62 us a letter (2.61 to 2.63),   542 MB/s
+seal, chapter 10's way (one buffer, kept)      1.69 us a letter (1.69 to 1.70),   839 MB/s
+open, chapter 9's way                          2.51 us a letter (2.49 to 2.53),   565 MB/s
+open, chapter 10's way (in place)              1.72 us a letter (1.71 to 1.74),   826 MB/s
+where a seal's time went: chapter 9: ChaCha20 1.90 us, Poly1305 0.55 us, buffers and copies 0.17 us; chapter 10: ChaCha20 1.20 us, Poly1305 0.46 us, buffers and copies 0.03 us
+seal 1.6 times as fast, open 1.5 times
+-- several threads, each sealing its own letters
+1 thread(s):  589043 letters a second (585115 to 591592),   836 MB/s
+2 thread(s): 1164867 letters a second (1157430 to 1165751),  1654 MB/s

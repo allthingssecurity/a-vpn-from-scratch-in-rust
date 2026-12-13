@@ -1,0 +1,26 @@
+# pouch-lab$ sudo sh ch10-fast/netns.sh ping-load
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2 processors, wireguard-tools v1.0.20250521, iperf 3.20, perf version 7.0.12, 2026-12-13
+--- before
+ira# ping -c 20 -i 0.1 10.9.0.2   (quiet)
+rtt min/avg/max/mdev = 0.074/0.110/0.303/0.052 ms
+ira# ping -c 40 -i 0.1 10.9.0.2   (while iperf3 sends)
+40 packets transmitted, 40 received, 0% packet loss, time 3996ms
+rtt min/avg/max/mdev = 0.078/1.058/2.502/0.527 ms
+--- pouch
+ira# ping -c 20 -i 0.1 10.9.0.2   (quiet)
+rtt min/avg/max/mdev = 0.078/0.144/0.217/0.047 ms
+ira# ping -c 40 -i 0.1 10.9.0.2   (while iperf3 sends)
+40 packets transmitted, 40 received, 0% packet loss, time 4052ms
+rtt min/avg/max/mdev = 0.087/0.624/1.881/0.310 ms
+--- wggo
+ira# ping -c 20 -i 0.1 10.9.0.2   (quiet)
+rtt min/avg/max/mdev = 0.110/0.236/0.349/0.064 ms
+ira# ping -c 40 -i 0.1 10.9.0.2   (while iperf3 sends)
+40 packets transmitted, 40 received, 0% packet loss, time 3947ms
+rtt min/avg/max/mdev = 0.384/5.479/12.223/2.512 ms
+--- kernel
+ira# ping -c 20 -i 0.1 10.9.0.2   (quiet)
+rtt min/avg/max/mdev = 0.069/0.164/0.707/0.130 ms
+ira# ping -c 40 -i 0.1 10.9.0.2   (while iperf3 sends)
+40 packets transmitted, 40 received, 0% packet loss, time 3981ms
+rtt min/avg/max/mdev = 0.036/1.334/2.539/0.557 ms

@@ -1,0 +1,14 @@
+# pouch-lab$ sudo FLAGS="--workers 2" sh ch10-fast/netns.sh manav
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2 processors, wireguard-tools v1.0.20250521, iperf 3.20, perf version 7.0.12, 2026-12-13
+manav# pouch tamper --on 192.0.2.3:51820 --to 192.0.2.2:51820 --copy 5 --hold 7 --drop 11
+ira# iperf3 -c 10.9.0.2 -t 5   (through Manav; pouch --workers 2)
+[  5]   0.00-5.00   sec   768 KBytes  1.26 Mbits/sec   86            sender
+[  5]   0.00-5.01   sec   768 KBytes  1.26 Mbits/sec                  receiver
+Manav, Ira to Raghav: 111 letters sent twice, 93 held back, 65 dropped
+--- Raghav's pouch
+   0.827 s  raghav got: 128 bytes from 192.0.2.3:51820, counter 4: Copy, refused
+   1.030 s  raghav got: 96 bytes from 192.0.2.3:51820, counter 9: Copy, refused
+   1.035 s  raghav got: 1452 bytes from 192.0.2.3:51820, counter 14: Copy, refused
+   1.035 s  raghav got: 1452 bytes from 192.0.2.3:51820, counter 19: Copy, refused
+   1.036 s  raghav got: 1452 bytes from 192.0.2.3:51820, counter 24: Copy, refused
+  12.004 s  raghav: tally: 653 letters opened (1 empty), 83 accepted late, 111 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 549 sent, 0 keepalives, 0 packets held back; 0 letters 1 sent, 1 handshakes done

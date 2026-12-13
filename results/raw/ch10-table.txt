@@ -1,0 +1,88 @@
+# pouch-lab$ sudo sh ch10-fast/netns.sh table
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2 processors, wireguard-tools v1.0.20250521, iperf 3.20, perf version 7.0.12, 2026-12-13
+iperf3 3.20 in the lab VM (2 processors), Ira to Raghav through each tunnel, 5 s a run, 5 runs each
+--- before, tcp
+  run 1: [  5]   0.00-5.00   sec   490 MBytes   822 Mbits/sec                  receiver
+  run 2: [  5]   0.00-5.00   sec   557 MBytes   934 Mbits/sec                  receiver
+  run 3: [  5]   0.00-5.00   sec   535 MBytes   897 Mbits/sec                  receiver
+  run 4: [  5]   0.00-5.00   sec   515 MBytes   863 Mbits/sec                  receiver
+  run 5: [  5]   0.00-5.00   sec   575 MBytes   965 Mbits/sec                  receiver
+before tcp                         median   897 Mbit/s (822 to 965), 5 runs
+--- pouch, tcp
+  run 1: [  5]   0.00-5.00   sec  1.24 GBytes  2137 Mbits/sec                  receiver
+  run 2: [  5]   0.00-5.00   sec  1.25 GBytes  2144 Mbits/sec                  receiver
+  run 3: [  5]   0.00-5.00   sec  1.23 GBytes  2105 Mbits/sec                  receiver
+  run 4: [  5]   0.00-5.00   sec  1.29 GBytes  2218 Mbits/sec                  receiver
+  run 5: [  5]   0.00-5.00   sec  1.31 GBytes  2245 Mbits/sec                  receiver
+pouch tcp                          median  2144 Mbit/s (2105 to 2245), 5 runs
+--- wggo, tcp
+  run 1: [  5]   0.00-5.00   sec  2.08 GBytes  3574 Mbits/sec                  receiver
+  run 2: [  5]   0.00-5.01   sec  2.16 GBytes  3699 Mbits/sec                  receiver
+  run 3: [  5]   0.00-5.00   sec  2.16 GBytes  3702 Mbits/sec                  receiver
+  run 4: [  5]   0.00-5.01   sec  1.89 GBytes  3251 Mbits/sec                  receiver
+  run 5: [  5]   0.00-5.00   sec  1.82 GBytes  3125 Mbits/sec                  receiver
+wggo tcp                           median  3574 Mbit/s (3125 to 3702), 5 runs
+--- kernel, tcp
+  run 1: [  5]   0.00-5.00   sec  2.70 GBytes  4635 Mbits/sec                  receiver
+  run 2: [  5]   0.00-5.00   sec  2.77 GBytes  4749 Mbits/sec                  receiver
+  run 3: [  5]   0.00-5.00   sec  2.73 GBytes  4687 Mbits/sec                  receiver
+  run 4: [  5]   0.00-5.00   sec  2.82 GBytes  4837 Mbits/sec                  receiver
+  run 5: [  5]   0.00-5.00   sec  2.75 GBytes  4724 Mbits/sec                  receiver
+kernel tcp                         median  4724 Mbit/s (4635 to 4837), 5 runs
+--- before, udp
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 1: [  5]   0.00-5.01   sec   415 MBytes   695 Mbits/sec  0.012 ms  5931192/6243587 (95%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 2: [  5]   0.00-5.21   sec   413 MBytes   664 Mbits/sec  0.012 ms  6325928/6636679 (95%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 3: [  5]   0.00-5.21   sec   425 MBytes   684 Mbits/sec  0.005 ms  5871618/6191472 (95%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 4: [  5]   0.00-5.20   sec   439 MBytes   708 Mbits/sec  0.011 ms  6165514/6496308 (95%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 5: [  5]   0.00-5.21   sec   456 MBytes   734 Mbits/sec  0.013 ms  6623742/6967424 (95%)  receiver
+before udp                         median   695 Mbit/s (664 to 734), 5 runs
+--- pouch, udp
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 1: [  5]   0.00-5.21   sec   690 MBytes  1111 Mbits/sec  0.007 ms  7113480/7632954 (93%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 2: [  5]   0.00-5.00   sec   700 MBytes  1173 Mbits/sec  0.004 ms  6899594/7426657 (93%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 3: [  5]   0.00-5.00   sec   670 MBytes  1123 Mbits/sec  0.010 ms  6926447/7430974 (93%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 4: [  5]   0.00-5.21   sec   754 MBytes  1214 Mbits/sec  0.004 ms  6860885/7429053 (92%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 5: [  5]   0.00-5.21   sec   687 MBytes  1106 Mbits/sec  0.003 ms  6884476/7402316 (93%)  receiver
+pouch udp                          median  1123 Mbit/s (1106 to 1214), 5 runs
+--- wggo, udp
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 1: [  5]   0.00-5.01   sec   474 MBytes   794 Mbits/sec  0.025 ms  5012224/5369256 (93%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 2: [  5]   0.00-5.21   sec   434 MBytes   698 Mbits/sec  0.015 ms  5795379/6122096 (95%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 3: [  5]   0.00-5.01   sec   464 MBytes   776 Mbits/sec  0.002 ms  5542518/5891867 (94%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 4: [  5]   0.00-5.01   sec   531 MBytes   889 Mbits/sec  0.004 ms  5724618/6124418 (93%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 5: [  5]   0.00-5.21   sec   476 MBytes   766 Mbits/sec  0.001 ms  5873192/6232051 (94%)  receiver
+wggo udp                           median   776 Mbit/s (698 to 889), 5 runs
+--- kernel, udp
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 1: [  5]   0.00-5.00   sec  1.72 GBytes  2959 Mbits/sec  0.002 ms  311838/1640750 (19%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 2: [  5]   0.00-5.00   sec  1.84 GBytes  3154 Mbits/sec  0.001 ms  264746/1681050 (16%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 3: [  5]   0.00-5.00   sec  1.82 GBytes  3132 Mbits/sec  0.008 ms  282645/1689100 (17%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 4: [  5]   0.00-5.00   sec  1.77 GBytes  3044 Mbits/sec  0.001 ms  340932/1707921 (20%)  receiver
+warning: UDP block size 1392 exceeds TCP MSS 1368, may result in fragmentation / drops
+  run 5: [  5]   0.00-5.00   sec  2.01 GBytes  3455 Mbits/sec  0.001 ms  263107/1814836 (14%)  receiver
+kernel udp                         median  3132 Mbit/s (2959 to 3455), 5 runs
+--- the table
+before tcp                         median   897 Mbit/s (822 to 965), 5 runs
+pouch tcp                          median  2144 Mbit/s (2105 to 2245), 5 runs
+wggo tcp                           median  3574 Mbit/s (3125 to 3702), 5 runs
+kernel tcp                         median  4724 Mbit/s (4635 to 4837), 5 runs
+before udp                         median   695 Mbit/s (664 to 734), 5 runs
+pouch udp                          median  1123 Mbit/s (1106 to 1214), 5 runs
+wggo udp                           median   776 Mbit/s (698 to 889), 5 runs
+kernel udp                         median  3132 Mbit/s (2959 to 3455), 5 runs

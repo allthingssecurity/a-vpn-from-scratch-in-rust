@@ -34,6 +34,10 @@
 //!   [--quick-fix-rate-limit]  Raghav's: 20 letters 1 a second per
 //!                             address, no cookies
 //!   [--quick-fix-cookie-ip-only]  Raghav's: the cookie covers the IP only
+//!   [--batch N]               chapter 10: up to N letters per system call
+//!                             (32; 1 is chapter 9's one at a time)
+//!   [--workers N]             chapter 10: N threads seal and open each
+//!                             batch (1)
 //!
 //! Every line of the log starts with the seconds since pouch started.
 //! Learning code: not audited, never for real secrets.
@@ -61,6 +65,10 @@ use crate::handshake_cmd::{ekta, hexs, read_key, short};
 /// minus 40 of IPv6 header (the bigger of the two), 8 of UDP and the
 /// letter's 32: 1,420, the kernel's and wireguard-go's default.
 const MTU: usize = 1500 - 40 - 8 - transport::OVERHEAD;
+
+/// Chapter 10: letters per system call. wireguard-go's IdealBatchSize is
+/// 128 (conn/conn.go); 32 is enough for the lab VM.
+const BATCH: usize = 32;
 
 /// pouch's own rule, not the protocol's (CVE-2021-46873): a letter 1
 /// whose clock reads more than this many seconds ahead of ours is
@@ -160,6 +168,10 @@ struct Opts {
     cookies: bool,
     quick_rate: bool,
     quick_ip_only: bool,
+    /// Chapter 10: letters per system call (1: one at a time).
+    batch: usize,
+    /// Chapter 10: threads that seal (and open) each batch.
+    workers: usize,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -172,6 +184,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     let (mut quick_rate, mut quick_ip_only) = (false, false);
     let (mut config, mut who, mut peer_names) = (None, None, Vec::new());
     let mut quick_roam_any = false;
+    let (mut batch, mut workers) = (BATCH, 1);
     let addr = |s: &str| -> Result<SocketAddr, String> {
         s.parse().map_err(|_| format!("'{s}' is not IP:PORT"))
     };
@@ -203,6 +216,14 @@ fn parse(args: &[String]) -> Result<Opts, String> {
                 peer_names = val()?.split(',').map(String::from).collect()
             }
             "--quick-fix-roam-any" => quick_roam_any = true,
+            "--batch" => {
+                batch = val()?.parse().map_err(|_| "--batch N")?;
+                batch = batch.clamp(1, 128);
+            }
+            "--workers" => {
+                workers = val()?.parse().map_err(|_| "--workers N")?;
+                workers = workers.clamp(1, 16);
+            }
             other => return Err(format!("up: unknown '{other}'")),
         }
     }
@@ -260,6 +281,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         cookies,
         quick_rate,
         quick_ip_only,
+        batch,
+        workers,
     })
 }
 
@@ -737,123 +760,308 @@ fn tick(cx: &Ctx, l: &mut Live, i: usize, now: u64) -> Result<(), String> {
     Ok(())
 }
 
+/// Chapter 10: one letter to seal, numbered under the lock, sealed
+/// outside it.
+struct SealJob {
+    key: [u8; 32],
+    to: u32,
+    counter: u64,
+    peer: SocketAddr,
+}
+
+/// Chapter 10: up to `bufs.len()` packets from the TUN; with a batch of
+/// 1, one `read`, as in chapter 9.
+fn read_batch(
+    dev: &Tun,
+    bufs: &mut [Vec<u8>],
+    lens: &mut [usize],
+) -> std::io::Result<usize> {
+    #[cfg(target_os = "linux")]
+    if bufs.len() > 1 {
+        return dev.read_many(bufs, lens);
+    }
+    lens[0] = dev.read(&mut bufs[0])?;
+    Ok(1)
+}
+
+/// Chapter 10: send the letters in order; on Linux, with a batch, one
+/// `sendmmsg` for all of them.
+fn send_batch(
+    sock: &UdpSocket,
+    letters: &[(&[u8], SocketAddr)],
+) -> std::io::Result<()> {
+    #[cfg(target_os = "linux")]
+    if letters.len() > 1 {
+        return tun::send_many(sock, letters).map(|_| ());
+    }
+    for (msg, to) in letters {
+        sock.send_to(msg, to)?;
+    }
+    Ok(())
+}
+
+/// Chapter 10: at least one letter from the socket, and on Linux, with a
+/// batch, every letter already waiting (one `recvmmsg`).
+fn recv_batch(
+    sock: &UdpSocket,
+    bufs: &mut [Vec<u8>],
+    got: &mut [(usize, SocketAddr)],
+) -> std::io::Result<usize> {
+    #[cfg(target_os = "linux")]
+    if bufs.len() > 1 {
+        return tun::recv_many(sock, bufs, got);
+    }
+    got[0] = sock.recv_from(&mut bufs[0])?;
+    Ok(1)
+}
+
+/// Chapter 10: run `work` on each (item, job) pair, on `workers` threads
+/// when there are enough items, keeping every result in its own place,
+/// so the order of the letters does not change.
+fn in_parallel<A: Send, B: Sync>(
+    workers: usize,
+    items: &mut [A],
+    jobs: &[B],
+    work: impl Fn(&mut A, &B) + Sync,
+) {
+    if workers < 2 || items.len() < 2 * workers {
+        for (a, b) in items.iter_mut().zip(jobs) {
+            work(a, b);
+        }
+        return;
+    }
+    let per = items.len().div_ceil(workers);
+    std::thread::scope(|s| {
+        for (a, b) in items.chunks_mut(per).zip(jobs.chunks(per)) {
+            let work = &work;
+            s.spawn(move || {
+                for (a, b) in a.iter_mut().zip(b) {
+                    work(a, b);
+                }
+            });
+        }
+    });
+}
+
 /// TUN to UDP: the packet's destination picks the peer (the longest
 /// prefix in the table: chapter 9), then it is sealed under that peer's
 /// current keys, next counter; a fresh handshake once those keys are 120 s
-/// old.
+/// old. Chapter 10: a batch of packets at a time; the lock is held only
+/// to pick the peers and number the letters, the sealing happens outside
+/// it, into buffers kept from one batch to the next, and the batch goes
+/// out in the order it was numbered.
 fn outward(cx: &Ctx, dev: &Tun, live: &Mutex<Live>) -> Result<(), String> {
-    let (o, c, me) = (cx.o, &cx.o.clocks, cx.me);
-    let mut buf = [0u8; 65536];
+    let (o, me) = (cx.o, cx.me);
+    let mut bufs = vec![vec![0u8; 65536]; o.batch];
+    let mut lens = vec![0usize; o.batch];
+    let mut outs: Vec<Vec<u8>> = vec![Vec::with_capacity(1600); o.batch];
+    let mut jobs: Vec<(usize, SealJob)> = Vec::with_capacity(o.batch);
     loop {
-        let n = dev.read(&mut buf).map_err(|e| format!("read: {e}"))?;
-        let packet = buf.get(tun::HEADER_LEN..n).unwrap_or(&[]);
-        if packet.is_empty() {
-            continue;
-        }
-        let mut g = live.lock().unwrap();
-        let l = &mut *g;
-        let now = cx.now();
-        let to_ip = routing::destination(packet);
-        let Some(i) = to_ip.and_then(|ip| l.table.lookup(ip)) else {
-            l.tally.no_route += 1;
-            if l.tally.no_route <= SHOW {
-                cx.say(format!(
-                    "{me}: the TUN gave {} bytes for {}: no peer's AllowedIPs \
-                     hold it; dropped",
-                    packet.len(),
-                    to_ip.map_or("?".into(), |a| a.to_string())
-                ));
-            }
-            continue;
-        };
-        let p = &mut l.peers[i];
-        let peer = p.endpoint;
-        let k = match (p.slots.current.as_mut(), peer) {
-            (Some(k), Some(p)) if k.usable(now, c) => (k, p),
-            _ => {
-                l.tally.held_back += 1;
-                let t = &mut l.peers[i].timers;
-                if !t.trying() && t.may_send_hello(now, c) {
-                    t.tries = 0;
-                    send_hello(cx, l, i, "a packet to send, no usable keys")?;
+        let n = read_batch(dev, &mut bufs, &mut lens)
+            .map_err(|e| format!("read: {e}"))?;
+        jobs.clear();
+        {
+            let mut g = live.lock().unwrap();
+            let l = &mut *g;
+            let now = cx.now();
+            for b in 0..n {
+                let packet =
+                    bufs[b].get(tun::HEADER_LEN..lens[b]).unwrap_or(&[]);
+                if packet.is_empty() {
+                    continue;
                 }
-                continue;
+                if let Some(job) = number(cx, l, packet, now)? {
+                    jobs.push((b, job));
+                }
             }
-        };
-        let (k, peer) = k;
-        let counter = k.sent;
-        k.sent += 1;
-        let (key, to) = (k.session.send, k.session.their_index);
-        let rekey = k.rekey_after_send(now, c);
-        let age = k.age(now);
-        let msg = transport::seal(&key, to, counter, packet, o.mtu)?;
-        if let Err(e) = cx.sock.send_to(&msg, peer) {
-            cx.say(format!("{me}: could not send {} bytes: {e}", msg.len()));
-            continue;
         }
-        l.tally.sent += 1;
-        let j = jitter(l, c);
-        let name = l.peers[i].name;
-        let t = &mut l.peers[i].timers;
-        t.any_sent();
-        t.data_sent(now, j, c);
-        if o.log || counter < 2 {
+        // Seal, outside the lock: the other thread may open meanwhile.
+        let mut work: Vec<(&mut Vec<u8>, &[u8])> = Vec::new();
+        let mut outs_iter = outs.iter_mut();
+        for (b, _) in &jobs {
+            let packet = &bufs[*b][tun::HEADER_LEN..lens[*b]];
+            work.push((outs_iter.next().expect("one per packet"), packet));
+        }
+        let only: Vec<&SealJob> = jobs.iter().map(|(_, j)| j).collect();
+        let mut failed = None;
+        let errors = Mutex::new(&mut failed);
+        in_parallel(o.workers, &mut work, &only, |(out, packet), j| {
+            if let Err(e) = transport::seal_into(
+                &j.key, j.to, j.counter, packet, o.mtu, out,
+            ) {
+                **errors.lock().unwrap() = Some(e);
+            }
+        });
+        if let Some(e) = failed {
+            return Err(e);
+        }
+        let letters: Vec<(&[u8], SocketAddr)> = work
+            .iter()
+            .zip(&only)
+            .map(|((out, _), j)| (out.as_slice(), j.peer))
+            .collect();
+        if let Err(e) = send_batch(cx.sock, &letters) {
             cx.say(format!(
-                "{me}: the TUN gave {} bytes: {}; for {name}, sealed under \
-                 index {to:#010x} with counter {counter}, {} bytes, to {peer}",
-                packet.len(),
-                packet::describe(packet),
-                msg.len()
+                "{me}: could not send {} letters: {e}",
+                letters.len()
             ));
         }
-        if rekey && !t.trying() && t.may_send_hello(now, c) {
-            t.tries = 0;
-            let why = format!("the keys are {:.3} s old", age as f64 / 1e3);
-            send_hello(cx, l, i, &why)?;
-        }
     }
+}
+
+/// Chapter 10, under the lock: which peer, which keys, which counter for
+/// this packet; the timers and the log as in chapter 9. None: held back
+/// or dropped.
+fn number(
+    cx: &Ctx,
+    l: &mut Live,
+    packet: &[u8],
+    now: u64,
+) -> Result<Option<SealJob>, String> {
+    let (o, c, me) = (cx.o, &cx.o.clocks, cx.me);
+    let to_ip = routing::destination(packet);
+    let Some(i) = to_ip.and_then(|ip| l.table.lookup(ip)) else {
+        l.tally.no_route += 1;
+        if l.tally.no_route <= SHOW {
+            cx.say(format!(
+                "{me}: the TUN gave {} bytes for {}: no peer's AllowedIPs \
+                 hold it; dropped",
+                packet.len(),
+                to_ip.map_or("?".into(), |a| a.to_string())
+            ));
+        }
+        return Ok(None);
+    };
+    let p = &mut l.peers[i];
+    let peer = p.endpoint;
+    let (k, peer) = match (p.slots.current.as_mut(), peer) {
+        (Some(k), Some(p)) if k.usable(now, c) => (k, p),
+        _ => {
+            l.tally.held_back += 1;
+            let t = &mut l.peers[i].timers;
+            if !t.trying() && t.may_send_hello(now, c) {
+                t.tries = 0;
+                send_hello(cx, l, i, "a packet to send, no usable keys")?;
+            }
+            return Ok(None);
+        }
+    };
+    let counter = k.sent;
+    if counter >= transport::COUNTER_LIMIT {
+        return Err("this key has sealed all the letters it may".into());
+    }
+    k.sent += 1;
+    let (key, to) = (k.session.send, k.session.their_index);
+    let rekey = k.rekey_after_send(now, c);
+    let age = k.age(now);
+    l.tally.sent += 1;
+    let j = jitter(l, c);
+    let name = l.peers[i].name;
+    let t = &mut l.peers[i].timers;
+    t.any_sent();
+    t.data_sent(now, j, c);
+    if o.log || counter < 2 {
+        let size =
+            transport::OVERHEAD + transport::padded_len(packet.len(), o.mtu);
+        cx.say(format!(
+            "{me}: the TUN gave {} bytes: {}; for {name}, sealed under \
+             index {to:#010x} with counter {counter}, {size} bytes, to {peer}",
+            packet.len(),
+            packet::describe(packet),
+        ));
+    }
+    if rekey && !t.trying() && t.may_send_hello(now, c) {
+        t.tries = 0;
+        let why = format!("the keys are {:.3} s old", age as f64 / 1e3);
+        send_hello(cx, l, i, &why)?;
+    }
+    Ok(Some(SealJob {
+        key,
+        to,
+        counter,
+        peer,
+    }))
+}
+
+/// Chapter 10: one type-4 letter of a batch: the keys its index names,
+/// found under the lock, opened outside it.
+struct OpenJob {
+    peer: usize,
+    key: [u8; 32],
+    out: transport::Outside,
+    from: SocketAddr,
 }
 
 /// UDP to TUN: letter 1 is answered, letter 2 finishes our handshake, and
 /// a type-4 letter is opened under whichever slot its index names.
+/// Chapter 10: a batch of letters at a time; type-4 letters are opened
+/// outside the lock (on several threads with --workers), then judged by
+/// the replay window, one by one, in the order they arrived.
 fn inward(cx: &Ctx, dev: &Tun, live: &Mutex<Live>) -> Result<(), String> {
-    let mut buf = [0u8; 65536];
+    let batch = cx.o.batch;
+    let mut bufs = vec![vec![0u8; 65536]; batch];
+    let mut got = vec![(0usize, cx.o.on); batch];
+    let mut jobs: Vec<Option<OpenJob>> = Vec::with_capacity(batch);
     loop {
-        let (n, from) =
-            cx.sock.recv_from(&mut buf).map_err(|e| e.to_string())?;
-        let msg = &buf[..n];
-        match msg.first() {
-            Some(&messages::INITIATION) => answer(cx, live, msg, from)?,
-            Some(&messages::RESPONSE) => finish_hello(cx, live, msg, from)?,
-            Some(&TRANSPORT) => letter(cx, dev, live, msg, from)?,
-            Some(&cookie::COOKIE_REPLY) => cookie_reply(cx, live, msg, from),
-            other => cx.say(format!(
-                "{}: {n} bytes from {from}, type {other:?}: ignored",
-                cx.me
-            )),
+        let n = recv_batch(cx.sock, &mut bufs, &mut got)
+            .map_err(|e| e.to_string())?;
+        jobs.clear();
+        for b in 0..n {
+            let (len, from) = got[b];
+            let msg = &bufs[b][..len];
+            let job = match msg.first() {
+                Some(&TRANSPORT) => find_keys(cx, live, msg, from),
+                _ => {
+                    // a handshake letter: letters before it are opened
+                    // first, so the order holds
+                    open_all(cx, dev, live, &mut bufs[..b], &got, &mut jobs)?;
+                    jobs.clear();
+                    jobs.extend((0..b).map(|_| None));
+                    let msg = &bufs[b][..len];
+                    match msg.first() {
+                        Some(&messages::INITIATION) => {
+                            answer(cx, live, msg, from)?
+                        }
+                        Some(&messages::RESPONSE) => {
+                            finish_hello(cx, live, msg, from)?
+                        }
+                        Some(&cookie::COOKIE_REPLY) => {
+                            cookie_reply(cx, live, msg, from)
+                        }
+                        other => cx.say(format!(
+                            "{}: {len} bytes from {from}, type {other:?}: \
+                             ignored",
+                            cx.me
+                        )),
+                    }
+                    None
+                }
+            };
+            jobs.push(job);
         }
+        open_all(cx, dev, live, &mut bufs[..n], &got, &mut jobs)?;
     }
 }
 
-fn letter(
+/// Chapter 10, under the lock: whose keys this letter names, and whether
+/// they may still be used. None: refused (and said why).
+fn find_keys(
     cx: &Ctx,
-    dev: &Tun,
     live: &Mutex<Live>,
     msg: &[u8],
     from: SocketAddr,
-) -> Result<(), String> {
-    let (c, me, got, n) = (&cx.o.clocks, cx.me, cx.got(), msg.len());
+) -> Option<OpenJob> {
+    let (c, me, n) = (&cx.o.clocks, cx.me, msg.len());
     let out = match transport::outside(msg) {
         Ok(x) => x,
         Err(e) => {
             cx.say(format!("{me} refused {n} bytes from {from}: {e}"));
-            return Ok(());
+            return None;
         }
     };
     let mut g = live.lock().unwrap();
     let l = &mut *g;
     let now = cx.now();
-    let keep = cx.o.keep_keys;
     let Some(i) = (0..l.peers.len())
         .find(|&i| l.peers[i].slots.find(out.receiver).is_some())
     else {
@@ -863,30 +1071,109 @@ fn letter(
              (never made, or wiped)",
             out.receiver
         ));
-        return Ok(());
+        return None;
     };
-    let name = l.peers[i].name;
     if cx.o.quick_roam_any {
         // Raghav's quick fix: believe the address before the seal
         roam(cx, l, i, from, "a letter naming its keys, not yet opened");
     }
-    let (slot, k) = l.peers[i].slots.find(out.receiver).expect("found");
-    if !keep && !k.usable(now, c) {
+    let (_, k) = l.peers[i].slots.find(out.receiver).expect("found");
+    if !cx.o.keep_keys && !k.usable(now, c) {
         l.tally.old_keys += 1;
         cx.say(format!(
             "{me} refused {n} bytes from {from}: keys {:#010x} are past \
              Reject-After-Time",
             out.receiver
         ));
+        return None;
+    }
+    Some(OpenJob {
+        peer: i,
+        key: k.session.receive,
+        out,
+        from,
+    })
+}
+
+/// Chapter 10: open every letter of the batch that has a job, outside
+/// the lock, then judge them in order under it, then write the packets
+/// that passed to the TUN, in the same order.
+fn open_all(
+    cx: &Ctx,
+    dev: &Tun,
+    live: &Mutex<Live>,
+    bufs: &mut [Vec<u8>],
+    got: &[(usize, SocketAddr)],
+    jobs: &mut [Option<OpenJob>],
+) -> Result<(), String> {
+    if jobs.iter().all(Option::is_none) {
         return Ok(());
     }
-    // The seal first: only a counter the sender sealed may move the
-    // window.
-    let Ok(padded) = transport::open(&k.session.receive, msg) else {
+    let mut work: Vec<(&mut [u8], Option<usize>)> = bufs
+        .iter_mut()
+        .zip(got)
+        .map(|(b, &(len, _))| (&mut b[..len], None))
+        .collect();
+    let jobs_ro: &[Option<OpenJob>] = jobs;
+    in_parallel(cx.o.workers, &mut work, jobs_ro, |(msg, opened), j| {
+        if let Some(j) = j {
+            *opened =
+                transport::open_in_place(&j.key, msg).ok().map(|p| p.len());
+        }
+    });
+    let mut write: Vec<(usize, usize)> = Vec::new(); // (buffer, length)
+    {
+        let mut g = live.lock().unwrap();
+        let l = &mut *g;
+        for (b, j) in jobs_ro.iter().enumerate() {
+            let (msg, opened) = &work[b];
+            let padded = opened.map(|len| {
+                &msg[transport::HEADER_LEN..transport::HEADER_LEN + len]
+            });
+            if let Some(j) = j
+                && let Some(len) = judge(cx, l, j, got[b].0, padded)?
+            {
+                write.push((b, len));
+            }
+        }
+    }
+    for (b, len) in write {
+        let packet =
+            &work[b].0[transport::HEADER_LEN..transport::HEADER_LEN + len];
+        if let Err(e) = dev.write(packet) {
+            cx.say(format!("  {} refused them: {e}", dev.name()));
+        }
+    }
+    Ok(())
+}
+
+/// After the seal (`padded`: the padded packet, if the seal fitted):
+/// the replay window, roaming, the inside check and the timers, as in
+/// chapter 9, under the lock. Some(len): the packet to write is the
+/// first `len` bytes after the header.
+fn judge(
+    cx: &Ctx,
+    l: &mut Live,
+    j: &OpenJob,
+    n: usize,
+    padded: Option<&[u8]>,
+) -> Result<Option<usize>, String> {
+    let (c, me, got) = (&cx.o.clocks, cx.me, cx.got());
+    let (i, from, out) = (j.peer, j.from, j.out);
+    let now = cx.now();
+    let name = l.peers[i].name;
+    let Some(padded) = padded else {
         l.tally.unopened += 1;
         cx.say(format!("{me} refused {n} bytes from {from}: no seal fits"));
-        return Ok(());
+        return Ok(None);
     };
+    // The keys may have been wiped while the letter was being opened.
+    let Some((slot, k)) = l.peers[i].slots.find(out.receiver) else {
+        l.tally.unopened += 1;
+        return Ok(None);
+    };
+    // The seal first: only a counter the sender sealed may move the
+    // window.
     let verdict = k.window.check(out.counter);
     let age = k.age(now);
     let t = &mut l.tally;
@@ -901,10 +1188,13 @@ fn letter(
     }
     let c_ = out.counter;
     if !verdict.accepted() {
-        cx.say(format!(
-            "{got}: {n} bytes from {from}, counter {c_}: {verdict:?}, refused"
-        ));
-        return Ok(());
+        if t.copies + t.too_old <= SHOW || cx.o.log {
+            cx.say(format!(
+                "{got}: {n} bytes from {from}, counter {c_}: {verdict:?}, \
+                 refused"
+            ));
+        }
+        return Ok(None);
     }
     // Chapter 9, roaming: this letter opened under the peer's keys and
     // its counter is new, so its outside address is the peer's address
@@ -937,11 +1227,11 @@ fn letter(
         ));
     }
     p.timers.any_received();
-    let packet = match transport::unpad(&padded) {
+    let packet = match transport::unpad(padded) {
         Ok(p) => p,
         Err(e) => {
             cx.say(format!("{me} refused counter {c_}: {e}"));
-            return Ok(());
+            return Ok(None);
         }
     };
     let show = cx.o.log || c_ < 2;
@@ -960,7 +1250,7 @@ fn letter(
                 src.map_or("?".into(), |a| a.to_string())
             ));
         }
-        return Ok(());
+        return Ok(None);
     }
     let p = &mut l.peers[i];
     if packet.is_empty() {
@@ -972,7 +1262,6 @@ fn letter(
         }
     } else {
         p.timers.data_received(now, c);
-        let wrote = dev.write(packet);
         if show {
             cx.say(format!(
                 "{got}: {n} bytes from {from} under index {:#010x}, counter \
@@ -980,9 +1269,6 @@ fn letter(
                 out.receiver,
                 packet::describe(packet)
             ));
-        }
-        if let Err(e) = wrote {
-            cx.say(format!("  {} refused them: {e}", dev.name()));
         }
     }
     // 6.2: keys this side made that are 165 s old, and letters still
@@ -997,7 +1283,7 @@ fn letter(
         p.timers.tries = 0;
         send_hello(cx, l, i, "the keys are 165 s old")?;
     }
-    Ok(())
+    Ok((!packet.is_empty()).then_some(packet.len()))
 }
 
 /// Chapter 9: peer `i`'s letters now come from `from`; replies go there.

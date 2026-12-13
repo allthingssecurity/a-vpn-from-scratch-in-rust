@@ -1,0 +1,4 @@
+# pouch-lab$ /tmp/pouch-0.9 --version; ./target/release/pouch --version
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2 processors, wireguard-tools v1.0.20250521, iperf 3.20, perf version 7.0.12, 2026-12-13
+pouch 0.9.0
+pouch 0.10.0

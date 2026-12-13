@@ -1,0 +1,22 @@
+# pouch-lab$ sudo sh ch10-fast/netns.sh mix
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2 processors, wireguard-tools v1.0.20250521, iperf 3.20, perf version 7.0.12, 2026-12-13
+--- Ira: pouch, Raghav: kernel
+ira# ping -c 5 -i 0.2 10.9.0.2
+5 packets transmitted, 5 received, 0% packet loss, time 831ms
+ira# iperf3 -c 10.9.0.2 -t 5
+[  5]   0.00-5.00   sec  1.55 GBytes  2655 Mbits/sec                  receiver
+--- Ira: kernel, Raghav: pouch
+ira# ping -c 5 -i 0.2 10.9.0.2
+5 packets transmitted, 5 received, 0% packet loss, time 827ms
+ira# iperf3 -c 10.9.0.2 -t 5
+[  5]   0.00-5.00   sec  1.14 GBytes  1961 Mbits/sec                  receiver
+--- Ira: pouch, Raghav: wggo
+ira# ping -c 5 -i 0.2 10.9.0.2
+5 packets transmitted, 5 received, 0% packet loss, time 828ms
+ira# iperf3 -c 10.9.0.2 -t 5
+[  5]   0.00-5.00   sec  1.31 GBytes  2255 Mbits/sec                  receiver
+--- Ira: wggo, Raghav: pouch
+ira# ping -c 5 -i 0.2 10.9.0.2
+5 packets transmitted, 5 received, 0% packet loss, time 830ms
+ira# iperf3 -c 10.9.0.2 -t 5
+[  5]   0.00-5.00   sec  1.32 GBytes  2275 Mbits/sec                  receiver

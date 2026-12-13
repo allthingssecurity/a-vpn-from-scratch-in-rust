@@ -29,10 +29,12 @@ pub use tun_linux as tun;
 #[cfg(target_os = "macos")]
 pub use tun_macos as tun;
 
-/// Chapter 3: ChaCha20, the keystream that hides (RFC 8439, 2.1-2.4).
+/// Chapter 3: ChaCha20, the keystream that hides (RFC 8439, 2.1-2.4);
+/// chapter 10: four blocks at once.
 pub mod chacha20;
 
-/// Chapter 3: Poly1305, the one-time seal (RFC 8439, 2.5).
+/// Chapter 3: Poly1305, the one-time seal (RFC 8439, 2.5); chapter 10:
+/// three 64-bit limbs, fed piece by piece.
 pub mod poly1305;
 
 /// Chapter 3: ChaCha20-Poly1305, the sealed pouch (RFC 8439, 2.8), and

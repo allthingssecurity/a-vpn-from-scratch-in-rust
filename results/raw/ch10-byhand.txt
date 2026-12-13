@@ -1,0 +1,48 @@
+# python3 code/ch10-fast/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§10.1 chapter 9's pouch in three runs: 799, 955 and 897 Mbit/s
+§10.2 799 Mbit/s / 8 = 99.875 MB/s
+§10.2 10 s at 99.875 MB/s = 998.75 MB = 998,750,000 bytes
+§10.2 998,750,000 bytes / 1,048,576 = 952.5, iperf3's '953 MBytes'
+§10.2 the kernel: 4523 * 10 / 8 = 5,653.75 MB = 5,653,750,000 bytes / 2^30 = 5.27, iperf3's '5.27 GBytes'
+§10.2 500 MB * 8 = 4,000 Mbit
+§10.2 4,000 Mbit / 799 Mbit/s = 5.01 s
+§10.2 4,000 Mbit / 4,523 Mbit/s = 0.88 s
+§10.2 the kernel / pouch = 4,523 / 799 = 5.66
+§10.3 1,420 bytes * 8 = 11,360 bits
+§10.3 1 Gbit/s = 1,000,000,000 bits in 1,000,000 us = 1,000 bits a us
+§10.3 11,360 bits / 1,000 bits a us = 11.36 us a packet
+§10.3 1,000,000 us / 11.36 us = 88,028, about 88,000 packets a second
+§10.3 at 10 Gbit/s: 11.36 / 10 = 1.14 us a packet
+§10.3 dadaji's samples: 30 of 100 notes = 30%
+§10.3 Ira's pouch, the sums: ChaCha20 28.8% + Poly1305 6.3% = 35.1%, about a third
+§10.4 1,420 bytes / 64 = 22.19, so 23 blocks of keystream, plus block 0 for Poly1305
+§10.4 four at a time: 23 blocks = 5 runs of 4 and one of 3
+§10.4 products per block: 5 * 5 = 25 with five pieces, 3 * 3 = 9 with three
+§10.4 Poly1305 over 1,420 bytes: 89 blocks of 16, plus 1 of lengths = 90
+§10.4 90 * 25 = 2,250 small products before, 90 * 9 = 810 after
+§10.4 (curious) 2^44 * 2^88 = 2^132 = 2^130 * 4: wraps round times 5 * 4 = 20
+§10.4 seal 2.61 / 1.74 = 1.5 times as fast
+§10.4 chapter 9's seal: 2.61 us of 11.36 = 23%
+§10.4 chapter 10's seal: 1.74 us of 11.36 = 15%
+§10.4 (figure 10.2) on the cable: 1,420 + 32 + 20 + 8 = 1,480 bytes at 1 Gbit/s = 11.84 us
+§10.5 chapter 9, 32 letters, Ira's side: 32 reads + 32 sends = 64 calls
+§10.5 chapter 9, 32 letters, Raghav's side: 32 receives + 32 writes = 64 calls
+§10.5 chapter 10, Ira's side: 1 poll + 32 reads + 1 empty read + 1 sendmmsg = 35 calls
+§10.5 chapter 10, Raghav's side: 1 recvmmsg + 32 writes = 33 calls
+§10.5 per letter, chapter 9: 64 / 32 = 2 on each side
+§10.5 per letter, chapter 10: 35 / 32 = 1.09 (Ira), 33 / 32 = 1.03 (Raghav)
+§10.5 batches of 32 against chapter 9's pouch: 2,002 / 955 = 2.10
+§10.7 pouch 0.10 / pouch 0.9 = 2,144 / 897 = 2.39
+§10.7 500 MB = 4,000 Mbit at 897 Mbit/s = 4.46 s; at 2,144 Mbit/s = 1.87 s
+§10.7 wireguard-go / pouch 0.10 = 3,574 / 2,144 = 1.67
+§10.7 the kernel / pouch 0.10 = 4,724 / 2,144 = 2.20
+§10.8 1.26 / 2,144 = 0.0006, under a thousandth
+§10.9 Poly1305 of chapter 10's seal: 0.46 / 1.74 = 26%
+§10.9 a window 8 times bigger: 8 * 8,128 = 65,024 counters, one bit each: 8,128 bytes, against 1,016
+§10.9 a batch of 32 letters can come out of order by at most 31: 31 < 8,128
+§10.10 500 MB: 4,000 / 2,144 = 1.87 s, against 4,000 / 897 = 4.46 s
+-- answers --
+§10.11 1. 250 Mbit/s / 8 = 31.25 MB/s; 500 MB takes 500 / 31.25 = 16 s
+§10.11 2. 8,920 bytes * 8 = 71,360 bits / 1,000 bits a us = 71.36 us each, 14,013 a second
+§10.11 3. 128 letters a batch: 1 + 128 = 129 calls on Raghav's side, 1.008 a letter

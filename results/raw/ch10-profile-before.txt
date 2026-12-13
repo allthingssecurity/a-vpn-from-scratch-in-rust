@@ -1,0 +1,43 @@
+# pouch-lab$ sudo sh ch10-fast/netns.sh profile before
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2 processors, wireguard-tools v1.0.20250521, iperf 3.20, perf version 7.0.12, 2026-12-13
+[  5]   0.00-10.00  sec  1.11 GBytes   951 Mbits/sec                  receiver
+--- perf report, ira's pouch (before), the functions over 1% of its time
+    27.94%  [.] pouch::chacha20::rounds
+     6.33%  [.] pouch::poly1305::tag
+     5.39%  [.] pouch::aead::seal
+     3.31%  [k] __wake_up_sync_key
+     3.19%  [k] __arch_copy_from_user
+     3.15%  [.] <std::sys::sync::mutex::futex::Mutex>::lock_contended
+     3.10%  [k] try_to_wake_up
+     2.94%  [k] el0_svc
+     2.45%  [.] 0x0000000000095b2c
+     1.31%  [k] __arch_copy_to_user
+     1.23%  [k] __local_bh_enable_ip
+     1.14%  [k] __pi_memset_generic
+     1.14%  [k] do_csum
+--- the same samples in groups ([k]: in the kernel, for pouch)
+  42.5%  the kernel: system calls, TUN, UDP
+  28.8%  ChaCha20
+  10.4%  the rest: pouch and the C library
+   8.3%  buffers and copies
+   6.3%  Poly1305
+   3.4%  waiting for the lock
+--- perf report, raghav's pouch (before), the functions over 1% of its time
+    27.89%  [.] pouch::chacha20::rounds
+     7.76%  [k] __wake_up_sync_key
+     6.47%  [.] <std::sys::sync::mutex::futex::Mutex>::lock_contended
+     5.23%  [.] pouch::poly1305::tag
+     5.01%  [.] pouch::aead::open
+     5.01%  [k] try_to_wake_up
+     3.06%  [k] el0_svc
+     2.22%  [.] 0x0000000000095b2c
+     1.73%  [k] __arch_copy_from_user
+     1.37%  [k] __arch_copy_to_user
+     1.29%  [k] arch_counter_get_cntvct
+--- the same samples in groups ([k]: in the kernel, for pouch)
+  41.6%  the kernel: system calls, TUN, UDP
+  28.4%  ChaCha20
+   9.8%  the rest: pouch and the C library
+   7.8%  buffers and copies
+   6.6%  waiting for the lock
+   5.2%  Poly1305

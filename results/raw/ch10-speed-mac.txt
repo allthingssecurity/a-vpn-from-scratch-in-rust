@@ -1,0 +1,19 @@
+# cargo run --release --example ch10_speed (nothing else measuring)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+ch10_speed: 1420-byte packets (1420 sealed), 5 runs of 0.4 s, median (fastest to slowest); 12 processors
+-- sealing, part by part
+ChaCha20, one block at a time (chapter 9)      1.84 us a letter (1.82 to 1.85),   772 MB/s
+ChaCha20, four blocks at once (chapter 10)     1.25 us a letter (1.24 to 1.26),  1137 MB/s
+Poly1305, five 26-bit limbs (chapter 9)        0.55 us a letter (0.54 to 0.55),  2605 MB/s
+Poly1305, three 64-bit limbs (chapter 10)      0.46 us a letter (0.46 to 0.46),  3079 MB/s
+-- a whole letter
+seal, chapter 9's way                          2.61 us a letter (2.57 to 2.61),   545 MB/s
+seal, chapter 10's way (one buffer, kept)      1.74 us a letter (1.72 to 1.75),   815 MB/s
+open, chapter 9's way                          2.44 us a letter (2.44 to 2.46),   582 MB/s
+open, chapter 10's way (in place)              1.74 us a letter (1.74 to 1.75),   814 MB/s
+where a seal's time went: chapter 9: ChaCha20 1.84 us, Poly1305 0.55 us, buffers and copies 0.22 us; chapter 10: ChaCha20 1.25 us, Poly1305 0.46 us, buffers and copies 0.03 us
+seal 1.5 times as fast, open 1.4 times
+-- several threads, each sealing its own letters
+1 thread(s):  578734 letters a second (575615 to 581185),   822 MB/s
+2 thread(s): 1144419 letters a second (1133714 to 1144930),  1625 MB/s
+4 thread(s): 2290263 letters a second (2277015 to 2299622),  3252 MB/s

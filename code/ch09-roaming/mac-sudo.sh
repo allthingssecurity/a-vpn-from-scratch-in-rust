@@ -111,7 +111,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 1' INT TERM HUP
 
-echo "mac-sudo.sh: building pouch (as you, not root)"
+echo "mac-sudo.sh: building pouch (as $U)"
 limit 900 as_user nice -n 19 cargo build -q --release -j 2 -p pouch
 POUCH="${CARGO_TARGET_DIR:-$CODE/target}/release/pouch"
 [ -x "$POUCH" ] || { echo "mac-sudo.sh: no $POUCH" >&2; exit 1; }

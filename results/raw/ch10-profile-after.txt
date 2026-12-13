@@ -1,0 +1,43 @@
+# pouch-lab$ sudo sh ch10-fast/netns.sh profile pouch
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2 processors, wireguard-tools v1.0.20250521, iperf 3.20, perf version 7.0.12, 2026-12-13
+[  5]   0.00-10.00  sec  2.44 GBytes  2098 Mbits/sec                  receiver
+--- perf report, ira's pouch (pouch), the functions over 1% of its time
+    31.18%  [.] pouch::chacha20::xor_keystream
+    14.29%  [.] <pouch::poly1305::Poly1305>::update_padded
+     4.11%  [k] __arch_copy_from_user
+     2.71%  [.] 0x0000000000095b2c
+     2.24%  [k] __pi_memset_generic
+     2.12%  [k] el0_svc
+     1.96%  [k] do_csum
+     1.92%  [.] pouch::chacha20::rounds
+     1.80%  [k] __wake_up_sync_key
+     1.36%  [k] __local_bh_enable_ip
+     1.16%  [k] arch_counter_get_cntvct
+     1.12%  [k] __arch_copy_to_user
+--- the same samples in groups ([k]: in the kernel, for pouch)
+  45.4%  the kernel: system calls, TUN, UDP
+  33.1%  ChaCha20
+  14.3%  Poly1305
+   6.4%  the rest: pouch and the C library
+   0.8%  buffers and copies
+   0.0%  waiting for the lock
+--- perf report, raghav's pouch (pouch), the functions over 1% of its time
+    34.59%  [.] pouch::chacha20::xor_keystream
+    15.05%  [.] <pouch::poly1305::Poly1305>::update_padded
+     4.28%  [k] __wake_up_sync_key
+     2.70%  [.] pouch::chacha20::rounds
+     2.48%  [k] el0_svc
+     2.34%  [k] __arch_copy_from_user
+     2.21%  [.] 0x0000000000095b2c
+     1.98%  [k] arch_counter_get_cntvct
+     1.76%  [k] __arch_copy_to_user
+     1.17%  [k] __pi_memset_generic
+     1.17%  [.] 0x000000000000054c
+     1.13%  [k] invoke_syscall.constprop.0
+--- the same samples in groups ([k]: in the kernel, for pouch)
+  39.2%  the kernel: system calls, TUN, UDP
+  37.4%  ChaCha20
+  15.1%  Poly1305
+   8.0%  the rest: pouch and the C library
+   1.0%  buffers and copies
+   0.2%  waiting for the lock
