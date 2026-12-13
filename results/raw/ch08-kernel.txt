@@ -1,0 +1,38 @@
+# pouch-lab$ sudo sh ch08-cookies/netns.sh kernel; the kernel's log (dmesg), our peer's lines
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+## kernel.txt
+raghav# ip link add wg0 type wireguard
+raghav# wg set wg0 listen-port 51820 private-key /dev/stdin peer CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=  allowed-ips 10.9.0.1/32
+manav# ch08_flood --tun flood8 --to 192.0.2.2:51820 --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --rate 100000 --for 20 
+ira# pouch up --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 18 
+ira# ping -c 16 -i 1 -W 1 10.9.0.2   (from 3 s into the flood)
+the lab VM over those 15 s: 37% busy (both processors)
+answered: 12
+first answer: 64 bytes from 10.9.0.2: icmp_seq=5 ttl=64 time=0.837 ms
+16 packets transmitted, 12 received, 25% packet loss, time 15365ms
+raghav# wg show wg0 | grep -E 'latest handshake|transfer'
+  latest handshake: 15 seconds ago
+  transfer: 1.68 KiB received, 1.59 KiB sent
+--- Manav's flood
+Manav: 1999934 letters 1 in 20.0 s (99997 a second), from 254 made-up addresses (1880579 address-and-port pairs) in 203.0.113.0/24; 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 1976591 cookie replies (64 bytes each) and 0 other letters
+--- Ekta's log (tcpdump on Ira's cable), the first 8 lines
+1797153961.871567 IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 148
+1797153961.871578 IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 64
+1797153966.903196 IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 148
+1797153966.903308 IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 92
+1797153966.903432 IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 32
+1797153966.980889 IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 128
+1797153966.981659 IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 128
+1797153968.004921 IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 128
+--- Ira's pouch
+   0.000 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: pouch starts; clock 400000006b1de00a00000000
+   0.000 s    if no letter 2 comes, again at 5.023 s (5000 ms + 23 ms of jitter)
+   0.000 s  Ira got: a cookie reply, 64 bytes, from 192.0.2.2:51820: it opens; cookie b3e9626792af1e7b87f420f2c0c8df11; kept for the next try (no letter 1 now)
+   5.032 s  Ira: sent letter 1 (try 2), 148 bytes, to 192.0.2.2:51820: no letter 2 in time; clock 400000006b1de00f01000000, with mac2 (a cookie 5031 ms old)
+   5.032 s    if no letter 2 comes, again at 10.247 s (5000 ms + 216 ms of jitter)
+   5.032 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 6a376986..., receive 446b8b0f..., index 0x6a3d849a; they become current
+  18.000 s  Ira: tally: 12 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 13 sent, 1 keepalives, 4 packets held back; 2 letters 1 sent, 1 handshakes done
+## kernel-klog.txt
+wireguard: wg0: Interface created
+wireguard: wg0: Peer 23 created

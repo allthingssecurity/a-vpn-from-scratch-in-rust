@@ -1,0 +1,16 @@
+# pouch-lab$ sudo sh ch08-cookies/netns.sh move-kernel
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# ip link add wg0 type wireguard
+raghav# wg set wg0 listen-port 51820 private-key /dev/stdin peer CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=  allowed-ips 10.9.0.1/32
+ira# pouch up --on 0.0.0.0:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 38 
+ira# ping -D -O -i 0.5 -c 60 10.9.0.2
+ira# ip addr add 192.0.2.11/24 dev eth0; ip addr del 192.0.2.1/24 dev eth0   (at 10 s: the train leaves the station Wi-Fi)
+answers: 60, unanswered: 0
+60 packets transmitted, 60 received, 0% packet loss, time 29736ms
+raghav# wg show wg0 endpoints
+CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=	192.0.2.11:51820
+--- Ira's pouch
+   0.000 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: pouch starts; clock 400000006b1de00a00000000
+   0.000 s    if no letter 2 comes, again at 5.023 s (5000 ms + 23 ms of jitter)
+   0.000 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 03b40dbe..., receive 6a8443b3..., index 0xb8c33afd; they become current
+  38.002 s  Ira: tally: 60 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 61 sent, 1 keepalives, 0 packets held back; 1 letters 1 sent, 1 handshakes done

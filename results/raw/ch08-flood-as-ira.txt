@@ -1,0 +1,94 @@
+# pouch-lab$ sudo env FROM=192.0.2.1 sh ch08-cookies/netns.sh flood
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# pouch up --on 192.0.2.2:51820 --key raghav.key --peer-key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk= --name pouch0 --for 26 
+manav# ch08_flood --tun flood8 --to 192.0.2.2:51820 --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --rate 100000 --for 20 --from-ip 192.0.2.1
+ira# pouch up --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 18 
+ira# ping -c 16 -i 1 -W 1 10.9.0.2   (from 3 s into the flood)
+Raghav's pouch over those 15 s: 41% of one processor
+the lab VM over those 15 s: 36% busy (both processors)
+answered: 12
+first answer: 64 bytes from 10.9.0.2: icmp_seq=5 ttl=64 time=0.135 ms
+16 packets transmitted, 12 received, 25% packet loss, time 15339ms
+--- Manav's flood
+Manav: 1999998 letters 1 in 20.0 s (99998 a second), from 1 made-up addresses (64512 address-and-port pairs) (every one 192.0.2.1, someone else's); 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 0 cookie replies (64 bytes each) and 0 other letters
+--- Ira's pouch
+   0.000 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: pouch starts; clock 400000006b1de00a00000000
+   0.000 s    if no letter 2 comes, again at 5.023 s (5000 ms + 23 ms of jitter)
+   0.001 s  Ira got: a cookie reply, 64 bytes, from 192.0.2.2:51820: it opens; cookie 40bb641cbbcf289c8bb7a8482134b622; kept for the next try (no letter 1 now)
+   1.064 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   1.629 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   2.506 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   3.239 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   3.450 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   3.701 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   3.913 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   4.437 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   5.025 s  Ira: sent letter 1 (try 2), 148 bytes, to 192.0.2.2:51820: no letter 2 in time; clock 400000006b1de00f01000000, with mac2 (a cookie 5024 ms old)
+   5.025 s    if no letter 2 comes, again at 10.240 s (5000 ms + 216 ms of jitter)
+   5.025 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 4c8f33b9..., receive e8317b94..., index 0x6a3d849a; they become current
+   6.403 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   7.061 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   7.354 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   8.094 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   9.150 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   9.577 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+   9.709 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  10.063 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  10.283 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  10.593 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  10.747 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  10.882 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  11.234 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  11.451 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  11.472 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  11.616 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  13.698 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  14.535 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  15.687 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  16.669 s  Ira refused a cookie reply from 192.0.2.2:51820: not for a letter 1 we are waiting on
+  18.000 s  Ira: tally: 12 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 13 sent, 1 keepalives, 4 packets held back; 2 letters 1 sent, 1 handshakes done
+--- Raghav's pouch
+   0.000 s  Raghav: opened TUN device pouch0; letters go from 192.0.2.2:51820 (pouch 0.8.0)
+   1.511 s  Raghav refused 148 bytes from 192.0.2.1:39222: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.512 s  Raghav refused 148 bytes from 192.0.2.1:51443: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.512 s  Raghav refused 148 bytes from 192.0.2.1:32859: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.512 s  Raghav refused 148 bytes from 192.0.2.1:37776: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.512 s  Raghav refused 148 bytes from 192.0.2.1:39463: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.514 s  Raghav: under load: more than 50 letters 1 in one second; a letter 1 now needs a fitting mac2
+   1.514 s  Raghav: letter 1 from 192.0.2.1:34968: mac2 does not fit; sent a cookie reply, 64 bytes, nonce 7b36cd1c..., and did no other work
+   1.514 s  Raghav: letter 1 from 192.0.2.1:13639: mac2 does not fit; sent a cookie reply, 64 bytes, nonce c548a593..., and did no other work
+   1.514 s  Raghav: letter 1 from 192.0.2.1:36556: mac2 does not fit; sent a cookie reply, 64 bytes, nonce 1450db3e..., and did no other work
+   1.514 s  Raghav: letter 1 from 192.0.2.1:60404: mac2 does not fit; sent a cookie reply, 64 bytes, nonce 9533babf..., and did no other work
+   1.514 s  Raghav: letter 1 from 192.0.2.1:10106: mac2 does not fit; sent a cookie reply, 64 bytes, nonce 02030c0e..., and did no other work
+   1.516 s  Raghav: the last second: 399 letters 1, 349 cookie replies, 0 with mac2, 50 X25519 runs
+   2.525 s  Raghav: the last second: 100813 letters 1, 100813 cookie replies, 0 with mac2, 0 X25519 runs
+   3.535 s  Raghav: the last second: 100917 letters 1, 100917 cookie replies, 0 with mac2, 0 X25519 runs
+   4.544 s  Raghav: the last second: 101025 letters 1, 101025 cookie replies, 0 with mac2, 0 X25519 runs
+   5.544 s  Raghav: the last second: 100007 letters 1, 100007 cookie replies, 0 with mac2, 0 X25519 runs
+   6.554 s  Raghav: the last second: 100950 letters 1, 100950 cookie replies, 0 with mac2, 0 X25519 runs
+   7.543 s  Raghav: letter 1 from 192.0.2.1:51820: mac2 fits, so it can receive at that address and port; now the X25519
+   7.544 s  Raghav's box got: letter 1 from 192.0.2.1:51820, clock 400000006b1de00f01000000 (2026-12-13 00:00:05 UTC), newer; sent letter 2; new keys 0xb6e0cd7c wait in the next slot until a letter opens under them
+   7.544 s  Raghav's box got: the first letter under the new keys 0xb6e0cd7c: next becomes current, current becomes previous; now we may send under them
+   7.544 s  Raghav's box got: 32 bytes from 192.0.2.1:51820, counter 0: the empty letter
+   7.563 s  Raghav: the last second: 100910 letters 1, 100909 cookie replies, 1 with mac2, 1 X25519 runs
+   7.608 s  Raghav's box got: 128 bytes from 192.0.2.1:51820 under index 0xb6e0cd7c, counter 1: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+   7.608 s  Raghav: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; sealed under index 0x6a3d849a with counter 0, 128 bytes
+   8.562 s  Raghav: the last second: 99919 letters 1, 99919 cookie replies, 0 with mac2, 0 X25519 runs
+   8.632 s  Raghav: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; sealed under index 0x6a3d849a with counter 1, 128 bytes
+   9.571 s  Raghav: the last second: 100914 letters 1, 100914 cookie replies, 0 with mac2, 0 X25519 runs
+  10.580 s  Raghav: the last second: 100864 letters 1, 100864 cookie replies, 0 with mac2, 0 X25519 runs
+  11.589 s  Raghav: the last second: 100917 letters 1, 100917 cookie replies, 0 with mac2, 0 X25519 runs
+  12.598 s  Raghav: the last second: 100916 letters 1, 100916 cookie replies, 0 with mac2, 0 X25519 runs
+  13.607 s  Raghav: the last second: 100877 letters 1, 100877 cookie replies, 0 with mac2, 0 X25519 runs
+  14.616 s  Raghav: the last second: 100907 letters 1, 100907 cookie replies, 0 with mac2, 0 X25519 runs
+  15.625 s  Raghav: the last second: 100933 letters 1, 100933 cookie replies, 0 with mac2, 0 X25519 runs
+  16.634 s  Raghav: the last second: 100891 letters 1, 100891 cookie replies, 0 with mac2, 0 X25519 runs
+  17.644 s  Raghav: the last second: 100962 letters 1, 100962 cookie replies, 0 with mac2, 0 X25519 runs
+  18.652 s  Raghav: the last second: 100862 letters 1, 100862 cookie replies, 0 with mac2, 0 X25519 runs
+  19.661 s  Raghav: the last second: 100833 letters 1, 100833 cookie replies, 0 with mac2, 0 X25519 runs
+  20.670 s  Raghav: the last second: 100915 letters 1, 100915 cookie replies, 0 with mac2, 0 X25519 runs
+  21.678 s  Raghav: the last second: 84166 letters 1, 84166 cookie replies, 0 with mac2, 0 X25519 runs
+  26.000 s  Raghav's box: tally: 13 letters opened (1 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 12 sent, 0 keepalives, 0 packets held back; 0 letters 1 sent, 1 handshakes done
+  26.000 s  Raghav's box: letters 1 in: 1999897 with a fitting mac1 (0 without); 1999846 cookie replies sent (0 could not be sent); 1 with a fitting mac2; 0 over the per-address limit; 51 opened with an X25519, 50 of them refused inside
+  26.000 s  Raghav's box: keys still held at 26.0 s: 1; index 0xb6e0cd7c, made at 7.5 s

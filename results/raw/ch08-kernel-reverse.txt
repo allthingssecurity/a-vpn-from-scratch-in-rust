@@ -1,0 +1,75 @@
+# pouch-lab$ sudo sh ch08-cookies/netns.sh kernel-reverse; the kernel's log (dmesg), our peer's lines
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+## kernel-reverse.txt
+raghav# pouch up --on 192.0.2.2:51820 --key raghav.key --peer-key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk= --name pouch0 --for 26 
+manav# ch08_flood --tun flood8 --to 192.0.2.2:51820 --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --rate 100000 --for 20 
+ira# ip link add wg0 type wireguard
+ira# wg set wg0 listen-port 51820 private-key /dev/stdin peer 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= endpoint 192.0.2.2:51820 allowed-ips 10.9.0.2/32
+ira# ping -c 16 -i 1 -W 1 10.9.0.2   (from 3 s into the flood)
+Raghav's pouch over those 15 s: 51% of one processor
+the lab VM over those 15 s: 36% busy (both processors)
+answered: 16
+first answer: 64 bytes from 10.9.0.2: icmp_seq=1 ttl=64 time=5128 ms
+16 packets transmitted, 16 received, 0% packet loss, time 15368ms
+ira# wg show wg0 | grep -E 'latest handshake|transfer'
+  latest handshake: 17 seconds ago
+  transfer: 2.09 KiB received, 2.29 KiB sent
+--- Manav's flood
+Manav: 1999968 letters 1 in 20.0 s (99998 a second), from 254 made-up addresses (1880609 address-and-port pairs) in 203.0.113.0/24; 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 1998686 cookie replies (64 bytes each) and 0 other letters
+--- Raghav's pouch
+   0.000 s  Raghav: opened TUN device pouch0; letters go from 192.0.2.2:51820 (pouch 0.8.0)
+   1.507 s  Raghav refused 148 bytes from 203.0.113.240:39222: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.508 s  Raghav refused 148 bytes from 203.0.113.46:51443: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.508 s  Raghav refused 148 bytes from 203.0.113.113:32859: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.508 s  Raghav refused 148 bytes from 203.0.113.89:37776: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.508 s  Raghav refused 148 bytes from 203.0.113.44:39463: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.510 s  Raghav: under load: more than 50 letters 1 in one second; a letter 1 now needs a fitting mac2
+   1.510 s  Raghav: letter 1 from 203.0.113.249:34968: mac2 does not fit; sent a cookie reply, 64 bytes, nonce 7b36cd1c..., and did no other work
+   1.510 s  Raghav: letter 1 from 203.0.113.14:13639: mac2 does not fit; sent a cookie reply, 64 bytes, nonce c548a593..., and did no other work
+   1.510 s  Raghav: letter 1 from 203.0.113.246:36556: mac2 does not fit; sent a cookie reply, 64 bytes, nonce 1450db3e..., and did no other work
+   1.510 s  Raghav: letter 1 from 203.0.113.95:60404: mac2 does not fit; sent a cookie reply, 64 bytes, nonce 9533babf..., and did no other work
+   1.510 s  Raghav: letter 1 from 203.0.113.207:10106: mac2 does not fit; sent a cookie reply, 64 bytes, nonce 02030c0e..., and did no other work
+   1.516 s  Raghav: the last second: 881 letters 1, 831 cookie replies, 0 with mac2, 50 X25519 runs
+   2.517 s  Raghav: the last second: 100052 letters 1, 100052 cookie replies, 0 with mac2, 0 X25519 runs
+   3.523 s  Raghav: the last second: 100668 letters 1, 100668 cookie replies, 0 with mac2, 0 X25519 runs
+   4.524 s  Raghav: the last second: 100025 letters 1, 100025 cookie replies, 0 with mac2, 0 X25519 runs
+   5.524 s  Raghav: the last second: 100010 letters 1, 100010 cookie replies, 0 with mac2, 0 X25519 runs
+   6.523 s  Raghav: the last second: 99883 letters 1, 99883 cookie replies, 0 with mac2, 0 X25519 runs
+   7.533 s  Raghav: the last second: 100967 letters 1, 100967 cookie replies, 0 with mac2, 0 X25519 runs
+   8.542 s  Raghav: the last second: 100858 letters 1, 100858 cookie replies, 0 with mac2, 0 X25519 runs
+   8.655 s  Raghav: letter 1 from 192.0.2.1:51820: mac2 fits, so it can receive at that address and port; now the X25519
+   8.655 s  Raghav's box got: letter 1 from 192.0.2.1:51820, clock 400000006b1e64d611000000 (2026-12-13 09:26:36 UTC), newer; sent letter 2; new keys 0x19b90091 wait in the next slot until a letter opens under them
+   8.656 s  Raghav's box got: the first letter under the new keys 0x19b90091: next becomes current, current becomes previous; now we may send under them
+   8.656 s  Raghav's box got: 128 bytes from 192.0.2.1:51820 under index 0x19b90091, counter 0: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+   8.656 s  Raghav's box got: 128 bytes from 192.0.2.1:51820 under index 0x19b90091, counter 1: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+   8.656 s  Raghav: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; sealed under index 0x3068e07b with counter 0, 128 bytes
+   8.656 s  Raghav: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; sealed under index 0x3068e07b with counter 1, 128 bytes
+   9.551 s  Raghav: the last second: 100933 letters 1, 100932 cookie replies, 1 with mac2, 1 X25519 runs
+  10.560 s  Raghav: the last second: 100881 letters 1, 100881 cookie replies, 0 with mac2, 0 X25519 runs
+  11.559 s  Raghav: the last second: 99636 letters 1, 99636 cookie replies, 0 with mac2, 0 X25519 runs
+  12.568 s  Raghav: the last second: 100923 letters 1, 100923 cookie replies, 0 with mac2, 0 X25519 runs
+  13.577 s  Raghav: the last second: 100855 letters 1, 100855 cookie replies, 0 with mac2, 0 X25519 runs
+  14.586 s  Raghav: the last second: 100861 letters 1, 100861 cookie replies, 0 with mac2, 0 X25519 runs
+  15.595 s  Raghav: the last second: 100904 letters 1, 100904 cookie replies, 0 with mac2, 0 X25519 runs
+  16.594 s  Raghav: the last second: 99955 letters 1, 99955 cookie replies, 0 with mac2, 0 X25519 runs
+  17.604 s  Raghav: the last second: 100961 letters 1, 100961 cookie replies, 0 with mac2, 0 X25519 runs
+  18.612 s  Raghav: the last second: 100823 letters 1, 100823 cookie replies, 0 with mac2, 0 X25519 runs
+  19.621 s  Raghav: the last second: 100923 letters 1, 100923 cookie replies, 0 with mac2, 0 X25519 runs
+  20.630 s  Raghav: the last second: 100854 letters 1, 100854 cookie replies, 0 with mac2, 0 X25519 runs
+  21.633 s  Raghav: the last second: 86928 letters 1, 86928 cookie replies, 0 with mac2, 0 X25519 runs
+  26.000 s  Raghav's box: tally: 16 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 16 sent, 0 keepalives, 0 packets held back; 0 letters 1 sent, 1 handshakes done
+  26.000 s  Raghav's box: letters 1 in: 1998781 with a fitting mac1 (0 without); 1998730 cookie replies sent (0 could not be sent); 1 with a fitting mac2; 0 over the per-address limit; 51 opened with an X25519, 50 of them refused inside
+  26.000 s  Raghav's box: keys still held at 26.0 s: 1; index 0x19b90091, made at 8.7 s
+## kernel-reverse-klog.txt
+wireguard: wg0: Creating namespace exiting
+wireguard: wg0: Keypair 42 destroyed for peer 23
+wireguard: wg0: Peer 23 (192.0.2.1:51820) destroyed
+wireguard: wg0: Interface destroyed
+wireguard: wg0: Interface created
+wireguard: wg0: Peer 24 created
+wireguard: wg0: Sending handshake initiation to peer 24 (192.0.2.2:51820)
+wireguard: wg0: Receiving cookie response from 192.0.2.2:51820
+wireguard: wg0: Sending handshake initiation to peer 24 (192.0.2.2:51820)
+wireguard: wg0: Receiving handshake response from peer 24 (192.0.2.2:51820)
+wireguard: wg0: Keypair 43 created for peer 24

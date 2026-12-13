@@ -36,8 +36,7 @@ The lab VM needs the parts `vm`, `referee` and `wggo` of `code/lab/setup.sh`
 
 Every lab run the chapter quotes, with its exact command. `limactl shell
 pouch-lab`, then from `vpn-book/code`. `netns.sh` switches on the kernel's
-WireGuard debug messages itself (`modprobe wireguard`, then `module wireguard
-+p` in dynamic debug, so even the first run after the VM boots logs), and
+WireGuard debug messages itself (`module wireguard +p` in dynamic debug), and
 keeps its files in `/tmp/pouch-ch07`.
 
 1. Build chapter 7's pouch and examples:

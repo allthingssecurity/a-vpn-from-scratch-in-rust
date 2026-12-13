@@ -90,4 +90,4 @@
 -- answers --
 §6.13 1. 1,000 bytes: sealed at 1008, letter 1040, on the wire 1068
 §6.13 2. after the run, counter 4: seen before: refused; counter 3: older than the window: refused
-§6.13 3. at a million letters a second: (2^64 - 2^13 - 1) / 1,000,000 / 31,557,600 = about 584542 years
+§6.13 3. at a million letters a second: (2^64 - 2^13 - 1) / 1,000,000 / 31,536,000 = about 584,942 years (a year is 365 × 24 × 3,600 seconds)

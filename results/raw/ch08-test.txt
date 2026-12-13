@@ -1,0 +1,11 @@
+# cargo test -p pouch --lib -- xchacha cookie
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+test cookie::tests::sizes ... ok
+test cookie::tests::load_and_limits ... ok
+test xchacha::tests::draft_2_2_1_hchacha20 ... ok
+test cookie::tests::the_secret_changes_every_120_s ... ok
+test xchacha::tests::draft_a_3_1_aead ... ok
+test xchacha::tests::draft_a_3_2_1_keystream ... ok
+test cookie::tests::a_reply_is_bound_to_its_letter ... ok
+test cookie::tests::a_cookie_round_trip ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.02s

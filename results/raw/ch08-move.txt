@@ -1,0 +1,22 @@
+# pouch-lab$ sudo sh ch08-cookies/netns.sh move
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# pouch up --on 192.0.2.2:51820 --key raghav.key --peer-key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk= --name pouch0 --for 40 
+ira# pouch up --on 0.0.0.0:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 38 
+ira# ping -D -O -i 0.5 -c 60 10.9.0.2
+ira# ip addr add 192.0.2.11/24 dev eth0; ip addr del 192.0.2.1/24 dev eth0   (at 10 s: the train leaves the station Wi-Fi)
+no answer from 10.6 s: no answer yet for icmp_seq=21
+answers again at 25.2 s
+answers: 30, unanswered: 30
+60 packets transmitted, 30 received, 50% packet loss, time 29733ms
+--- Ira's pouch
+   0.000 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: pouch starts; clock 400000006b1de00a00000000
+   0.000 s    if no letter 2 comes, again at 5.023 s (5000 ms + 23 ms of jitter)
+   0.001 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 1ab0ea20..., receive c1aab9ad..., index 0xb8c33afd; they become current
+  26.129 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: we sent letters and heard nothing for 15 s; clock 400000006b1de02407000000
+  26.129 s    if no letter 2 comes, again at 31.428 s (5000 ms + 300 ms of jitter)
+  26.129 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send a869b491..., receive 18334e07..., index 0xd7e8f202; they become current, and 0xb8c33afd becomes previous
+  38.001 s  Ira: tally: 30 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 62 sent, 2 keepalives, 0 packets held back; 2 letters 1 sent, 2 handshakes done
+--- Raghav's pouch
+   0.312 s  Raghav's box got: letter 1 from 192.0.2.1:51820, clock 400000006b1de00a00000000 (2026-12-13 00:00:00 UTC), newer; sent letter 2; new keys 0x3367c675 wait in the next slot until a letter opens under them
+  26.440 s  Raghav's box got: letter 1 from 192.0.2.11:51820, clock 400000006b1de02407000000 (2026-12-13 00:00:26 UTC), newer; sent letter 2; new keys 0xe081adc5 wait in the next slot until a letter opens under them
+  40.001 s  Raghav's box: tally: 62 letters opened (2 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 60 sent, 0 keepalives, 0 packets held back; 0 letters 1 sent, 2 handshakes done

@@ -1,0 +1,5 @@
+# cargo run -q --release --example ch08_speed (release build, nice -n 19)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+no cookies: mac1, then the X25519, then refused: median 38.97 µs (fastest 38.91, slowest 38.98; 5 runs)
+under load: mac1, mac2, then a cookie reply made: median 1.52 µs (fastest 1.50, slowest 1.53; 5 runs)
+one processor: about 25659 strangers a second without cookies, 658893 with; each costs 25.7 times less

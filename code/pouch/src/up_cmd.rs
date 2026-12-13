@@ -1,10 +1,14 @@
-//! `pouch up`, the whole tunnel (chapter 6), now keeping time (chapter 7).
+//! `pouch up`, the whole tunnel (chapter 6), keeping time (chapter 7),
+//! and asking for a cookie under a flood (chapter 8).
 //! A TUN device, the handshake and transport letters as before, plus a
 //! third thread that looks at the timers every 10 ms: a fresh handshake
 //! when the keys are 120 s old, no key used past 180 s, an empty letter
 //! after 10 s of saying nothing back, letter 1 sent again after 5 s plus
 //! jitter, giving up after 18 tries; and the three key slots, so letters
-//! already on their way under the old keys still open.
+//! already on their way under the old keys still open. Under load (more
+//! than 50 letters 1 with a fitting mac1 in one second), a letter 1 needs
+//! a fitting mac2, or it gets a 64-byte cookie reply instead of any work;
+//! Ira's side keeps a cookie it receives and fills mac2 on its next try.
 //!
 //!   pouch up --on IP:PORT --peer IP:PORT --key FILE --peer-key B64 ...
 //!            Ira's side: writes letter 1 at the start
@@ -15,6 +19,11 @@
 //!   [--dump-keys FILE]        at the end, the keys still held (the
 //!                             "stolen laptop" of the chapter)
 //!   [--quick-fix-keep-keys]   Raghav's: never forget a key
+//!   [--load-limit N]          under load above N letters 1 a second (50)
+//!   [--no-cookies]            never ask for a cookie (chapter 7's way)
+//!   [--quick-fix-rate-limit]  Raghav's: 20 letters 1 a second per
+//!                             address, no cookies
+//!   [--quick-fix-cookie-ip-only]  Raghav's: the cookie covers the IP only
 //!
 //! Every line of the log starts with the seconds since pouch started.
 //! Learning code: not audited, never for real secrets.
@@ -24,6 +33,7 @@ use std::net::{SocketAddr, UdpSocket};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use pouch::cookie::{self, Checker, Jar, Limiter, Load};
 use pouch::keys::{Random, unbase64};
 use pouch::messages;
 use pouch::noise::{Initiator, KeyPair};
@@ -61,6 +71,15 @@ struct Tally {
     hellos: u64,
     handshakes: u64,
     keepalives: u64,
+    // chapter 8: letters 1 that came in, and what each one cost
+    hellos_in: u64,
+    bad_mac1: u64,
+    cookie_replies: u64,
+    unsent: u64,
+    mac2_fits: u64,
+    limited: u64,
+    x25519: u64,
+    refused_inside: u64,
 }
 
 /// Our letter 1, waiting for its letter 2.
@@ -78,6 +97,13 @@ struct Live {
     newest_clock: [u8; 12],
     rng: Random,
     tally: Tally,
+    checker: Checker,
+    jar: Jar,
+    load: Load,
+    limiter: Limiter,
+    under: bool,
+    /// The tally at the last once-a-second line under load.
+    shown: (u64, u64, u64, u64, u64),
 }
 
 struct Opts {
@@ -93,6 +119,10 @@ struct Opts {
     clocks: Clocks,
     keep_keys: bool,
     dump_keys: Option<String>,
+    load_limit: u32,
+    cookies: bool,
+    quick_rate: bool,
+    quick_ip_only: bool,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -101,6 +131,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     let (mut name, mut mtu, mut run_for) = (String::new(), MTU, None);
     let (mut log, mut divided, mut keep_keys) = (false, 1, false);
     let mut dump_keys = None;
+    let (mut load_limit, mut cookies) = (50, true);
+    let (mut quick_rate, mut quick_ip_only) = (false, false);
     let addr = |s: &str| -> Result<SocketAddr, String> {
         s.parse().map_err(|_| format!("'{s}' is not IP:PORT"))
     };
@@ -120,6 +152,12 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             }
             "--dump-keys" => dump_keys = Some(val()?.clone()),
             "--quick-fix-keep-keys" => keep_keys = true,
+            "--load-limit" => {
+                load_limit = val()?.parse().map_err(|_| "--load-limit N")?
+            }
+            "--no-cookies" => cookies = false,
+            "--quick-fix-rate-limit" => quick_rate = true,
+            "--quick-fix-cookie-ip-only" => quick_ip_only = true,
             other => return Err(format!("up: unknown '{other}'")),
         }
     }
@@ -136,6 +174,10 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         clocks: Clocks::divided_by(divided),
         keep_keys,
         dump_keys,
+        load_limit,
+        cookies,
+        quick_rate,
+        quick_ip_only,
     })
 }
 
@@ -224,6 +266,18 @@ pub fn up(args: &[String]) -> Result<(), String> {
     if o.keep_keys {
         cx.say(format!("{me}: quick fix: never forget a key"));
     }
+    if o.quick_rate {
+        cx.say(format!(
+            "{me}: quick fix: at most 20 letters 1 a second from each \
+             address, and no cookies"
+        ));
+    } else if !o.cookies {
+        cx.say(format!("{me}: no cookies: every letter 1 gets an X25519"));
+    } else if o.quick_ip_only {
+        cx.say(format!("{me}: quick fix: the cookie covers the IP only"));
+    }
+    let mut checker = Checker::new(&o.key.public);
+    checker.ip_only = o.quick_ip_only;
     let live = Mutex::new(Live {
         slots: Slots {
             keep_all: o.keep_keys,
@@ -235,6 +289,12 @@ pub fn up(args: &[String]) -> Result<(), String> {
         newest_clock: [0; 12],
         rng: Random::from_env(if me == "Ira" { 0 } else { 1 })?,
         tally: Tally::default(),
+        checker,
+        jar: Jar::new(&o.peer_key),
+        load: Load::new(o.load_limit),
+        limiter: Limiter::default(),
+        under: false,
+        shown: (0, 0, 0, 0, 0),
     });
     if o.peer.is_some() {
         send_hello(&cx, &mut live.lock().unwrap(), "pouch starts")?;
@@ -281,6 +341,22 @@ fn finish(cx: &Ctx, l: &Live) {
         t.hellos,
         t.handshakes
     ));
+    if t.hellos_in > 0 || t.bad_mac1 > 0 {
+        cx.say(format!(
+            "{who}: letters 1 in: {} with a fitting mac1 ({} without); {} \
+             cookie replies sent ({} could not be sent); {} with a fitting \
+             mac2; {} over the per-address limit; {} opened with an X25519, \
+             {} of them refused inside",
+            t.hellos_in,
+            t.bad_mac1,
+            t.cookie_replies,
+            t.unsent,
+            t.mac2_fits,
+            t.limited,
+            t.x25519,
+            t.refused_inside
+        ));
+    }
     let now = cx.now();
     let held = l.slots.held();
     let mut list = String::new();
@@ -328,8 +404,13 @@ fn send_hello(cx: &Ctx, l: &mut Live, why: &str) -> Result<(), String> {
     let e = KeyPair::from_private(l.rng.key());
     let (secs, nanos) = cx.wall();
     let clock = messages::timestamp(secs, nanos);
-    let (msg, ira) =
+    let (mut msg, ira) =
         messages::initiation(&cx.o.key, &cx.o.peer_key, e, sender, clock)?;
+    // chapter 8: mac2, if we hold a cookie from this peer
+    let with = match l.jar.sending(&mut msg, now) {
+        Some(age) => format!(", with mac2 (a cookie {age} ms old)"),
+        None => String::new(),
+    };
     let j = jitter(l, c);
     cx.sock
         .send_to(&msg, peer)
@@ -339,7 +420,8 @@ fn send_hello(cx: &Ctx, l: &mut Live, why: &str) -> Result<(), String> {
     l.pending = Some(Pending { ira, sender });
     l.tally.hellos += 1;
     cx.say(format!(
-        "{}: sent letter 1 (try {}), 148 bytes, to {peer}: {why}; clock {}",
+        "{}: sent letter 1 (try {}), 148 bytes, to {peer}: {why}; clock \
+         {}{with}",
         cx.me,
         l.timers.tries,
         hexs(&clock)
@@ -396,6 +478,9 @@ fn clock(cx: &Ctx, live: &Mutex<Live>) -> Result<(), String> {
         std::thread::sleep(Duration::from_millis(10));
         let mut l = live.lock().unwrap();
         let now = cx.now();
+        if l.under || l.shown.0 != l.tally.hellos_in {
+            per_second(cx, &mut l, now);
+        }
         for (slot, index) in l.slots.wipe(now, c) {
             cx.say(format!(
                 "{}: wiped the keys with index {index:#010x} ({slot:?} \
@@ -513,6 +598,7 @@ fn inward(cx: &Ctx, dev: &Tun, live: &Mutex<Live>) -> Result<(), String> {
             Some(&messages::INITIATION) => answer(cx, live, msg, from)?,
             Some(&messages::RESPONSE) => finish_hello(cx, live, msg, from)?,
             Some(&TRANSPORT) => letter(cx, dev, live, msg, from)?,
+            Some(&cookie::COOKIE_REPLY) => cookie_reply(cx, live, msg, from),
             other => cx.say(format!(
                 "{}: {n} bytes from {from}, type {other:?}: ignored",
                 cx.me
@@ -723,14 +809,22 @@ fn answer(
     from: SocketAddr,
 ) -> Result<(), String> {
     let (me, got, n) = (cx.me, cx.got(), msg.len());
+    if !admit(cx, live, msg, from) {
+        return Ok(());
+    }
     let mut hello = match messages::read_initiation(&cx.o.key, msg) {
         Ok(h) => h,
         Err(e) => {
-            cx.say(format!("{me} refused {n} bytes from {from}: {e}"));
+            let mut l = live.lock().unwrap();
+            l.tally.refused_inside += 1;
+            if l.tally.refused_inside <= SHOW {
+                cx.say(format!("{me} refused {n} bytes from {from}: {e}"));
+            }
             return Ok(());
         }
     };
     if hello.initiator != cx.o.peer_key {
+        live.lock().unwrap().tally.refused_inside += 1;
         cx.say(format!("{me} refused {n} bytes from {from}: unknown key"));
         return Ok(());
     }
@@ -786,4 +880,155 @@ fn answer(
         s.my_index
     ));
     Ok(())
+}
+
+/// How many lines of each kind a flood may print; the rest are counted.
+const SHOW: u64 = 5;
+
+/// Chapter 8: everything that happens to a letter 1 before any X25519.
+/// mac1 first (a cheap BLAKE2s), then, under load, mac2 (another), and
+/// the per-address limit. False: no more work for this letter.
+fn admit(cx: &Ctx, live: &Mutex<Live>, msg: &[u8], from: SocketAddr) -> bool {
+    let (o, me) = (cx.o, cx.me);
+    let fits = msg.len() == messages::INITIATION_LEN
+        && messages::mac1_fits(msg, &o.key.public);
+    let mut g = live.lock().unwrap();
+    let l = &mut *g;
+    let now = cx.now();
+    if !fits {
+        l.tally.bad_mac1 += 1;
+        if l.tally.bad_mac1 <= SHOW {
+            cx.say(format!(
+                "{me} refused {} bytes from {from}: not a letter 1 with a \
+                 fitting mac1",
+                msg.len()
+            ));
+        }
+        return false;
+    }
+    l.tally.hellos_in += 1;
+    if o.quick_rate {
+        // Raghav's quick fix: a limit per source address, no cookies.
+        if l.limiter.allow(from.ip(), now) {
+            l.tally.x25519 += 1;
+            return true;
+        }
+        l.tally.limited += 1;
+        return false;
+    }
+    let under = o.cookies && l.load.letter(now);
+    if under != l.under {
+        l.under = under;
+        cx.say(if under {
+            format!(
+                "{me}: under load: more than {} letters 1 in one second; a \
+                 letter 1 now needs a fitting mac2",
+                o.load_limit
+            )
+        } else {
+            format!("{me}: no longer under load: a whole second was quiet")
+        });
+    }
+    if !under {
+        l.tally.x25519 += 1;
+        return true;
+    }
+    let Live { checker, rng, .. } = l;
+    if !checker.mac2_fits(msg, from, now, rng) {
+        let reply = checker.reply(msg, from, now, rng);
+        let sent = cx.sock.send_to(&reply, from).is_ok();
+        let t = &mut l.tally;
+        if sent {
+            t.cookie_replies += 1;
+        } else {
+            t.unsent += 1;
+        }
+        if sent && t.cookie_replies <= SHOW {
+            cx.say(format!(
+                "{me}: letter 1 from {from}: mac2 does not fit; sent a \
+                 cookie reply, 64 bytes, nonce {}..., and did no other work",
+                hexs(&reply[8..12])
+            ));
+        }
+        return false;
+    }
+    l.tally.mac2_fits += 1;
+    if !l.limiter.allow(from.ip(), now) {
+        l.tally.limited += 1;
+        if l.tally.limited <= SHOW {
+            cx.say(format!(
+                "{me}: letter 1 from {from}: mac2 fits, but more than 20 a \
+                 second from {}: dropped",
+                from.ip()
+            ));
+        }
+        return false;
+    }
+    l.tally.x25519 += 1;
+    if l.tally.mac2_fits <= SHOW {
+        cx.say(format!(
+            "{me}: letter 1 from {from}: mac2 fits, so it can receive at \
+             that {}; now the X25519",
+            if o.quick_ip_only {
+                "address (any port)"
+            } else {
+                "address and port"
+            }
+        ));
+    }
+    true
+}
+
+/// Under load, once a second: what the last second's letters 1 cost.
+fn per_second(cx: &Ctx, l: &mut Live, now: u64) {
+    let t = &l.tally;
+    let all = (t.hellos_in, t.cookie_replies, t.mac2_fits, t.x25519, now);
+    if now < l.shown.4 + 1000 {
+        return;
+    }
+    let s = l.shown;
+    if all.0 > s.0 {
+        cx.say(format!(
+            "{}: the last second: {} letters 1, {} cookie replies, {} with \
+             mac2, {} X25519 runs",
+            cx.me,
+            all.0 - s.0,
+            all.1 - s.1,
+            all.2 - s.2,
+            all.3 - s.3
+        ));
+    }
+    l.shown = all;
+}
+
+/// Chapter 8, Ira's side: a cookie reply to our letter 1. Keep the
+/// cookie; the next try (the retry timer) carries mac2. Nothing is sent
+/// now (the whitepaper, 6.6).
+fn cookie_reply(cx: &Ctx, live: &Mutex<Live>, msg: &[u8], from: SocketAddr) {
+    let mut l = live.lock().unwrap();
+    let ours = l.pending.as_ref().map(|p| p.sender);
+    let to = msg
+        .get(4..8)
+        .map(|b| u32::from_le_bytes(b.try_into().unwrap()));
+    if ours.is_none() || ours != to {
+        cx.say(format!(
+            "{} refused a cookie reply from {from}: not for a letter 1 we \
+             are waiting on",
+            cx.me
+        ));
+        return;
+    }
+    let now = cx.now();
+    match l.jar.received(msg, now) {
+        Ok(c) => cx.say(format!(
+            "{} got: a cookie reply, {} bytes, from {from}: it opens; cookie \
+             {}; kept for the next try (no letter 1 now)",
+            cx.me,
+            msg.len(),
+            hexs(&c)
+        )),
+        Err(e) => {
+            cx.say(format!("{} refused a cookie reply from {from}: {e}", cx.me))
+        }
+    }
 }

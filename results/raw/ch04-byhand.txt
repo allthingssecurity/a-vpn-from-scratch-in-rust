@@ -18,8 +18,10 @@
 §4.2 a 16-byte print: parameter word 0x01010010 (16 = 0x10); h[0] = 0x6B08E677
 §4.2 sqrt(2) = 1.41421356..., 0.41421356... × 2^32 = 1779033703 = 0x6A09E667
 §4.3 'abc' = 61 62 63, lowest byte first: m[0] = 0x00636261
-§4.3 v[12] = 0x510E527F ^ 3 = 0x510E527C
-§4.3 v[14] = 0x1F83D9AB flipped = 0xE07C2654
+§4.3 the eight starting words: 0x6A09E667 0xBB67AE85 0x3C6EF372 0xA54FF53A 0x510E527F 0x9B05688C 0x1F83D9AB 0x5BE0CD19
+§4.3 v[0] = h[0] = 0x6B08E647; v[4] = h[4] = the fifth starting word, 0x510E527F
+§4.3 v[12] = the fifth starting word ^ t = 0x510E527F ^ 3 = 0x510E527C
+§4.3 v[14] = the seventh starting word, 0x1F83D9AB, flipped = 0xE07C2654
 §4.3 G's first line: v[0] = 0x6B08E647 + 0x510E527F + 0x00636261 = 0xBC7A9B27, fits in 32 bits: yes
 §4.3 BLAKE2s('abc'): 50 8c 5e 8c 32 7c 14 e2 e1 a7 2b a3 4e eb 45 2f 37 45 8b 20 9e d6 3a 29 4d 99 9b 4c 86 67 59 82
 §4.3 G calls: 10 rounds × 8 = 80 per block

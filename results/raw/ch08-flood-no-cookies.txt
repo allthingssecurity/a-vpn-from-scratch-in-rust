@@ -1,0 +1,55 @@
+# pouch-lab$ sudo sh ch08-cookies/netns.sh flood --no-cookies
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# pouch up --on 192.0.2.2:51820 --key raghav.key --peer-key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk= --name pouch0 --for 26 --no-cookies
+manav# ch08_flood --tun flood8 --to 192.0.2.2:51820 --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --rate 100000 --for 20 
+ira# pouch up --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 18 
+ira# ping -c 16 -i 1 -W 1 10.9.0.2   (from 3 s into the flood)
+Raghav's pouch over those 15 s: 100% of one processor
+the lab VM over those 15 s: 63% busy (both processors)
+answered: 0
+16 packets transmitted, 0 received, 100% packet loss, time 15394ms
+--- Manav's flood
+Manav: 1999984 letters 1 in 20.0 s (99999 a second), from 254 made-up addresses (1880623 address-and-port pairs) in 203.0.113.0/24; 148 bytes each, 176 on the wire; 0 not written
+Manav: back to those made-up addresses came 0 cookie replies (64 bytes each) and 0 other letters
+--- Ira's pouch
+   0.000 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: pouch starts; clock 400000006b1de00a00000000
+   0.000 s    if no letter 2 comes, again at 5.023 s (5000 ms + 23 ms of jitter)
+   5.024 s  Ira: sent letter 1 (try 2), 148 bytes, to 192.0.2.2:51820: no letter 2 in time; clock 400000006b1de00f01000000
+   5.024 s    if no letter 2 comes, again at 10.239 s (5000 ms + 216 ms of jitter)
+  10.241 s  Ira: sent letter 1 (try 3), 148 bytes, to 192.0.2.2:51820: no letter 2 in time; clock 400000006b1de0140e000000
+  10.241 s    if no letter 2 comes, again at 15.296 s (5000 ms + 55 ms of jitter)
+  15.304 s  Ira: sent letter 1 (try 4), 148 bytes, to 192.0.2.2:51820: no letter 2 in time; clock 400000006b1de01912000000
+  15.304 s    if no letter 2 comes, again at 20.599 s (5000 ms + 296 ms of jitter)
+  18.000 s  Ira: tally: 0 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 0 sent, 0 keepalives, 16 packets held back; 4 letters 1 sent, 0 handshakes done
+--- Raghav's pouch
+   0.000 s  Raghav: opened TUN device pouch0; letters go from 192.0.2.2:51820 (pouch 0.8.0)
+   0.000 s  Raghav: no cookies: every letter 1 gets an X25519
+   1.511 s  Raghav refused 148 bytes from 203.0.113.240:39222: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.512 s  Raghav refused 148 bytes from 203.0.113.46:51443: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.512 s  Raghav refused 148 bytes from 203.0.113.113:32859: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.512 s  Raghav refused 148 bytes from 203.0.113.89:37776: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.512 s  Raghav refused 148 bytes from 203.0.113.44:39463: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+   1.515 s  Raghav: the last second: 64 letters 1, 0 cookie replies, 0 with mac2, 64 X25519 runs
+   2.525 s  Raghav: the last second: 22356 letters 1, 0 cookie replies, 0 with mac2, 22356 X25519 runs
+   3.534 s  Raghav: the last second: 22263 letters 1, 0 cookie replies, 0 with mac2, 22263 X25519 runs
+   4.543 s  Raghav: the last second: 22166 letters 1, 0 cookie replies, 0 with mac2, 22166 X25519 runs
+   5.552 s  Raghav: the last second: 22297 letters 1, 0 cookie replies, 0 with mac2, 22297 X25519 runs
+   6.561 s  Raghav: the last second: 22272 letters 1, 0 cookie replies, 0 with mac2, 22272 X25519 runs
+   7.570 s  Raghav: the last second: 22304 letters 1, 0 cookie replies, 0 with mac2, 22304 X25519 runs
+   8.579 s  Raghav: the last second: 22364 letters 1, 0 cookie replies, 0 with mac2, 22364 X25519 runs
+   9.588 s  Raghav: the last second: 22293 letters 1, 0 cookie replies, 0 with mac2, 22293 X25519 runs
+  10.597 s  Raghav: the last second: 22252 letters 1, 0 cookie replies, 0 with mac2, 22252 X25519 runs
+  11.596 s  Raghav: the last second: 21757 letters 1, 0 cookie replies, 0 with mac2, 21757 X25519 runs
+  12.605 s  Raghav: the last second: 22229 letters 1, 0 cookie replies, 0 with mac2, 22229 X25519 runs
+  13.614 s  Raghav: the last second: 22196 letters 1, 0 cookie replies, 0 with mac2, 22196 X25519 runs
+  14.622 s  Raghav: the last second: 22289 letters 1, 0 cookie replies, 0 with mac2, 22289 X25519 runs
+  15.630 s  Raghav: the last second: 22208 letters 1, 0 cookie replies, 0 with mac2, 22208 X25519 runs
+  16.639 s  Raghav: the last second: 22244 letters 1, 0 cookie replies, 0 with mac2, 22244 X25519 runs
+  17.647 s  Raghav: the last second: 22347 letters 1, 0 cookie replies, 0 with mac2, 22347 X25519 runs
+  18.655 s  Raghav: the last second: 22316 letters 1, 0 cookie replies, 0 with mac2, 22316 X25519 runs
+  19.664 s  Raghav: the last second: 22212 letters 1, 0 cookie replies, 0 with mac2, 22212 X25519 runs
+  20.673 s  Raghav: the last second: 22024 letters 1, 0 cookie replies, 0 with mac2, 22024 X25519 runs
+  21.676 s  Raghav: the last second: 18372 letters 1, 0 cookie replies, 0 with mac2, 18372 X25519 runs
+  26.005 s  Raghav's box: tally: 0 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 0 sent, 0 keepalives, 0 packets held back; 0 letters 1 sent, 0 handshakes done
+  26.005 s  Raghav's box: letters 1 in: 440825 with a fitting mac1 (0 without); 0 cookie replies sent (0 could not be sent); 0 with a fitting mac2; 0 over the per-address limit; 440825 opened with an X25519, 440825 of them refused inside
+  26.005 s  Raghav's box: keys still held at 26.0 s: 0

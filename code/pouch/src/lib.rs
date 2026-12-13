@@ -75,6 +75,14 @@ pub mod replay;
 /// 180 s, keepalives, retries with jitter) and the three key slots.
 pub mod timers;
 
+/// Chapter 8: XChaCha20-Poly1305: chapter 3's seal with a 24-byte random
+/// nonce, through HChaCha20 (draft-irtf-cfrg-xchacha-03).
+pub mod xchacha;
+
+/// Chapter 8: cookies for a responder under load: mac2, the 64-byte
+/// cookie reply, "under load", and a limit per source address.
+pub mod cookie;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

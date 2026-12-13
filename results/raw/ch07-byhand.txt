@@ -15,7 +15,7 @@
 §7.3 240.002 s Raghav opens Ira's first letter under them    previous B, current C, next -
 §7.4 Rekey-After-Messages 2^60 = 1152921504606846976
 §7.4 Reject-After-Messages 2^64 - 2^13 - 1 = 18446744073709543423
-§7.4 at a million letters a second, 2^60 letters take 36559 years
+§7.4 at a million letters a second, 2^60 letters take 36534 years
 §7.6 Ekta's log: 1153 letters before the rekey at 120.1 s + 841 after = 1994
 §7.6 the thief opens 207.5 - 120.1 = 87.4 s of the run; 1153 / 120.1 = 9.6 and 841 / 87.4 = 9.6 letters a second
 §7.7 try 1 waits 5 s + 23 ms = 5.023 s

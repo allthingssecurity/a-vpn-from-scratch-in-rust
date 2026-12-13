@@ -87,6 +87,22 @@ impl Random {
         self.next() as u32
     }
 
+    /// Fill `out` (chapter 8: a cookie reply's 24-byte nonce): one read
+    /// from the OS for all of it, or the seeded source 8 bytes at a time.
+    pub fn fill(&mut self, out: &mut [u8]) {
+        match self {
+            Random::Os => std::fs::File::open("/dev/urandom")
+                .and_then(|mut f| f.read_exact(out))
+                .expect("/dev/urandom"),
+            Random::Seeded(_) => {
+                for c in out.chunks_mut(8) {
+                    let n = c.len();
+                    c.copy_from_slice(&self.next().to_le_bytes()[..n]);
+                }
+            }
+        }
+    }
+
     pub fn key(&mut self) -> [u8; 32] {
         let mut k = [0u8; 32];
         for c in k.chunks_mut(8) {
