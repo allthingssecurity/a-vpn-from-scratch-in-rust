@@ -1,0 +1,54 @@
+# pouch-lab$ sudo sh ch06-transport/netns.sh wggo
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, wireguard-go v0.0.20250522-3-gb3bc704, 2026-12-13
+raghav# wireguard-go -f wg0
+raghav# wg set wg0 listen-port 51820 private-key /dev/stdin peer CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=  allowed-ips 10.9.0.1/32
+ira# pouch up --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 20 
+ira# ping -c 3 -i 0.2 10.9.0.2
+64 bytes from 10.9.0.2: icmp_seq=1 ttl=64 time=0.225 ms
+64 bytes from 10.9.0.2: icmp_seq=2 ttl=64 time=0.138 ms
+64 bytes from 10.9.0.2: icmp_seq=3 ttl=64 time=0.100 ms
+
+--- 10.9.0.2 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 419ms
+rtt min/avg/max/mdev = 0.100/0.154/0.225/0.052 ms
+raghav# ping -c 3 -i 0.2 10.9.0.1
+64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=0.082 ms
+64 bytes from 10.9.0.1: icmp_seq=2 ttl=64 time=0.165 ms
+64 bytes from 10.9.0.1: icmp_seq=3 ttl=64 time=0.173 ms
+
+--- 10.9.0.1 ping statistics ---
+3 packets transmitted, 3 received, 0% packet loss, time 421ms
+rtt min/avg/max/mdev = 0.082/0.140/0.173/0.041 ms
+ira# curl -s -o revati-proof.png http://10.9.0.2:8080/revati-proof.png
+  1048576 bytes in 0.011686 s
+  sent:     69ce72daa7a5c0c2...
+  received: 69ce72daa7a5c0c2...
+raghav# wg show wg0
+interface: wg0
+  public key: 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+  private key: (hidden)
+  listening port: 51820
+
+peer: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+  endpoint: 192.0.2.1:51820
+  allowed ips: 10.9.0.1/32
+  latest handshake: 2 seconds ago
+  transfer: 51.36 KiB received, 1.06 MiB sent
+--- pouch's log (it stops by itself after 20 s)
+Ira: opened TUN device pouch0; letters go from 192.0.2.1:51820 (pouch 0.6.0)
+Ira: sent letter 1, 148 bytes, to 192.0.2.2:51820
+Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: it opens
+Ira: two keys: send 3110c340..., receive d87183ee...; my index 0xb8c33afd, theirs 0x067c1f34
+Ira: sent the 32-byte empty letter, counter 0, so the other side knows the keys work
+Ekta saw: 192.0.2.1:51820 to 192.0.2.2:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x067c1f34, counter 0, then 16 sealed bytes
+Ira: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+  padded to 96, sealed with counter 1: 16 + 96 + 16 = 128 bytes
+Ekta saw: 192.0.2.1:51820 to 192.0.2.2:51820, 156 bytes on the wire, first byte 0x04: receiver index 0x067c1f34, counter 1, then 112 sealed bytes
+Ira got: 128 bytes from 192.0.2.2:51820, counter 0: the seal fits; 96 bytes inside, 12 of them padding
+  IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+Ira got: 128 bytes from 192.0.2.2:51820, counter 1: the seal fits; 96 bytes inside, 12 of them padding
+  IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+Ira got: letter 1 from 192.0.2.2:51820, a known peer, clock newer; sent letter 2, 92 bytes
+Ira: two keys: send 80955965..., receive c8b33827...; my index 0x3367c675, theirs 0x320f6a33
+Ira got: 32 bytes from 192.0.2.2:51820, counter 0: the empty letter; the keys work
+Ira: tally: 778 letters opened (1 empty), 0 accepted late, 0 copies refused, 0 too old, 0 that did not open; 544 sent, 0 packets held back

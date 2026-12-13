@@ -23,7 +23,7 @@ use pouch::x25519;
 
 /// Now, as seconds and nanoseconds since 1970: POUCH_NOW (seconds) for
 /// the book's runs, plus `step` seconds; otherwise the real clock.
-fn now(step: u64) -> Result<(u64, u32), String> {
+pub fn now(step: u64) -> Result<(u64, u32), String> {
     match std::env::var("POUCH_NOW") {
         Ok(s) => s
             .parse::<u64>()
@@ -69,12 +69,12 @@ pub fn read_key(path: &str) -> Result<KeyPair, String> {
     Ok(KeyPair::from_private(unbase64(&text)?))
 }
 
-fn short(b: &[u8]) -> String {
+pub fn short(b: &[u8]) -> String {
     let h: String = b.iter().take(4).map(|x| format!("{x:02x}")).collect();
     format!("{h}...")
 }
 
-fn keys_line(name: &str, s: &Session) -> String {
+pub fn keys_line(name: &str, s: &Session) -> String {
     format!(
         "{name}: two keys: send {}, receive {}; my index {:#010x}, theirs \
          {:#010x}",
@@ -87,7 +87,7 @@ fn keys_line(name: &str, s: &Session) -> String {
 
 /// What Ekta reads on the cable: addresses, the size with the 28 bytes of
 /// IP and UDP header, the type byte, and the fields in the open.
-fn ekta(from: SocketAddr, to: SocketAddr, msg: &[u8]) -> String {
+pub fn ekta(from: SocketAddr, to: SocketAddr, msg: &[u8]) -> String {
     let wire = 20 + 8 + msg.len();
     let idx =
         |at: usize| u32::from_le_bytes(msg[at..at + 4].try_into().unwrap());
@@ -102,6 +102,12 @@ fn ekta(from: SocketAddr, to: SocketAddr, msg: &[u8]) -> String {
              fresh public key, then 16 sealed bytes and 32 of checks",
             idx(4),
             idx(8)
+        ),
+        4 if msg.len() >= 32 => format!(
+            "receiver index {:#010x}, counter {}, then {} sealed bytes",
+            idx(4),
+            u64::from_le_bytes(msg[8..16].try_into().unwrap()),
+            msg.len() - 16
         ),
         _ => "bytes she cannot read".into(),
     };
@@ -360,6 +366,6 @@ fn respond(o: &Opts) -> Result<(), String> {
     Ok(())
 }
 
-fn hexs(b: &[u8]) -> String {
+pub fn hexs(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }

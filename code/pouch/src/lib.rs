@@ -62,6 +62,15 @@ pub mod noise;
 /// initiation and the 92-byte response, indices and mac1.
 pub mod messages;
 
+/// Chapter 6: the everyday letters after the handshake (type 4): a
+/// receiver index, a counter that is also the nonce, and the packet padded
+/// to a multiple of 16 and sealed.
+pub mod transport;
+
+/// Chapter 6: the replay window (RFC 6479's ring of bits, 8,128 counters),
+/// so a copied letter is refused and a late one accepted.
+pub mod replay;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

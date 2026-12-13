@@ -10,8 +10,12 @@
 //! at every start, from which Kdf2 makes both directions' keys.
 //! Chapter 5: key pairs (`genkey`, `pubkey`) and the handshake, as the
 //! initiator or the responder (`handshake`, in handshake_cmd.rs).
+//! Chapter 6: the whole tunnel (`up`, in up_cmd.rs): TUN, handshake and
+//! sealed, numbered letters; and Manav's tamperer learns to copy, hold
+//! back and drop letters on the way, in both directions.
 
 mod handshake_cmd;
+mod up_cmd;
 
 use std::io::Read;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, ToSocketAddrs, UdpSocket};
@@ -33,12 +37,16 @@ const USAGE: &str = "usage:
                   [--packet-info] [--seal-key HEX --open-key HEX]
                   [--secret HEX --side ira|raghav]
   pouch tamper    --on IP:PORT --to IP:PORT [--set BYTE=HEX]
+                  [--copy N] [--hold N] [--drop N]
   pouch genkey    [NAME]
   pouch pubkey    < PRIVATE-KEY-FILE
   pouch handshake --on IP:PORT --peer IP:PORT --key FILE --peer-key B64
                   [--count N] [--save FILE] [--quick-fix-no-mac1]
   pouch handshake --listen --on IP:PORT --key FILE --peer-key B64
-                  [--count N]";
+                  [--count N]
+  pouch up        --on IP:PORT [--peer IP:PORT] --key FILE --peer-key B64
+                  [--name NAME] [--mtu N] [--for SECONDS] [--log]
+                  [--quick-fix-greater-only]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
 const IRA_PORT: u16 = 7700;
@@ -73,6 +81,7 @@ fn main() -> ExitCode {
         Some("genkey") => handshake_cmd::genkey(&args[1..]),
         Some("pubkey") => handshake_cmd::pubkey(),
         Some("handshake") => handshake_cmd::handshake(&args[1..]),
+        Some("up") => up_cmd::up(&args[1..]),
         Some(other) => Err(format!("unknown command '{other}'\n{USAGE}")),
         None => Err(format!("no command given\n{USAGE}")),
     };
@@ -711,10 +720,18 @@ fn inward(
 }
 
 /// Manav's tamperer: a relay on the path. Every card it gets goes on to
-/// `--to`; with `--set BYTE=HEX` it first changes that byte of the packet
-/// inside and redoes the packet's sums, as anyone on the path could.
+/// `--to`, and every card from `--to` goes back to whoever wrote last
+/// (chapter 6: both directions). With `--set BYTE=HEX` it first changes
+/// that byte of the packet inside and redoes the packet's sums, as anyone
+/// on the path could. Chapter 6: with `--copy N` every Nth sealed letter
+/// (type 4) in each direction is sent twice, with `--hold N` every Nth is
+/// held back and sent after the next one, with `--drop N` every Nth is
+/// not sent at all. He reads the counter in the open, and logs it.
 fn tamper(args: &[String]) -> Result<(), String> {
-    let o = opts(args, &["--on", "--to", "--set"])?;
+    let o = opts(
+        args,
+        &["--on", "--to", "--set", "--copy", "--hold", "--drop"],
+    )?;
     let on = o.addr("--on")?;
     let to = o.addr("--to")?;
     let set = match o.get("--set") {
@@ -727,30 +744,96 @@ fn tamper(args: &[String]) -> Result<(), String> {
             Some((at, value))
         }
     };
+    let every = |name: &str| -> Result<u64, String> {
+        match o.get(name) {
+            None => Ok(0),
+            Some(v) => v.parse().map_err(|_| format!("{name}: '{v}' is not N")),
+        }
+    };
+    let (copy, hold, drop) =
+        (every("--copy")?, every("--hold")?, every("--drop")?);
     let sock = UdpSocket::bind(on).map_err(|e| format!("bind {on}: {e}"))?;
     println!("Manav: on the path at {on}, passing every card on to {to}");
+    if copy + hold + drop > 0 {
+        println!(
+            "Manav: of the sealed letters each way: every {copy}th sent \
+             twice, every {hold}th held back until the next, every \
+             {drop}th dropped (0: never)"
+        );
+    }
     let mut buf = [0u8; 65536];
+    let mut back: Option<SocketAddr> = None;
+    // Per direction (0: towards --to, 1: back): letters seen, and one
+    // letter held back.
+    let mut seen = [0u64; 2];
+    let mut held: [Option<Vec<u8>>; 2] = [None, None];
     loop {
         let (n, from) = sock.recv_from(&mut buf).map_err(|e| e.to_string())?;
-        let card = &mut buf[..n];
-        match set {
-            Some((at, value)) if at < n => {
-                let old = card[at];
-                card[at] = value;
-                // A packet's sums can be redone; a seal cannot.
-                let sums = if card[0] >> 4 == 4 {
-                    packet::redo_sums(card);
-                    "sums redone"
-                } else {
-                    "not a packet he can read, so no sums to redo"
-                };
-                println!(
-                    "Manav: {n} bytes from {from}: byte {at} was {old:#04x}, \
-                     now {value:#04x}; {sums}; passed on to {to}"
-                );
+        let (dir, dest) = if from == to {
+            match back {
+                Some(b) => (1, b),
+                None => continue,
             }
-            _ => println!("Manav: {n} bytes from {from}, passed on to {to}"),
+        } else {
+            back = Some(from);
+            (0, to)
+        };
+        let card = &mut buf[..n];
+        if let Some((at, value)) = set
+            && at < n
+        {
+            let old = card[at];
+            card[at] = value;
+            // A packet's sums can be redone; a seal cannot.
+            let sums = if card[0] >> 4 == 4 {
+                packet::redo_sums(card);
+                "sums redone"
+            } else {
+                "not a packet he can read, so no sums to redo"
+            };
+            println!(
+                "Manav: {n} bytes from {from}: byte {at} was {old:#04x}, \
+                     now {value:#04x}; {sums}; passed on to {dest}"
+            );
         }
-        sock.send_to(card, to).map_err(|e| e.to_string())?;
+        let card = card.to_vec();
+        let letter = card.len() >= 32 && card[0] == 4;
+        if !letter || copy + hold + drop == 0 {
+            if set.is_none() {
+                println!("Manav: {n} bytes from {from}, passed on to {dest}");
+            }
+            sock.send_to(&card, dest).map_err(|e| e.to_string())?;
+            continue;
+        }
+        seen[dir] += 1;
+        let k = seen[dir];
+        let counter = u64::from_le_bytes(card[8..16].try_into().expect("8"));
+        let hit = |n: u64| n > 0 && k % n == 0;
+        let what = if hit(drop) {
+            "dropped"
+        } else if hit(hold) {
+            held[dir] = Some(card.clone());
+            "held back"
+        } else if hit(copy) {
+            sock.send_to(&card, dest).map_err(|e| e.to_string())?;
+            sock.send_to(&card, dest).map_err(|e| e.to_string())?;
+            "sent twice"
+        } else {
+            sock.send_to(&card, dest).map_err(|e| e.to_string())?;
+            ""
+        };
+        if !what.is_empty() {
+            println!(
+                "Manav: letter {k} from {from}, counter {counter}, {n} bytes: \
+                 {what}"
+            );
+        }
+        if what != "held back"
+            && let Some(old) = held[dir].take()
+        {
+            sock.send_to(&old, dest).map_err(|e| e.to_string())?;
+            let c = u64::from_le_bytes(old[8..16].try_into().expect("8"));
+            println!("Manav: counter {c}, held back, sent now, after it");
+        }
     }
 }

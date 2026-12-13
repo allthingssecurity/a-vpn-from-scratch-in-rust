@@ -1,0 +1,11 @@
+# pouch-lab$ sudo sh ch06-transport/netns.sh measure (50 pings, 0.05 s apart; 3 copies of 64 MiB with curl; then the kernel on both sides; then no tunnel)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, wireguard-go v0.0.20250522-3-gb3bc704, 2026-12-13
+## measure.txt
+pouch (Ira) and the kernel (Raghav): 50 pings, median 0.084 ms, fastest 0.053, slowest 1.150
+pouch (Ira) and the kernel (Raghav): 64 MiB, 3 copies, median 165 MiB/s (slowest 151, fastest 168)
+the kernel on both sides: 50 pings, median 0.082 ms, fastest 0.057, slowest 0.770
+the kernel on both sides: 64 MiB, 3 copies, median 577 MiB/s (slowest 573, fastest 584)
+no tunnel: 50 pings, median 0.014 ms, fastest 0.005, slowest 0.043
+no tunnel: 64 MiB, 3 copies, median 6006 MiB/s (slowest 4392, fastest 6166)
+## measure-transfer.txt
+CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=	5321140	215503040

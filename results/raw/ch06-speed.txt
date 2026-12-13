@@ -1,0 +1,10 @@
+# cargo run -q --release --example ch06_speed (release build, nice -n 19)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+seal one 84-byte packet: median 0.38 µs (fastest 0.37, slowest 0.42; 5 runs)
+open one 128-byte letter: median 0.28 µs (fastest 0.28, slowest 0.29; 5 runs)
+seal one 1440-byte packet: median 2.54 µs (fastest 2.53, slowest 2.55; 5 runs)
+open one 1472-byte letter: median 2.43 µs (fastest 2.37, slowest 2.44; 5 runs)
+refuse a copied letter (open, then the window): median 0.09 µs (fastest 0.09, slowest 0.09; 5 runs)
+refuse a copied letter 1 (mac1, two X25519, the clock): median 75.99 µs (fastest 74.73, slowest 76.79; 5 runs)
+remember every counter: 10000000 counters, memory 2432 KiB before, 297728 KiB after: 288 MiB more
+the window: 1032 bytes, for any number of letters
