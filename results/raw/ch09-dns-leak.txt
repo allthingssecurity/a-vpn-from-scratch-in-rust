@@ -1,0 +1,23 @@
+# pouch-lab$ sudo sh ch09-roaming/netns.sh dns-leak
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+ira# pouch up --config ch09-roaming/ira.conf --name pouch0
+ira# cat /etc/resolv.conf   (the station Wi-Fi's own name server)
+nameserver 192.0.2.254
+ira# ping -c 2 10.9.0.2
+2 packets transmitted, 2 received, 0% packet loss, time 302ms
+ira# dig +short +tries=1 +timeout=2 proofs.press.example
+10.9.0.2
+--- Ekta's log (the station side)
+1797156293.924646 IP 192.0.2.1.51820 > 198.51.100.2.51820: UDP, length 148
+1797156293.925260 IP 198.51.100.2.51820 > 192.0.2.1.51820: UDP, length 92
+1797156293.925363 IP 192.0.2.1.51820 > 198.51.100.2.51820: UDP, length 32
+1797156293.962670 IP 0.0.0.0 > 224.0.0.22: igmp v3 report, 1 group record(s)
+1797156294.932207 IP 192.0.2.1.51820 > 198.51.100.2.51820: UDP, length 128
+1797156294.932271 IP 198.51.100.2.51820 > 192.0.2.1.51820: UDP, length 128
+1797156295.234481 IP 192.0.2.1.51820 > 198.51.100.2.51820: UDP, length 128
+1797156295.234564 IP 198.51.100.2.51820 > 192.0.2.1.51820: UDP, length 128
+1797156295.240805 IP 192.0.2.1.52758 > 192.0.2.254.53: 52963+ [1au] A? proofs.press.example. (61)
+1797156295.240872 IP 192.0.2.254.53 > 192.0.2.1.52758: 52963 1/0/0 A 10.9.0.2 (54)
+--- Ekta's name server
+Ekta's resolver got: A? proofs.press.example from 192.0.2.1:52758; answered 10.9.0.2

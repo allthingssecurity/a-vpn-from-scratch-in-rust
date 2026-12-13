@@ -1,5 +1,7 @@
 //! `pouch up`, the whole tunnel (chapter 6), keeping time (chapter 7),
-//! and asking for a cookie under a flood (chapter 8).
+//! asking for a cookie under a flood (chapter 8), and, from chapter 9,
+//! several peers, each owning its AllowedIPs, each followed to wherever
+//! its sealed letters now come from (roaming).
 //! A TUN device, the handshake and transport letters as before, plus a
 //! third thread that looks at the timers every 10 ms: a fresh handshake
 //! when the keys are 120 s old, no key used past 180 s, an empty letter
@@ -10,10 +12,18 @@
 //! a fitting mac2, or it gets a 64-byte cookie reply instead of any work;
 //! Ira's side keeps a cookie it receives and fills mac2 on its next try.
 //!
+//!   pouch up --config FILE [--on IP:PORT] ...
+//!            chapter 9: keys, peers, AllowedIPs, endpoints and FwMark
+//!            from an INI file (config.rs); a peer with an Endpoint gets
+//!            a letter 1 at the start
 //!   pouch up --on IP:PORT --peer IP:PORT --key FILE --peer-key B64 ...
 //!            Ira's side: writes letter 1 at the start
 //!   pouch up --on IP:PORT --key FILE --peer-key B64 ...
 //!            Raghav's side: answers letter 1, from wherever it comes
+//!            (one peer, owning every address: chapters 6 to 8)
+//!   [--who NAME] [--peer-names A,B]   names for the log
+//!   [--quick-fix-roam-any]    Raghav's: follow any letter's source, before
+//!                             its seal is checked
 //!   [--name NAME] [--mtu N] [--for SECONDS] [--log]
 //!   [--timers-divided-by N]   every timer N times shorter (demos only)
 //!   [--dump-keys FILE]        at the end, the keys still held (the
@@ -33,21 +43,24 @@ use std::net::{SocketAddr, UdpSocket};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use pouch::config::Config;
 use pouch::cookie::{self, Checker, Jar, Limiter, Load};
 use pouch::keys::{Random, unbase64};
 use pouch::messages;
 use pouch::noise::{Initiator, KeyPair};
 use pouch::packet;
 use pouch::replay::Verdict;
+use pouch::routing::{self, Prefix, Table};
 use pouch::timers::{Action, Clocks, Keys, Slot, Slots, Timers};
 use pouch::transport::{self, TRANSPORT};
 use pouch::tun::{self, Tun};
 
 use crate::handshake_cmd::{ekta, hexs, read_key, short};
 
-/// The biggest packet the TUN takes: 1,500 on the cable, minus 20 of IPv4
-/// header, 8 of UDP and the letter's 32 (netns.sh sets the same).
-const MTU: usize = 1500 - 20 - 8 - transport::OVERHEAD;
+/// The biggest packet the TUN takes (chapter 9): 1,500 on the cable,
+/// minus 40 of IPv6 header (the bigger of the two), 8 of UDP and the
+/// letter's 32: 1,420, the kernel's and wireguard-go's default.
+const MTU: usize = 1500 - 40 - 8 - transport::OVERHEAD;
 
 /// pouch's own rule, not the protocol's (CVE-2021-46873): a letter 1
 /// whose clock reads more than this many seconds ahead of ours is
@@ -80,6 +93,10 @@ struct Tally {
     limited: u64,
     x25519: u64,
     refused_inside: u64,
+    // chapter 9: cryptokey routing and roaming
+    no_route: u64,
+    wrong_source: u64,
+    moves: u64,
 }
 
 /// Our letter 1, waiting for its letter 2.
@@ -88,17 +105,27 @@ struct Pending {
     sender: u32,
 }
 
-/// Everything the three threads share, behind one lock.
-struct Live {
+/// Chapter 9: one peer, with its own keys, timers and endpoint.
+struct Peer {
+    name: &'static str,
+    key: [u8; 32],
+    /// Where its letters last came from, after they opened: replies go
+    /// there.
+    endpoint: Option<SocketAddr>,
     slots: Slots,
     timers: Timers,
     pending: Option<Pending>,
-    peer: Option<SocketAddr>,
     newest_clock: [u8; 12],
+    jar: Jar,
+}
+
+/// Everything the three threads share, behind one lock.
+struct Live {
+    peers: Vec<Peer>,
+    table: Table,
     rng: Random,
     tally: Tally,
     checker: Checker,
-    jar: Jar,
     load: Load,
     limiter: Limiter,
     under: bool,
@@ -106,11 +133,21 @@ struct Live {
     shown: (u64, u64, u64, u64, u64),
 }
 
+/// A peer as the command line or the config file gives it.
+struct PeerOpts {
+    key: [u8; 32],
+    allowed: Vec<Prefix>,
+    endpoint: Option<SocketAddr>,
+}
+
 struct Opts {
     on: SocketAddr,
-    peer: Option<SocketAddr>,
+    peers: Vec<PeerOpts>,
     key: KeyPair,
-    peer_key: [u8; 32],
+    fwmark: Option<u32>,
+    who: Option<String>,
+    peer_names: Vec<String>,
+    quick_roam_any: bool,
     name: String,
     mtu: usize,
     run_for: Option<u64>,
@@ -133,6 +170,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     let mut dump_keys = None;
     let (mut load_limit, mut cookies) = (50, true);
     let (mut quick_rate, mut quick_ip_only) = (false, false);
+    let (mut config, mut who, mut peer_names) = (None, None, Vec::new());
+    let mut quick_roam_any = false;
     let addr = |s: &str| -> Result<SocketAddr, String> {
         s.parse().map_err(|_| format!("'{s}' is not IP:PORT"))
     };
@@ -158,14 +197,57 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             "--no-cookies" => cookies = false,
             "--quick-fix-rate-limit" => quick_rate = true,
             "--quick-fix-cookie-ip-only" => quick_ip_only = true,
+            "--config" => config = Some(val()?.clone()),
+            "--who" => who = Some(val()?.clone()),
+            "--peer-names" => {
+                peer_names = val()?.split(',').map(String::from).collect()
+            }
+            "--quick-fix-roam-any" => quick_roam_any = true,
             other => return Err(format!("up: unknown '{other}'")),
         }
     }
+    let (key, peers, fwmark) = match config {
+        Some(path) => {
+            let text = std::fs::read_to_string(&path)
+                .map_err(|e| format!("{path}: {e}"))?;
+            let c = Config::parse(&text).map_err(|e| format!("{path}: {e}"))?;
+            if on.is_none() {
+                let port = c.listen_port.ok_or("no --on and no ListenPort")?;
+                on = Some(SocketAddr::from(([0, 0, 0, 0], port)));
+            }
+            if mtu == MTU {
+                mtu = c.mtu.unwrap_or(MTU);
+            }
+            let peers = c.peers.into_iter().map(|p| PeerOpts {
+                key: p.public_key,
+                allowed: p.allowed_ips,
+                endpoint: p.endpoint,
+            });
+            (
+                KeyPair::from_private(c.private_key),
+                peers.collect(),
+                c.fwmark,
+            )
+        }
+        None => {
+            // chapters 6 to 8: one peer, and it owns every address
+            let all = vec![Prefix::parse("0.0.0.0/0")?, Prefix::parse("::/0")?];
+            let one = PeerOpts {
+                key: peer_key.ok_or("--peer-key BASE64 is needed")?,
+                allowed: all,
+                endpoint: peer,
+            };
+            (key.ok_or("--key FILE is needed")?, vec![one], None)
+        }
+    };
     Ok(Opts {
         on: on.ok_or("--on IP:PORT is needed")?,
-        peer,
-        key: key.ok_or("--key FILE is needed")?,
-        peer_key: peer_key.ok_or("--peer-key BASE64 is needed")?,
+        peers,
+        key,
+        fwmark,
+        who,
+        peer_names,
+        quick_roam_any,
         name,
         mtu,
         run_for,
@@ -189,6 +271,7 @@ struct Ctx<'a> {
     /// POUCH_NOW (the book's runs): the clock starts there and runs on.
     base: Option<u64>,
     me: &'static str,
+    got: &'static str,
 }
 
 impl Ctx<'_> {
@@ -219,20 +302,57 @@ impl Ctx<'_> {
     }
 
     fn got(&self) -> &'static str {
-        if self.me == "Raghav" {
-            "Raghav's box got"
-        } else {
-            "Ira got"
-        }
+        self.got
     }
+}
+
+/// Chapter 9: mark our own letters, so a routing rule can keep them out
+/// of the tunnel (Linux only).
+#[cfg(target_os = "linux")]
+fn set_mark(sock: &UdpSocket, mark: u32) -> Result<(), String> {
+    tun::set_mark(sock, mark).map_err(|e| format!("FwMark {mark}: {e}"))
+}
+
+#[cfg(not(target_os = "linux"))]
+fn set_mark(_: &UdpSocket, mark: u32) -> Result<(), String> {
+    Err(format!(
+        "FwMark {mark}: marks are Linux's; leave it out on macOS"
+    ))
+}
+
+/// Names for the log: who we are, and who each peer is.
+fn names(o: &Opts) -> (&'static str, Vec<&'static str>) {
+    let leak = |s: &str| -> &'static str { Box::leak(s.into()) };
+    let starts = o.peers.iter().any(|p| p.endpoint.is_some());
+    let me = match &o.who {
+        Some(w) => leak(w),
+        None if starts => "Ira",
+        None => "Raghav",
+    };
+    let usual: &[&str] = match me {
+        "Raghav" => &["Ira", "Ira's phone"],
+        "Manav" => &["Ira"],
+        _ => &["Raghav", "Manav"],
+    };
+    let peers = (0..o.peers.len())
+        .map(|i| match (o.peer_names.get(i), usual.get(i)) {
+            (Some(n), _) => leak(n),
+            (None, Some(n)) => n,
+            (None, None) => leak(&format!("peer {}", i + 1)),
+        })
+        .collect();
+    (me, peers)
 }
 
 /// `pouch up ...`: Ira's side with --peer, Raghav's without.
 pub fn up(args: &[String]) -> Result<(), String> {
     let o = parse(args)?;
-    let me = if o.peer.is_some() { "Ira" } else { "Raghav" };
+    let (me, peer_names) = names(&o);
     let sock =
         UdpSocket::bind(o.on).map_err(|e| format!("bind {}: {e}", o.on))?;
+    if let Some(mark) = o.fwmark {
+        set_mark(&sock, mark)?;
+    }
     let dev = Tun::open(&o.name, false)?;
     let base = match std::env::var("POUCH_NOW") {
         Ok(s) => Some(s.parse().map_err(|_| format!("POUCH_NOW: '{s}'"))?),
@@ -244,6 +364,11 @@ pub fn up(args: &[String]) -> Result<(), String> {
         start: Instant::now(),
         base,
         me,
+        got: if me == "Raghav" {
+            "Raghav's box got"
+        } else {
+            Box::leak(format!("{me} got").into())
+        },
     };
     cx.say(format!(
         "{me}: opened TUN device {}; letters go from {} (pouch {})",
@@ -276,28 +401,63 @@ pub fn up(args: &[String]) -> Result<(), String> {
     } else if o.quick_ip_only {
         cx.say(format!("{me}: quick fix: the cookie covers the IP only"));
     }
+    if o.quick_roam_any {
+        cx.say(format!(
+            "{me}: quick fix: a peer's endpoint follows any letter that \
+             names its keys, before the seal is checked"
+        ));
+    }
+    if let Some(mark) = o.fwmark {
+        cx.say(format!("{me}: our own letters carry the mark {mark}"));
+    }
     let mut checker = Checker::new(&o.key.public);
     checker.ip_only = o.quick_ip_only;
+    let mut table = Table::default();
+    let mut peers = Vec::new();
+    for (i, p) in o.peers.iter().enumerate() {
+        for a in &p.allowed {
+            table.insert(*a, i);
+        }
+        let list: Vec<String> =
+            p.allowed.iter().map(|a| a.to_string()).collect();
+        cx.say(format!(
+            "{me}: peer {} ({}...), AllowedIPs {}, endpoint {}",
+            peer_names[i],
+            &pouch::keys::base64(&p.key)[..8],
+            list.join(", "),
+            p.endpoint.map_or("not known yet".into(), |e| e.to_string())
+        ));
+        peers.push(Peer {
+            name: peer_names[i],
+            key: p.key,
+            endpoint: p.endpoint,
+            slots: Slots {
+                keep_all: o.keep_keys,
+                ..Slots::default()
+            },
+            timers: Timers::default(),
+            pending: None,
+            newest_clock: [0; 12],
+            jar: Jar::new(&p.key),
+        });
+    }
     let live = Mutex::new(Live {
-        slots: Slots {
-            keep_all: o.keep_keys,
-            ..Slots::default()
-        },
-        timers: Timers::default(),
-        pending: None,
-        peer: o.peer,
-        newest_clock: [0; 12],
-        rng: Random::from_env(if me == "Ira" { 0 } else { 1 })?,
+        peers,
+        table,
+        rng: Random::from_env(match me {
+            "Ira" => 0,
+            "Raghav" => 1,
+            _ => 2,
+        })?,
         tally: Tally::default(),
         checker,
-        jar: Jar::new(&o.peer_key),
         load: Load::new(o.load_limit),
         limiter: Limiter::default(),
         under: false,
         shown: (0, 0, 0, 0, 0),
     });
-    if o.peer.is_some() {
-        send_hello(&cx, &mut live.lock().unwrap(), "pouch starts")?;
+    for i in 0..o.peers.len() {
+        send_hello(&cx, &mut live.lock().unwrap(), i, "pouch starts")?;
     }
     fn fail(e: String) {
         eprintln!("pouch: error: {e}");
@@ -357,8 +517,23 @@ fn finish(cx: &Ctx, l: &Live) {
             t.refused_inside
         ));
     }
+    if l.peers.len() > 1 || t.no_route + t.wrong_source + t.moves > 0 {
+        cx.say(format!(
+            "{who}: {} packets from the TUN with no peer for their \
+             address; {} letters that opened but whose inside source is not \
+             that peer's; {} endpoint moves",
+            t.no_route, t.wrong_source, t.moves
+        ));
+    }
+    for p in &l.peers {
+        cx.say(format!(
+            "{who}: peer {}: endpoint {}",
+            p.name,
+            p.endpoint.map_or("not known".into(), |e| e.to_string())
+        ));
+    }
     let now = cx.now();
-    let held = l.slots.held();
+    let held: Vec<_> = l.peers.iter().flat_map(|p| p.slots.held()).collect();
     let mut list = String::new();
     let mut dump = String::new();
     for k in &held {
@@ -394,9 +569,14 @@ fn jitter(l: &mut Live, c: &Clocks) -> u64 {
     u64::from(l.rng.index()) % (c.jitter_max + 1)
 }
 
-/// Write letter 1 to the peer and start the retry timer.
-fn send_hello(cx: &Ctx, l: &mut Live, why: &str) -> Result<(), String> {
-    let Some(peer) = l.peer else {
+/// Write letter 1 to peer `i` and start its retry timer.
+fn send_hello(
+    cx: &Ctx,
+    l: &mut Live,
+    i: usize,
+    why: &str,
+) -> Result<(), String> {
+    let Some(peer) = l.peers[i].endpoint else {
         return Ok(());
     };
     let (now, c) = (cx.now(), &cx.o.clocks);
@@ -404,26 +584,29 @@ fn send_hello(cx: &Ctx, l: &mut Live, why: &str) -> Result<(), String> {
     let e = KeyPair::from_private(l.rng.key());
     let (secs, nanos) = cx.wall();
     let clock = messages::timestamp(secs, nanos);
+    let j = jitter(l, c);
+    let p = &mut l.peers[i];
     let (mut msg, ira) =
-        messages::initiation(&cx.o.key, &cx.o.peer_key, e, sender, clock)?;
+        messages::initiation(&cx.o.key, &p.key, e, sender, clock)?;
     // chapter 8: mac2, if we hold a cookie from this peer
-    let with = match l.jar.sending(&mut msg, now) {
+    let with = match p.jar.sending(&mut msg, now) {
         Some(age) => format!(", with mac2 (a cookie {age} ms old)"),
         None => String::new(),
     };
-    let j = jitter(l, c);
-    cx.sock
-        .send_to(&msg, peer)
-        .map_err(|e| format!("send: {e}"))?;
-    l.timers.hello_sent(now, j, c);
-    l.timers.any_sent();
-    l.pending = Some(Pending { ira, sender });
+    if let Err(e) = cx.sock.send_to(&msg, peer) {
+        // chapter 9: Ira's address may be gone (she is moving); the
+        // retry timer tries again
+        cx.say(format!("{}: could not send letter 1: {e}", cx.me));
+    }
+    p.timers.hello_sent(now, j, c);
+    p.timers.any_sent();
+    p.pending = Some(Pending { ira, sender });
+    let tries = p.timers.tries;
     l.tally.hellos += 1;
     cx.say(format!(
-        "{}: sent letter 1 (try {}), 148 bytes, to {peer}: {why}; clock \
-         {}{with}",
+        "{}: sent letter 1 (try {tries}), 148 bytes, to {peer}: {why}; \
+         clock {}{with}",
         cx.me,
-        l.timers.tries,
         hexs(&clock)
     ));
     cx.say(format!(
@@ -437,13 +620,20 @@ fn send_hello(cx: &Ctx, l: &mut Live, why: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The empty letter under the current keys, if they may still seal.
-fn send_empty(cx: &Ctx, l: &mut Live, why: &str) -> Result<(), String> {
+/// The empty letter to peer `i` under its current keys, if they may
+/// still seal.
+fn send_empty(
+    cx: &Ctx,
+    l: &mut Live,
+    i: usize,
+    why: &str,
+) -> Result<(), String> {
     let (now, c) = (cx.now(), &cx.o.clocks);
-    let Some(peer) = l.peer else {
+    let p = &mut l.peers[i];
+    let Some(peer) = p.endpoint else {
         return Ok(());
     };
-    let Some(k) = l.slots.current.as_mut().filter(|k| k.usable(now, c)) else {
+    let Some(k) = p.slots.current.as_mut().filter(|k| k.usable(now, c)) else {
         return Ok(());
     };
     let counter = k.sent;
@@ -455,10 +645,11 @@ fn send_empty(cx: &Ctx, l: &mut Live, why: &str) -> Result<(), String> {
         &[],
         cx.o.mtu,
     )?;
-    cx.sock
-        .send_to(&msg, peer)
-        .map_err(|e| format!("send: {e}"))?;
-    l.timers.any_sent();
+    if let Err(e) = cx.sock.send_to(&msg, peer) {
+        cx.say(format!("{}: could not send the empty letter: {e}", cx.me));
+        return Ok(());
+    }
+    p.timers.any_sent();
     l.tally.sent += 1;
     l.tally.keepalives += 1;
     cx.say(format!(
@@ -470,10 +661,9 @@ fn send_empty(cx: &Ctx, l: &mut Live, why: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The third thread: every 10 ms, forget keys past 180 s and act on any
-/// timer that has run out.
+/// The third thread: every 10 ms, for each peer, forget keys past 180 s
+/// and act on any timer that has run out.
 fn clock(cx: &Ctx, live: &Mutex<Live>) -> Result<(), String> {
-    let c = &cx.o.clocks;
     loop {
         std::thread::sleep(Duration::from_millis(10));
         let mut l = live.lock().unwrap();
@@ -481,20 +671,35 @@ fn clock(cx: &Ctx, live: &Mutex<Live>) -> Result<(), String> {
         if l.under || l.shown.0 != l.tally.hellos_in {
             per_second(cx, &mut l, now);
         }
-        for (slot, index) in l.slots.wipe(now, c) {
+        for i in 0..l.peers.len() {
+            tick(cx, &mut l, i, now)?;
+        }
+    }
+}
+
+/// One peer's timers, at `now`.
+fn tick(cx: &Ctx, l: &mut Live, i: usize, now: u64) -> Result<(), String> {
+    let c = &cx.o.clocks;
+    {
+        let p = &mut l.peers[i];
+        for (slot, index) in p.slots.wipe(now, c) {
             cx.say(format!(
                 "{}: wiped the keys with index {index:#010x} ({slot:?} \
                  slot): {} ms old, past Reject-After-Time",
                 cx.me, c.reject_after
             ));
         }
-        match l.timers.due(now) {
+    }
+    let due = l.peers[i].timers.due(now);
+    {
+        let l = &mut *l;
+        match due {
             None => {}
             Some(Action::Retry) => {
-                send_hello(cx, &mut l, "no letter 2 in time")?;
+                send_hello(cx, l, i, "no letter 2 in time")?;
             }
             Some(Action::GiveUp) => {
-                l.pending = None;
+                l.peers[i].pending = None;
                 cx.say(format!(
                     "{}: gave up after {} letters 1 with no answer; the \
                      next packet to send starts again",
@@ -505,31 +710,37 @@ fn clock(cx: &Ctx, live: &Mutex<Live>) -> Result<(), String> {
             Some(Action::Keepalive { again }) => {
                 send_empty(
                     cx,
-                    &mut l,
+                    l,
+                    i,
                     "a keepalive: letters came in and we sent nothing back \
                      for 10 s",
                 )?;
                 if again {
-                    l.timers.data_received(now, c);
+                    l.peers[i].timers.data_received(now, c);
                 }
             }
             Some(Action::NewHandshake)
-                if !l.timers.trying() && l.timers.may_send_hello(now, c) =>
+                if !l.peers[i].timers.trying()
+                    && l.peers[i].timers.may_send_hello(now, c) =>
             {
-                l.timers.tries = 0;
+                l.peers[i].timers.tries = 0;
                 send_hello(
                     cx,
-                    &mut l,
+                    l,
+                    i,
                     "we sent letters and heard nothing for 15 s",
                 )?;
             }
             Some(Action::NewHandshake) => {}
         }
     }
+    Ok(())
 }
 
-/// TUN to UDP: each packet sealed under the current keys, next counter;
-/// a fresh handshake once those keys are 120 s old.
+/// TUN to UDP: the packet's destination picks the peer (the longest
+/// prefix in the table: chapter 9), then it is sealed under that peer's
+/// current keys, next counter; a fresh handshake once those keys are 120 s
+/// old.
 fn outward(cx: &Ctx, dev: &Tun, live: &Mutex<Live>) -> Result<(), String> {
     let (o, c, me) = (cx.o, &cx.o.clocks, cx.me);
     let mut buf = [0u8; 65536];
@@ -542,14 +753,29 @@ fn outward(cx: &Ctx, dev: &Tun, live: &Mutex<Live>) -> Result<(), String> {
         let mut g = live.lock().unwrap();
         let l = &mut *g;
         let now = cx.now();
-        let peer = l.peer;
-        let k = match (l.slots.current.as_mut(), peer) {
+        let to_ip = routing::destination(packet);
+        let Some(i) = to_ip.and_then(|ip| l.table.lookup(ip)) else {
+            l.tally.no_route += 1;
+            if l.tally.no_route <= SHOW {
+                cx.say(format!(
+                    "{me}: the TUN gave {} bytes for {}: no peer's AllowedIPs \
+                     hold it; dropped",
+                    packet.len(),
+                    to_ip.map_or("?".into(), |a| a.to_string())
+                ));
+            }
+            continue;
+        };
+        let p = &mut l.peers[i];
+        let peer = p.endpoint;
+        let k = match (p.slots.current.as_mut(), peer) {
             (Some(k), Some(p)) if k.usable(now, c) => (k, p),
             _ => {
                 l.tally.held_back += 1;
-                if !l.timers.trying() && l.timers.may_send_hello(now, c) {
-                    l.timers.tries = 0;
-                    send_hello(cx, l, "a packet to send, no usable keys")?;
+                let t = &mut l.peers[i].timers;
+                if !t.trying() && t.may_send_hello(now, c) {
+                    t.tries = 0;
+                    send_hello(cx, l, i, "a packet to send, no usable keys")?;
                 }
                 continue;
             }
@@ -566,22 +792,24 @@ fn outward(cx: &Ctx, dev: &Tun, live: &Mutex<Live>) -> Result<(), String> {
             continue;
         }
         l.tally.sent += 1;
-        l.timers.any_sent();
         let j = jitter(l, c);
-        l.timers.data_sent(now, j, c);
+        let name = l.peers[i].name;
+        let t = &mut l.peers[i].timers;
+        t.any_sent();
+        t.data_sent(now, j, c);
         if o.log || counter < 2 {
             cx.say(format!(
-                "{me}: the TUN gave {} bytes: {}; sealed under index \
-                 {to:#010x} with counter {counter}, {} bytes",
+                "{me}: the TUN gave {} bytes: {}; for {name}, sealed under \
+                 index {to:#010x} with counter {counter}, {} bytes, to {peer}",
                 packet.len(),
                 packet::describe(packet),
                 msg.len()
             ));
         }
-        if rekey && !l.timers.trying() && l.timers.may_send_hello(now, c) {
-            l.timers.tries = 0;
+        if rekey && !t.trying() && t.may_send_hello(now, c) {
+            t.tries = 0;
             let why = format!("the keys are {:.3} s old", age as f64 / 1e3);
-            send_hello(cx, l, &why)?;
+            send_hello(cx, l, i, &why)?;
         }
     }
 }
@@ -625,8 +853,10 @@ fn letter(
     let mut g = live.lock().unwrap();
     let l = &mut *g;
     let now = cx.now();
-    let keep = l.slots.keep_all;
-    let Some((slot, k)) = l.slots.find(out.receiver) else {
+    let keep = cx.o.keep_keys;
+    let Some(i) = (0..l.peers.len())
+        .find(|&i| l.peers[i].slots.find(out.receiver).is_some())
+    else {
         l.tally.unopened += 1;
         cx.say(format!(
             "{me} refused {n} bytes from {from}: no keys with index {:#010x} \
@@ -635,6 +865,12 @@ fn letter(
         ));
         return Ok(());
     };
+    let name = l.peers[i].name;
+    if cx.o.quick_roam_any {
+        // Raghav's quick fix: believe the address before the seal
+        roam(cx, l, i, from, "a letter naming its keys, not yet opened");
+    }
+    let (slot, k) = l.peers[i].slots.find(out.receiver).expect("found");
     if !keep && !k.usable(now, c) {
         l.tally.old_keys += 1;
         cx.say(format!(
@@ -670,9 +906,22 @@ fn letter(
         ));
         return Ok(());
     }
+    // Chapter 9, roaming: this letter opened under the peer's keys and
+    // its counter is new, so its outside address is the peer's address
+    // now (the whitepaper, section 2.1).
+    if !cx.o.quick_roam_any {
+        roam(
+            cx,
+            l,
+            i,
+            from,
+            &format!("a letter that opened, counter {c_}"),
+        );
+    }
+    let p = &mut l.peers[i];
     if slot == Slot::Next {
-        l.slots.confirm();
-        l.timers.handshake_done();
+        p.slots.confirm();
+        p.timers.handshake_done();
         cx.say(format!(
             "{got}: the first letter under the new keys {:#010x}: next \
              becomes current, current becomes previous; now we may send \
@@ -687,7 +936,7 @@ fn letter(
             age as f64 / 1e3
         ));
     }
-    l.timers.any_received();
+    p.timers.any_received();
     let packet = match transport::unpad(&padded) {
         Ok(p) => p,
         Err(e) => {
@@ -696,6 +945,24 @@ fn letter(
         }
     };
     let show = cx.o.log || c_ < 2;
+    // Chapter 9, the inside check: the packet's own source address must
+    // be one this peer owns, by the same longest-prefix lookup.
+    let src = routing::source(packet);
+    if !packet.is_empty() && src.and_then(|a| l.table.lookup(a)) != Some(i) {
+        l.tally.wrong_source += 1;
+        let owner = src
+            .and_then(|a| l.table.lookup(a))
+            .map_or("nobody", |j| l.peers[j].name);
+        if l.tally.wrong_source <= SHOW || cx.o.log {
+            cx.say(format!(
+                "{me} refused counter {c_} from {name} ({from}): it opened, \
+                 but its inside source {} belongs to {owner}, not {name}",
+                src.map_or("?".into(), |a| a.to_string())
+            ));
+        }
+        return Ok(());
+    }
+    let p = &mut l.peers[i];
     if packet.is_empty() {
         l.tally.empty += 1;
         if show || c_ > 1 {
@@ -704,7 +971,7 @@ fn letter(
             ));
         }
     } else {
-        l.timers.data_received(now, c);
+        p.timers.data_received(now, c);
         let wrote = dev.write(packet);
         if show {
             cx.say(format!(
@@ -720,17 +987,33 @@ fn letter(
     }
     // 6.2: keys this side made that are 165 s old, and letters still
     // coming in: one handshake now, before they stop working.
-    let late = l
+    let late = p
         .slots
         .current
         .as_ref()
         .is_some_and(|k| k.rekey_after_receive(now, c) && k.usable(now, c));
-    if late && !l.timers.lastminute && !l.timers.trying() {
-        l.timers.lastminute = true;
-        l.timers.tries = 0;
-        send_hello(cx, l, "the keys are 165 s old")?;
+    if late && !p.timers.lastminute && !p.timers.trying() {
+        p.timers.lastminute = true;
+        p.timers.tries = 0;
+        send_hello(cx, l, i, "the keys are 165 s old")?;
     }
     Ok(())
+}
+
+/// Chapter 9: peer `i`'s letters now come from `from`; replies go there.
+fn roam(cx: &Ctx, l: &mut Live, i: usize, from: SocketAddr, why: &str) {
+    let p = &mut l.peers[i];
+    if p.endpoint == Some(from) {
+        return;
+    }
+    let old = p.endpoint.map_or("nowhere yet".into(), |e| e.to_string());
+    p.endpoint = Some(from);
+    l.tally.moves += 1;
+    cx.say(format!(
+        "{}: {}'s endpoint moves from {old} to {from} ({why}); replies go \
+         there now",
+        cx.me, p.name
+    ));
 }
 
 /// Letter 2 for our letter 1: new keys, used at once.
@@ -740,17 +1023,27 @@ fn finish_hello(
     msg: &[u8],
     from: SocketAddr,
 ) -> Result<(), String> {
-    let mut l = live.lock().unwrap();
-    let Some(mut p) = l.pending.take() else {
+    let mut g = live.lock().unwrap();
+    let l = &mut *g;
+    // letter 2's bytes 8-11: the receiver index, our letter 1's sender
+    let to = msg
+        .get(8..12)
+        .map(|b| u32::from_le_bytes(b.try_into().expect("4")));
+    let Some(i) = (0..l.peers.len()).find(|&i| {
+        to.is_some() && l.peers[i].pending.as_ref().map(|p| p.sender) == to
+    }) else {
         cx.say(format!("{}: a letter 2 from {from}, none awaited", cx.me));
         return Ok(());
     };
+    let mut p = l.peers[i].pending.take().expect("found");
     match messages::read_response(&mut p.ira, &cx.o.key, p.sender, msg) {
         Ok(s) => {
             let now = cx.now();
-            l.slots.add(Keys::new(s, now, true));
-            l.timers.handshake_done();
-            l.timers.any_received();
+            roam(cx, l, i, from, "letter 2 opened");
+            let peer = &mut l.peers[i];
+            peer.slots.add(Keys::new(s, now, true));
+            peer.timers.handshake_done();
+            peer.timers.any_received();
             l.tally.handshakes += 1;
             cx.say(format!(
                 "{} got: letter 2, {} bytes, from {from}: new keys, send {}, \
@@ -760,7 +1053,7 @@ fn finish_hello(
                 short(&s.send),
                 short(&s.receive),
                 s.my_index,
-                match &l.slots.previous {
+                match &l.peers[i].slots.previous {
                     Some(k) => format!(
                         ", and {:#010x} becomes previous",
                         k.session.my_index
@@ -769,11 +1062,11 @@ fn finish_hello(
                 }
             ));
             // The kernel's habit: confirm new keys at once.
-            send_empty(cx, &mut l, "so the other side knows the keys work")
+            send_empty(cx, l, i, "so the other side knows the keys work")
         }
         Err(e) => {
             cx.say(format!("{} refused letter 2 from {from}: {e}", cx.me));
-            l.pending = Some(p);
+            l.peers[i].pending = Some(p);
             Ok(())
         }
     }
@@ -823,11 +1116,14 @@ fn answer(
             return Ok(());
         }
     };
-    if hello.initiator != cx.o.peer_key {
-        live.lock().unwrap().tally.refused_inside += 1;
+    let mut g = live.lock().unwrap();
+    let l = &mut *g;
+    let Some(i) = l.peers.iter().position(|p| p.key == hello.initiator) else {
+        l.tally.refused_inside += 1;
         cx.say(format!("{me} refused {n} bytes from {from}: unknown key"));
         return Ok(());
-    }
+    };
+    drop(g);
     let (theirs, _) = messages::clock_reading(&hello.timestamp);
     // Our own real clock, even in the book's runs (POUCH_NOW only sets
     // the clock pouch writes into its own letters 1).
@@ -846,20 +1142,21 @@ fn answer(
         ));
         return Ok(());
     }
-    let mut l = live.lock().unwrap();
-    if hello.timestamp <= l.newest_clock {
-        let (newest, _) = messages::clock_reading(&l.newest_clock);
+    let mut g = live.lock().unwrap();
+    let l = &mut *g;
+    if hello.timestamp <= l.peers[i].newest_clock {
+        let (newest, _) = messages::clock_reading(&l.peers[i].newest_clock);
         cx.say(format!(
             "{me} refused letter 1 from {from}: its clock {} ({}) is not \
              newer than {} ({})",
             hexs(&hello.timestamp),
             date(theirs),
-            hexs(&l.newest_clock),
+            hexs(&l.peers[i].newest_clock),
             date(newest)
         ));
         return Ok(());
     }
-    l.newest_clock = hello.timestamp;
+    l.peers[i].newest_clock = hello.timestamp;
     let sender = l.rng.index();
     let e = KeyPair::from_private(l.rng.key());
     let (reply, s) = messages::response(&mut hello, &e, sender)?;
@@ -867,9 +1164,10 @@ fn answer(
         .send_to(&reply, from)
         .map_err(|e| format!("send: {e}"))?;
     let now = cx.now();
-    l.slots.add(Keys::new(s, now, false));
-    l.peer = Some(from);
-    l.timers.any_sent();
+    roam(cx, l, i, from, "letter 1 opened, its clock newer");
+    let p = &mut l.peers[i];
+    p.slots.add(Keys::new(s, now, false));
+    p.timers.any_sent();
     l.tally.handshakes += 1;
     cx.say(format!(
         "{got}: letter 1 from {from}, clock {} ({}), newer; sent letter 2; \
@@ -1006,20 +1304,21 @@ fn per_second(cx: &Ctx, l: &mut Live, now: u64) {
 /// now (the whitepaper, 6.6).
 fn cookie_reply(cx: &Ctx, live: &Mutex<Live>, msg: &[u8], from: SocketAddr) {
     let mut l = live.lock().unwrap();
-    let ours = l.pending.as_ref().map(|p| p.sender);
     let to = msg
         .get(4..8)
         .map(|b| u32::from_le_bytes(b.try_into().unwrap()));
-    if ours.is_none() || ours != to {
+    let Some(i) = l.peers.iter().position(|p| {
+        to.is_some() && p.pending.as_ref().map(|p| p.sender) == to
+    }) else {
         cx.say(format!(
             "{} refused a cookie reply from {from}: not for a letter 1 we \
              are waiting on",
             cx.me
         ));
         return;
-    }
+    };
     let now = cx.now();
-    match l.jar.received(msg, now) {
+    match l.peers[i].jar.received(msg, now) {
         Ok(c) => cx.say(format!(
             "{} got: a cookie reply, {} bytes, from {from}: it opens; cookie \
              {}; kept for the next try (no letter 1 now)",
@@ -1031,4 +1330,48 @@ fn cookie_reply(cx: &Ctx, live: &Mutex<Live>, msg: &[u8], from: SocketAddr) {
             cx.say(format!("{} refused a cookie reply from {from}: {e}", cx.me))
         }
     }
+}
+
+/// `pouch conf FILE [--strip]`: what pouch reads in a config file, and
+/// what the system must do for the card; or, with --strip, only the
+/// lines `wg setconf` reads (as `wg-quick strip` prints them).
+pub fn conf(args: &[String]) -> Result<(), String> {
+    let path = args.first().ok_or("conf FILE [--strip]")?;
+    let text =
+        std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    let c = Config::parse(&text).map_err(|e| format!("{path}: {e}"))?;
+    if args.get(1).map(String::as_str) == Some("--strip") {
+        print!("{}", c.strip());
+        return Ok(());
+    }
+    let public = KeyPair::from_private(c.private_key).public;
+    println!("{path}: my public key {}", pouch::keys::base64(&public));
+    let port = c.listen_port.map_or("any".into(), |p| p.to_string());
+    let mark = c.fwmark.map_or("none".into(), |m| m.to_string());
+    println!("  pouch uses: ListenPort {port}, FwMark {mark}");
+    let mtu = c.mtu.unwrap_or(MTU);
+    let list = |v: &[String]| v.join(", ");
+    let addrs = &c.address;
+    let dns: Vec<String> = c.dns.iter().map(|a| a.to_string()).collect();
+    println!(
+        "  the card needs: address {}, MTU {mtu}, DNS {}",
+        list(addrs),
+        if dns.is_empty() {
+            "unchanged".into()
+        } else {
+            list(&dns)
+        }
+    );
+    for p in &c.peers {
+        let ips: Vec<String> =
+            p.allowed_ips.iter().map(|a| a.to_string()).collect();
+        println!(
+            "  peer {}...: AllowedIPs {}; endpoint {}",
+            &pouch::keys::base64(&p.public_key)[..8],
+            list(&ips),
+            p.endpoint
+                .map_or("learned from its letters".into(), |e| e.to_string())
+        );
+    }
+    Ok(())
 }

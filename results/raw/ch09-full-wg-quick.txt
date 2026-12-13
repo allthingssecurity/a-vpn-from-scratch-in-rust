@@ -1,0 +1,26 @@
+# pouch-lab$ sudo sh ch09-roaming/netns.sh full-wg-quick
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+ira# wg-quick up c9ira   (/etc/wireguard/c9ira.conf: ira-full.conf without its DNS line)
+  [#] ip link add dev c9ira type wireguard
+  [#] wg setconf c9ira /dev/fd/63
+  [#] ip -4 address add 10.9.0.1/24 dev c9ira
+  [#] ip link set mtu 1420 up dev c9ira
+  [#] ip -4 rule add not fwmark 51820 table 51820
+  [#] ip -4 rule add table main suppress_prefixlength 0
+  [#] ip -4 route add 0.0.0.0/0 dev c9ira table 51820
+  [#] sysctl -q net.ipv4.conf.all.src_valid_mark=1
+  [#] nft -f /dev/fd/63
+ira# ip rule
+0:	from all lookup local
+32764:	from all lookup main suppress_prefixlength 0
+32765:	not from all fwmark 0xca6c lookup 51820
+32766:	from all lookup main
+32767:	from all lookup default
+ira# ip route show table 51820
+default dev c9ira scope link 
+ira# ping -c 3 198.51.100.80
+64 bytes from 198.51.100.80: icmp_seq=1 ttl=63 time=8.89 ms
+64 bytes from 198.51.100.80: icmp_seq=2 ttl=63 time=0.205 ms
+64 bytes from 198.51.100.80: icmp_seq=3 ttl=63 time=0.177 ms
+3 packets transmitted, 3 received, 0% packet loss, time 613ms

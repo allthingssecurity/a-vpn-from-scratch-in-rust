@@ -1,0 +1,14 @@
+# pouch-lab$ sudo sh ch09-roaming/netns.sh bulk
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+ira# pouch up --config ch09-roaming/ira.conf --name pouch0
+ira# iperf3 -c 10.9.0.2 -t 10   (pouch on both sides)
+[  5]   0.00-10.00  sec   953 MBytes   799 Mbits/sec  1443            sender
+[  5]   0.00-10.00  sec   952 MBytes   798 Mbits/sec                  receiver
+raghav# ip link add wg0 type wireguard
+raghav# wg-quick strip /etc/wireguard/c9-raghav.conf | wg setconf wg0 /dev/stdin
+ira# ip link add wg0 type wireguard
+ira# wg-quick strip /etc/wireguard/c9-ira.conf | wg setconf wg0 /dev/stdin
+ira# iperf3 -c 10.9.0.2 -t 10   (the kernel's WireGuard on both sides)
+[  5]   0.00-10.00  sec  5.27 GBytes  4523 Mbits/sec   91            sender
+[  5]   0.00-10.00  sec  5.26 GBytes  4520 Mbits/sec                  receiver

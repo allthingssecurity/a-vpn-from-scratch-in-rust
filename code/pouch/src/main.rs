@@ -15,6 +15,8 @@
 //! back and drop letters on the way, in both directions.
 //! Chapter 7: `up` keeps time (timers.rs, up_cmd.rs); Manav can drop the
 //! first N letters 1 (`--drop-hellos N`), so the retries show.
+//! Chapter 9: `up --config FILE` (several peers, AllowedIPs, roaming) and
+//! `conf FILE`, what pouch reads in a config file.
 
 mod handshake_cmd;
 mod up_cmd;
@@ -49,7 +51,10 @@ const USAGE: &str = "usage:
   pouch up        --on IP:PORT [--peer IP:PORT] --key FILE --peer-key B64
                   [--name NAME] [--mtu N] [--for SECONDS] [--log]
                   [--timers-divided-by N] [--dump-keys FILE]
-                  [--quick-fix-keep-keys]";
+                  [--quick-fix-keep-keys]
+  pouch up        --config FILE [--on IP:PORT] [--who NAME]
+                  [--peer-names A,B] [--quick-fix-roam-any] ...
+  pouch conf      FILE [--strip]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
 const IRA_PORT: u16 = 7700;
@@ -85,6 +90,7 @@ fn main() -> ExitCode {
         Some("pubkey") => handshake_cmd::pubkey(),
         Some("handshake") => handshake_cmd::handshake(&args[1..]),
         Some("up") => up_cmd::up(&args[1..]),
+        Some("conf") => up_cmd::conf(&args[1..]),
         Some(other) => Err(format!("unknown command '{other}'\n{USAGE}")),
         None => Err(format!("no command given\n{USAGE}")),
     };

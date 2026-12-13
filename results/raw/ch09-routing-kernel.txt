@@ -1,0 +1,31 @@
+# pouch-lab$ sudo sh ch09-roaming/netns.sh routing-kernel; the kernel's log (dmesg), our lines
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+ira# ip link add wg0 type wireguard
+ira# wg-quick strip /etc/wireguard/c9-ira-two.conf | wg setconf wg0 /dev/stdin
+manav# pouch up --config ch09-roaming/manav.conf --name pouch0 --who Manav
+ira# ping -c 3 10.9.0.2; ping -c 3 10.9.0.3
+64 bytes from 10.9.0.2: icmp_seq=1 ttl=64 time=1.07 ms
+64 bytes from 10.9.0.2: icmp_seq=2 ttl=64 time=0.141 ms
+64 bytes from 10.9.0.2: icmp_seq=3 ttl=64 time=0.154 ms
+3 packets transmitted, 3 received, 0% packet loss, time 607ms
+64 bytes from 10.9.0.3: icmp_seq=1 ttl=64 time=0.404 ms
+64 bytes from 10.9.0.3: icmp_seq=2 ttl=64 time=0.119 ms
+64 bytes from 10.9.0.3: icmp_seq=3 ttl=64 time=0.145 ms
+3 packets transmitted, 3 received, 0% packet loss, time 606ms
+manav# ip addr add 10.9.0.2/32 dev pouch0; ping -c 5 -I 10.9.0.2 10.9.0.1   (Manav writes Raghav's address as the sender)
+5 packets transmitted, 0 received, 100% packet loss, time 1213ms
+manav# ping -c 5 10.9.0.1   (from his own 10.9.0.3)
+64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=0.098 ms
+64 bytes from 10.9.0.1: icmp_seq=2 ttl=64 time=0.190 ms
+64 bytes from 10.9.0.1: icmp_seq=3 ttl=64 time=0.150 ms
+64 bytes from 10.9.0.1: icmp_seq=4 ttl=64 time=0.126 ms
+64 bytes from 10.9.0.1: icmp_seq=5 ttl=64 time=0.094 ms
+5 packets transmitted, 5 received, 0% packet loss, time 1214ms
+ira# wg show wg0 allowed-ips
+2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=	10.9.0.0/24
+7S85B8PsnCcNGZonzDCVd9L1gnXZrNNKIYz2ejGecHk=	10.9.0.3/32
+ira# dmesg | grep 'unallowed src'
+wireguard: wg0: Packet has unallowed src IP (10.9.0.2) from peer 26 (192.0.2.3:51820)
+wireguard: wg0: Packet has unallowed src IP (10.9.0.2) from peer 26 (192.0.2.3:51820)
+wireguard: wg0: Packet has unallowed src IP (10.9.0.2) from peer 26 (192.0.2.3:51820)

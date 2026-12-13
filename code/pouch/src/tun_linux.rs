@@ -37,7 +37,7 @@ pub const TUNSETIFF: u32 = (1 << 30) | (4 << 16) | ((b'T' as u32) << 8) | 202;
 pub const HEADER_LEN: usize = 0;
 
 #[cfg(target_os = "linux")]
-pub use device::Tun;
+pub use device::{Tun, set_mark};
 
 #[cfg(target_os = "linux")]
 mod device {
@@ -115,6 +115,27 @@ mod device {
         pub fn write(&self, packet: &[u8]) -> io::Result<usize> {
             (&self.file).write(packet)
         }
+    }
+
+    /// Chapter 9: put the mark `mark` on every packet this UDP socket
+    /// sends (SO_MARK), so a routing rule can tell pouch's own letters
+    /// from the traffic they carry. Needs the administrator, like the TUN.
+    pub fn set_mark(sock: &std::net::UdpSocket, mark: u32) -> io::Result<()> {
+        // SAFETY: the fd is the socket's own, open for the whole call, and
+        // the option is a live u32 whose exact size is passed with it.
+        let r = unsafe {
+            libc::setsockopt(
+                sock.as_raw_fd(),
+                libc::SOL_SOCKET,
+                libc::SO_MARK,
+                &mark as *const u32 as *const libc::c_void,
+                std::mem::size_of::<u32>() as libc::socklen_t,
+            )
+        };
+        if r < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
     }
 }
 

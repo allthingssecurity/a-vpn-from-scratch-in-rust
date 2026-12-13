@@ -82,9 +82,6 @@ machines() {
   printf '%s\n' "$IRA_KEY" >"$LOGS/ira.key"
   printf '%s\n' "$RAGHAV_KEY" >"$LOGS/raghav.key"
   umask 022
-  # Load the module first: switching on its debug lines before it is
-  # loaded does nothing, and the first run after a boot would log nothing.
-  modprobe wireguard 2>/dev/null || true
   echo 'module wireguard +p' >/sys/kernel/debug/dynamic_debug/control 2>/dev/null || true
 }
 card() { # card NS DEV ADDR MTU

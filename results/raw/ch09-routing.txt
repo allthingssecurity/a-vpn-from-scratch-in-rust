@@ -1,0 +1,39 @@
+# pouch-lab$ sudo sh ch09-roaming/netns.sh routing
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+ira# pouch up --config ch09-roaming/ira-two.conf --name pouch0
+manav# pouch up --config ch09-roaming/manav.conf --name pouch0 --who Manav
+ira# ping -c 3 10.9.0.2; ping -c 3 10.9.0.3
+64 bytes from 10.9.0.2: icmp_seq=1 ttl=64 time=0.197 ms
+64 bytes from 10.9.0.2: icmp_seq=2 ttl=64 time=0.147 ms
+64 bytes from 10.9.0.2: icmp_seq=3 ttl=64 time=0.124 ms
+3 packets transmitted, 3 received, 0% packet loss, time 613ms
+64 bytes from 10.9.0.3: icmp_seq=1 ttl=64 time=0.295 ms
+64 bytes from 10.9.0.3: icmp_seq=2 ttl=64 time=0.130 ms
+64 bytes from 10.9.0.3: icmp_seq=3 ttl=64 time=0.158 ms
+3 packets transmitted, 3 received, 0% packet loss, time 613ms
+manav# ip addr add 10.9.0.2/32 dev pouch0; ping -c 5 -I 10.9.0.2 10.9.0.1   (Manav writes Raghav's address as the sender)
+5 packets transmitted, 0 received, 100% packet loss, time 1219ms
+manav# ping -c 5 10.9.0.1   (from his own 10.9.0.3)
+64 bytes from 10.9.0.1: icmp_seq=1 ttl=64 time=0.205 ms
+64 bytes from 10.9.0.1: icmp_seq=2 ttl=64 time=0.194 ms
+64 bytes from 10.9.0.1: icmp_seq=3 ttl=64 time=0.180 ms
+64 bytes from 10.9.0.1: icmp_seq=4 ttl=64 time=0.161 ms
+64 bytes from 10.9.0.1: icmp_seq=5 ttl=64 time=0.163 ms
+5 packets transmitted, 5 received, 0% packet loss, time 1213ms
+--- Ira's pouch
+   1.014 s  Ira: the TUN gave 84 bytes: ICMP echo request (ping); for Raghav, sealed under index 0x3367c675 with counter 1, 128 bytes, to 198.51.100.2:51820
+   1.631 s  Ira: the TUN gave 84 bytes: ICMP echo request (ping); for Manav, sealed under index 0x1e28242f with counter 0, 128 bytes, to 192.0.2.3:51820
+   1.938 s  Ira: the TUN gave 84 bytes: ICMP echo request (ping); for Manav, sealed under index 0x1e28242f with counter 1, 128 bytes, to 192.0.2.3:51820
+   0.000 s  Ira: peer Raghav (2XfeuJDo...), AllowedIPs 10.9.0.0/24, endpoint 198.51.100.2:51820
+   0.000 s  Ira: peer Manav (7S85B8Ps...), AllowedIPs 10.9.0.3/32, endpoint not known yet
+   0.008 s  Ira: Manav's endpoint moves from nowhere yet to 192.0.2.3:51820 (letter 1 opened, its clock newer); replies go there now
+   2.247 s  Ira refused counter 4 from Manav (192.0.2.3:51820): it opened, but its inside source 10.9.0.2 belongs to Raghav, not Manav
+   2.555 s  Ira refused counter 5 from Manav (192.0.2.3:51820): it opened, but its inside source 10.9.0.2 belongs to Raghav, not Manav
+   2.860 s  Ira refused counter 6 from Manav (192.0.2.3:51820): it opened, but its inside source 10.9.0.2 belongs to Raghav, not Manav
+   3.164 s  Ira refused counter 7 from Manav (192.0.2.3:51820): it opened, but its inside source 10.9.0.2 belongs to Raghav, not Manav
+   3.466 s  Ira refused counter 8 from Manav (192.0.2.3:51820): it opened, but its inside source 10.9.0.2 belongs to Raghav, not Manav
+  20.000 s  Ira: tally: 18 letters opened (2 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 13 sent, 2 keepalives, 0 packets held back; 1 letters 1 sent, 2 handshakes done
+  20.000 s  Ira: 0 packets from the TUN with no peer for their address; 5 letters that opened but whose inside source is not that peer's; 1 endpoint moves
+  20.000 s  Ira: peer Raghav: endpoint 198.51.100.2:51820
+  20.000 s  Ira: peer Manav: endpoint 192.0.2.3:51820

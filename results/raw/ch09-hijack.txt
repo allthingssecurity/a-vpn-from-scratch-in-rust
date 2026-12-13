@@ -1,0 +1,30 @@
+# pouch-lab$ sudo sh ch09-roaming/netns.sh hijack
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+ira# pouch up --config ch09-roaming/ira.conf --name pouch0
+raghav# ping -D -O -i 0.2 -c 50 10.9.0.1
+manav# ch09_hijack ekta-so-far.pcap --to 198.51.100.2:51820 --send-from 192.0.2.3:40000 --junk --times 20
+Manav: in Ekta's log, a sealed letter from 192.0.2.1:51820 to 198.51.100.2:51820, 128 bytes, receiver index 0x3367c675, counter 9
+Manav: sent from 192.0.2.3:40000: 48 bytes, type 4, index 0x3367c675, counter 1009, then 32 random bytes (no seal he could make)
+Manav: posted 20; letters back to 192.0.2.3:40000: 0
+manav# ch09_hijack ekta-so-far.pcap --to 198.51.100.2:51820 --send-from 192.0.2.3:40001 --replay --times 20
+Manav: in Ekta's log, a sealed letter from 192.0.2.1:51820 to 198.51.100.2:51820, 128 bytes, receiver index 0x3367c675, counter 9
+Manav: sent from 192.0.2.3:40001: her letter again, 128 bytes, byte for byte (counter 9)
+Manav: posted 20; letters back to 192.0.2.3:40001: 0
+answers: 50, unanswered: 0
+50 packets transmitted, 50 received, 0% packet loss, time 10190ms
+--- Raghav's pouch
+   0.507 s  Raghav: Ira's endpoint moves from nowhere yet to 192.0.2.1:51820 (letter 1 opened, its clock newer); replies go there now
+   3.519 s  Raghav refused 48 bytes from 192.0.2.3:40000: no seal fits
+   3.628 s  Raghav refused 48 bytes from 192.0.2.3:40000: no seal fits
+   3.740 s  Raghav refused 48 bytes from 192.0.2.3:40000: no seal fits
+   3.829 s  Raghav refused 48 bytes from 192.0.2.3:40000: no seal fits
+   3.939 s  Raghav refused 48 bytes from 192.0.2.3:40000: no seal fits
+   4.024 s  Raghav refused 48 bytes from 192.0.2.3:40000: no seal fits
+   4.133 s  Raghav refused 48 bytes from 192.0.2.3:40000: no seal fits
+...
+  24.001 s  Raghav's box: tally: 52 letters opened (1 empty), 0 accepted late, 20 copies refused, 0 too old, 0 under keys past 180 s, 20 that did not open; 52 sent, 1 keepalives, 0 packets held back; 0 letters 1 sent, 1 handshakes done
+  24.001 s  Raghav's box: letters 1 in: 1 with a fitting mac1 (0 without); 0 cookie replies sent (0 could not be sent); 0 with a fitting mac2; 0 over the per-address limit; 1 opened with an X25519, 0 of them refused inside
+  24.001 s  Raghav's box: 0 packets from the TUN with no peer for their address; 0 letters that opened but whose inside source is not that peer's; 1 endpoint moves
+  24.001 s  Raghav's box: peer Ira: endpoint 192.0.2.1:51820
+lines 'no seal fits': 20; lines 'Copy, refused': 20; endpoint moves: 2

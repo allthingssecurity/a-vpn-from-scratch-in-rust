@@ -1,0 +1,20 @@
+# pouch-lab$ sudo sh ch09-roaming/netns.sh roam wggo
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+ira# wireguard-go wg9go
+ira# wg-quick strip /etc/wireguard/c9-ira.conf | wg setconf wg9go /dev/stdin
+ira# ping -D -O -i 0.5 -c 60 10.9.0.2
+ira# ip addr add 203.0.113.7/24 dev g-ira; ip link del s-ira; ip route replace default via 203.0.113.254   (at 10 s: a new 4G cable g-ira, the station cable s-ira gone)
+answers: 60, unanswered: 0
+60 packets transmitted, 60 received, 0% packet loss, time 29739ms
+ira# wg show wg9go endpoints
+2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=	198.51.100.2:51820
+--- Ekta's log (the station side), letters to and from 51820: 42 lines
+--- Raghav's pouch
+   0.000 s  Raghav: peer Ira (CkrMVJkr...), AllowedIPs 10.9.0.1/32, endpoint not known yet
+   0.000 s  Raghav: peer Ira's phone (/u9j4hYL...), AllowedIPs 10.9.0.4/32, endpoint not known yet
+   1.841 s  Raghav: Ira's endpoint moves from nowhere yet to 192.0.2.1:51820 (letter 1 opened, its clock newer); replies go there now
+  11.923 s  Raghav: Ira's endpoint moves from 192.0.2.1:51820 to 203.0.113.7:51820 (a letter that opened, counter 20); replies go there now
+  40.001 s  Raghav's box: tally: 60 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 60 sent, 0 keepalives, 0 packets held back; 0 letters 1 sent, 1 handshakes done
+  40.001 s  Raghav's box: 0 packets from the TUN with no peer for their address; 0 letters that opened but whose inside source is not that peer's; 2 endpoint moves
+  40.001 s  Raghav's box: peer Ira: endpoint 203.0.113.7:51820

@@ -1,0 +1,11 @@
+# cargo test -p pouch --lib -- routing config
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+test routing::tests::source_and_destination_of_a_packet ... ok
+test routing::tests::a_prefix_has_one_owner ... ok
+test routing::tests::longest_prefix_wins ... ok
+test routing::tests::everything_prefix_catches_the_rest ... ok
+test config::tests::strip_keeps_what_wg_reads ... ok
+test config::tests::reads_the_official_format ... ok
+test routing::tests::parse_zeroes_the_host_bits ... ok
+test config::tests::mistakes_name_their_line ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 73 filtered out; finished in 0.00s

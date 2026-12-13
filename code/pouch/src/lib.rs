@@ -83,6 +83,13 @@ pub mod xchacha;
 /// cookie reply, "under load", and a limit per source address.
 pub mod cookie;
 
+/// Chapter 9: cryptokey routing: each peer owns its AllowedIPs; the
+/// longest prefix picks the peer going out and checks the source coming in.
+pub mod routing;
+
+/// Chapter 9: the config file, in the official tools' INI format.
+pub mod config;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

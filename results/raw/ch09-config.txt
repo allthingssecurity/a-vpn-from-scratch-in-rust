@@ -1,0 +1,25 @@
+# pouch-lab$ sudo sh ch09-roaming/netns.sh config
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# ip link add wg0 type wireguard
+raghav# wg-quick strip /etc/wireguard/c9-raghav.conf | wg setconf wg0 /dev/stdin
+ira# pouch up --config ch09-roaming/ira.conf --name pouch0
+ira# ping -c 3 10.9.0.2   (pouch, from ira.conf, to the kernel, from raghav.conf)
+3 packets transmitted, 3 received, 0% packet loss, time 610ms
+raghav# wg show wg0
+peer: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+  endpoint: 192.0.2.1:51820
+  allowed ips: 10.9.0.1/32
+  latest handshake: 2 seconds ago
+  transfer: 564 B received, 476 B sent
+peer: /u9j4hYLPH/6BrUUTbjjENk+te7D3nXsm72wz93xaHE=
+  allowed ips: 10.9.0.4/32
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+ira# wg-quick up c9ira   (/etc/wireguard/c9ira.conf: the same file as ira.conf)
+  [#] ip link add dev c9ira type wireguard
+  [#] wg setconf c9ira /dev/fd/63
+  [#] ip -4 address add 10.9.0.1/24 dev c9ira
+  [#] ip link set mtu 1420 up dev c9ira
+ira# ping -c 3 10.9.0.2
+3 packets transmitted, 3 received, 0% packet loss, time 613ms
+ira# wg show c9ira latest-handshakes
+2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=	(a time)

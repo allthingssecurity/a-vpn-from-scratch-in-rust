@@ -1,0 +1,28 @@
+# pouch-lab$ sudo sh ch09-roaming/netns.sh hijack-kernel
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+raghav# ip link add wg0 type wireguard
+raghav# wg-quick strip /etc/wireguard/c9-raghav.conf | wg setconf wg0 /dev/stdin
+ira# pouch up --config ch09-roaming/ira.conf --name pouch0
+raghav# ping -D -O -i 0.2 -c 50 10.9.0.1
+raghav# wg show wg0 endpoints
+CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=	192.0.2.1:51820
+/u9j4hYLPH/6BrUUTbjjENk+te7D3nXsm72wz93xaHE=	(none)
+manav# ch09_hijack ekta-so-far.pcap --to 198.51.100.2:51820 --send-from 192.0.2.3:40000 --junk --times 20
+Manav: in Ekta's log, a sealed letter from 192.0.2.1:51820 to 198.51.100.2:51820, 128 bytes, receiver index 0x4a67ce18, counter 9
+Manav: sent from 192.0.2.3:40000: 48 bytes, type 4, index 0x4a67ce18, counter 1009, then 32 random bytes (no seal he could make)
+Manav: posted 20; letters back to 192.0.2.3:40000: 0
+raghav# wg show wg0 endpoints
+CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=	192.0.2.1:51820
+/u9j4hYLPH/6BrUUTbjjENk+te7D3nXsm72wz93xaHE=	(none)
+manav# ch09_hijack ekta-so-far.pcap --to 198.51.100.2:51820 --send-from 192.0.2.3:40001 --replay --times 20
+Manav: in Ekta's log, a sealed letter from 192.0.2.1:51820 to 198.51.100.2:51820, 128 bytes, receiver index 0x4a67ce18, counter 9
+Manav: sent from 192.0.2.3:40001: her letter again, 128 bytes, byte for byte (counter 9)
+Manav: posted 20; letters back to 192.0.2.3:40001: 0
+answers: 50, unanswered: 0
+50 packets transmitted, 50 received, 0% packet loss, time 10186ms
+raghav# wg show wg0 endpoints
+CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=	192.0.2.1:51820
+/u9j4hYLPH/6BrUUTbjjENk+te7D3nXsm72wz93xaHE=	(none)
+raghav# wg show wg0 transfer
+CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=	6708	6620
+/u9j4hYLPH/6BrUUTbjjENk+te7D3nXsm72wz93xaHE=	0	0
