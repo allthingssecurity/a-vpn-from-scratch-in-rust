@@ -17,8 +17,9 @@ What is here:
 On the Mac, as an ordinary user, from `code`:
 
 ```
-# Step 1 (12.3, 12.6): the meeting point's and the knocks' tests, and PersistentKeepalive's
-cargo test --release -p pouch -- punch persistent
+# Step 1 (12.3, 12.6): the meeting point's and the knocks' tests, and PersistentKeepalive's (--lib: one block of
+# results)
+cargo test --release -p pouch --lib -- punch persistent
 # Step 2 (12.6): what pouch reads in a config file with PersistentKeepalive
 cargo run -q --release -- conf ch12-hole-punching/ira-keepalive.conf --strip
 ```

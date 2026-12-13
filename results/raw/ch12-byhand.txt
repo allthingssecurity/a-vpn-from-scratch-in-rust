@@ -39,6 +39,7 @@
 §12.9 256 knocks: all miss with chance (255/256)^256 = 0.3672; at least one hits: 1 − 0.3672 = 63.28%; at 100 knocks a second, 2.6 s
 §12.9 1024 knocks: all miss with chance (255/256)^1024 = 0.0182; at least one hits: 1 − 0.0182 = 98.18%; at 100 knocks a second, 10.2 s
 §12.9 2048 knocks: all miss with chance (255/256)^2048 = 0.0003; at least one hits: 1 − 0.0003 = 99.97%; at 100 knocks a second, 20.5 s
+§12.9 the article's 174 is its count for an even chance; the first count past one half is 178 knocks: 50.18% (177: 49.98%)
 §12.9 two strict sides: a knock from each side makes a pair, and a pair works with chance
 §12.9   1 in 65,536 × 65,536 = 2^32 = 4,294,967,296
 §12.9 the birthday puzzle: 23 children make 23 × 22 ÷ 2 = 253 pairs; two share a birthday: 50.7%

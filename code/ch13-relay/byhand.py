@@ -49,7 +49,7 @@ seg = total + TCP_TS + IP4
 t = seg * 8 / 10_000_000 * 1000
 print(f"§13.5 letter 1 in its frame, in one TCP segment: {total} + 32 + 20 = {seg} bytes; {seg} × 8 = {seg * 8} bits "
       f"at 10 Mbit/s = {t:.4f} ms, about {t:.2f} ms at Ekta's box")
-print(f"§13.5 then 150 km of glass to Mumbai, 1 ms: {t:.2f} + 1 = {t + 1:.2f} ms at Tanvi's relay")
+print(f"§13.5 then about 200 km of cable to Mumbai (chapter 1: 200 km a millisecond), 1 ms: {t:.2f} + 1 = {t + 1:.2f} ms at Tanvi's relay")
 print(f"§13.5 and 1 ms back to Nashik: {t + 1:.2f} + 1 = {t + 2:.2f} ms at the provider's gate, Ganpat kaka's and "
       f"Raghav's box")
 print(f"§13.5 straight, as in chapter 12: 0.14 + 1 = 1.14 ms; through Tanvi: {t + 2:.2f} ms, {t + 2 - 1.14:.2f} ms more")
@@ -79,6 +79,7 @@ per_s = 5_000_000 / 8 / 1452
 print(f"§13.9 at 5 Mbit/s: 5,000,000 ÷ 8 ÷ 1,452 = {per_s:.0f} full letters a second; 1% of them = "
       f"{per_s / 100:.1f}, about {round(per_s / 100)} lost a second")
 print(f"§13.9 measured at 1% loss: direct 5 and 5 Mbit/s, relayed 14 and 15: {14 / 5:.1f} to {15 / 5:.1f} times as much")
+print(f"§13.9 another run at 1% loss: direct 6 and 6 Mbit/s, relayed 11 and 12: {11 / 6:.1f} to {12 / 6:.1f} times as much")
 mathis = 1380 * 8 / 0.020 * 1.22 / 0.01 ** 0.5 / 1e6
 print(f"§13.9 Mathis: √0.01 = {0.01 ** 0.5:.1f}; 1,380 × 8 ÷ 0.020 × 1.22 ÷ 0.1 = {mathis:.1f} Mbit/s")
 

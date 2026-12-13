@@ -1,0 +1,33 @@
+# pouch-lab$ sudo sh ch16-what-goes-wrong/netns.sh leak-wg-quick
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools 1.0.20250521-1ubuntu1, dhcpcd 10.3.0, BusyBox v1.37.0, nftables v1.1.6, tcpdump version 4.99.6, 2026-12-13
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+manav# udhcpd with:  subnet 255.255.255.0; router 192.0.2.254; lease 600; staticroutes 198.51.100.80/32 192.0.2.3 0.0.0.0/0 192.0.2.254
+ira# dhcpcd -4 -1 s-ira   (asks for an address, the router and option 121)
+  s-ira: offered 192.0.2.1 from 192.0.2.3
+  s-ira: leased 192.0.2.1 for 600 seconds
+  s-ira: adding route to 192.0.2.0/24
+  s-ira: adding host route to 198.51.100.80 via 192.0.2.3
+  s-ira: adding default route via 192.0.2.254
+ira# wg-quick up c16ira   (chapter 9's ira-full.conf without its DNS line)
+  [#] ip -4 rule add not fwmark 51820 table 51820
+  [#] ip -4 rule add table main suppress_prefixlength 0
+  [#] ip -4 route add 0.0.0.0/0 dev c16ira table 51820
+ira# ip route get 198.51.100.80
+198.51.100.80 via 192.0.2.3 dev s-ira src 192.0.2.1
+ira# ping -c 3 10.9.0.2; ping -c 3 198.51.100.80
+3 packets transmitted, 3 received, 0% packet loss, time 607ms
+3 packets transmitted, 3 received, 0% packet loss, time 609ms
+ira# send "Revati's card, proof v8: the map to the lawn" to 198.51.100.80:8081
+ira# wg show c16ira latest-handshakes
+2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=	(a time)
+--- Ekta's log (the station side of her router): 52 lines
+letters to 198.51.100.2.51820: 4; lines naming 198.51.100.80: 7
+1797172167.084831 IP 192.0.2.1 > 198.51.100.80: ICMP echo request, id 33682, seq 1, length 64
+1797172167.084835 IP 198.51.100.80 > 192.0.2.1: ICMP echo reply, id 33682, seq 1, length 64
+1797172167.389161 IP 192.0.2.1 > 198.51.100.80: ICMP echo request, id 33682, seq 2, length 64
+  in the clear: Revati's card, proof v8: the map to the lawn
+--- Manav's capture: 8 lines naming 198.51.100.80
+1797172167.084824 IP 192.0.2.1 > 198.51.100.80: ICMP echo request, id 33682, seq 1, length 64
+1797172167.084831 IP 192.0.2.1 > 198.51.100.80: ICMP echo request, id 33682, seq 1, length 64
+--- the website
+the website got from 192.0.2.1: Revati's card, proof v8: the map to the lawn

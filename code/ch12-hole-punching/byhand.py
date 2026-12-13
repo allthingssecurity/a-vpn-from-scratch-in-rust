@@ -88,6 +88,9 @@ for n in (174, 256, 1024, 2048):
     miss = (1 - opened / ports) ** n
     print(f"§12.9 {n} knocks: all miss with chance (255/256)^{n} = {miss:.4f}; at least one hits: 1 − {miss:.4f} = "
           f"{1 - miss:.2%}; at 100 knocks a second, {n / 100:.1f} s")
+first = next(n for n in range(1, 1000) if 1 - (1 - opened / ports) ** n > 0.5)
+print(f"§12.9 the article's 174 is its count for an even chance; the first count past one half is {first} knocks: "
+      f"{1 - (1 - opened / ports) ** first:.2%} ({first - 1}: {1 - (1 - opened / ports) ** (first - 1):.2%})")
 print("§12.9 two strict sides: a knock from each side makes a pair, and a pair works with chance")
 print(f"§12.9   1 in {ports:,} × {ports:,} = 2^32 = {2**32:,}")
 p23 = 1.0

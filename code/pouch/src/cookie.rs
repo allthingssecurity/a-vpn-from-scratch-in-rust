@@ -108,6 +108,10 @@ impl Checker {
         now: u64,
         rng: &mut Random,
     ) -> bool {
+        // Chapter 16: too short for mac1 and mac2 is no fit, not a panic
+        if msg.len() < 32 {
+            return false;
+        }
         let c = self.cookie(from, now, rng);
         aead::same(&mac2(&c, msg), &msg[msg.len() - 16..])
     }
@@ -177,7 +181,9 @@ impl Jar {
         reply: &[u8],
         now: u64,
     ) -> Result<[u8; COOKIE_LEN], String> {
-        if reply.len() != COOKIE_REPLY_LEN || reply[0] != COOKIE_REPLY {
+        if reply.len() != COOKIE_REPLY_LEN
+            || !crate::messages::is_type(reply, COOKIE_REPLY)
+        {
             return Err(format!(
                 "not a 64-byte type-3 letter ({} bytes)",
                 reply.len()

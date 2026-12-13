@@ -1,0 +1,39 @@
+# pouch-lab$ sudo sh ch16-what-goes-wrong/netns.sh leak rogue
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools 1.0.20250521-1ubuntu1, dhcpcd 10.3.0, BusyBox v1.37.0, nftables v1.1.6, tcpdump version 4.99.6, 2026-12-13
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+manav# udhcpd with:  subnet 255.255.255.0; router 192.0.2.254; lease 600; staticroutes 198.51.100.80/32 192.0.2.3 0.0.0.0/0 192.0.2.254
+ira# dhcpcd -4 -1 s-ira   (asks for an address, the router and option 121)
+  s-ira: offered 192.0.2.1 from 192.0.2.3
+  s-ira: leased 192.0.2.1 for 600 seconds
+  s-ira: adding route to 192.0.2.0/24
+  s-ira: adding host route to 198.51.100.80 via 192.0.2.3
+  s-ira: adding default route via 192.0.2.254
+ira# ip route   (the main table, as DHCP left it)
+default via 192.0.2.254 dev s-ira proto dhcp src 192.0.2.1 metric 1002
+192.0.2.0/24 dev s-ira proto dhcp scope link src 192.0.2.1 metric 1002
+198.51.100.80 via 192.0.2.3 dev s-ira proto dhcp src 192.0.2.1 metric 1002
+ira# pouch up --config ch09-roaming/ira-full.conf --name pouch0
+ira# ip rule add not fwmark 51820 table 51820; ip route add default dev pouch0 table 51820
+ira# ip rule add table main suppress_prefixlength 0
+ira# ip route get 198.51.100.80
+198.51.100.80 via 192.0.2.3 dev s-ira src 192.0.2.1
+ira# ping -c 3 10.9.0.2; ping -c 3 198.51.100.80
+3 packets transmitted, 3 received, 0% packet loss, time 611ms
+3 packets transmitted, 3 received, 0% packet loss, time 606ms
+ira# send "Revati's card, proof v8: the map to the lawn" to 198.51.100.80:8081
+--- the offer, as Ekta's tcpdump reads it
+Classless-Static-Route (121), length 14: (198.51.100.80/32:192.0.2.3),(default:192.0.2.254)
+option 121, 14 bytes: 20 c6 33 64 50 c0 00 02 03 00 c0 00 02 fe
+  32-bit prefix, 4 address byte(s): 198.51.100.80/32 via 192.0.2.3
+  0-bit prefix, 0 address byte(s): 0.0.0.0/0 via 192.0.2.254
+--- Ekta's log (the station side of her router): 53 lines
+letters to 198.51.100.2.51820: 5; lines naming 198.51.100.80: 7
+1797172159.293877 IP 192.0.2.1 > 198.51.100.80: ICMP echo request, id 33396, seq 1, length 64
+1797172159.293880 IP 198.51.100.80 > 192.0.2.1: ICMP echo reply, id 33396, seq 1, length 64
+1797172159.594871 IP 192.0.2.1 > 198.51.100.80: ICMP echo request, id 33396, seq 2, length 64
+  in the clear: Revati's card, proof v8: the map to the lawn
+--- Manav's capture: 8 lines naming 198.51.100.80
+1797172159.293871 IP 192.0.2.1 > 198.51.100.80: ICMP echo request, id 33396, seq 1, length 64
+1797172159.293877 IP 192.0.2.1 > 198.51.100.80: ICMP echo request, id 33396, seq 1, length 64
+--- the website
+the website got from 192.0.2.1: Revati's card, proof v8: the map to the lawn

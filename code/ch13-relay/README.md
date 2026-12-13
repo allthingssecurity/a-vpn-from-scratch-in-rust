@@ -16,9 +16,10 @@ What is here:
 On the Mac, as an ordinary user, from `code`:
 
 ```
-# Step 1 (13.2, 13.3): the frames' and the key check's tests
-cargo test --release -p pouch -- relay
-# Step 2 (13.3): Tanvi's relay on loopback, and Manav's claim, in two terminals
+# Step 1 (13.2, 13.3): the frames' and the key check's tests (--lib: one block of results)
+cargo test --release -p pouch --lib -- relay
+# Step 2 (13.3): Tanvi's relay on loopback, and Manav's claim, in two terminals (the relay keeps running until you
+# stop it with Ctrl-C in its terminal)
 cargo run -q --release -- relay-server --on 127.0.0.1:7704 --key ch13-relay/tanvi.key
 cargo run -q --release -- relay-claim --relay 127.0.0.1:7704 --relay-key cftJolhKq83gqmb872Oczjt1Ed9ewzi7ibrbd5uLNTQ= --claim 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --for 2
 ```

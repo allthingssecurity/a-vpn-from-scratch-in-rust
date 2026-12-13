@@ -1,0 +1,28 @@
+# pouch-lab$ sudo sh ch16-what-goes-wrong/netns.sh killswitch
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools 1.0.20250521-1ubuntu1, dhcpcd 10.3.0, BusyBox v1.37.0, nftables v1.1.6, tcpdump version 4.99.6, 2026-12-13
+raghav# pouch up --config ch09-roaming/raghav.conf --name pouch0
+manav# udhcpd with:  subnet 255.255.255.0; router 192.0.2.254; lease 600; staticroutes 198.51.100.80/32 192.0.2.3 0.0.0.0/0 192.0.2.254
+ira# dhcpcd -4 -1 s-ira   (asks for an address, the router and option 121)
+  s-ira: offered 192.0.2.1 from 192.0.2.3
+  s-ira: leased 192.0.2.1 for 600 seconds
+  s-ira: adding route to 192.0.2.0/24
+  s-ira: adding host route to 198.51.100.80 via 192.0.2.3
+  s-ira: adding default route via 192.0.2.254
+ira# pouch up --config ch09-roaming/ira-full.conf --name pouch0
+ira# ip rule add not fwmark 51820 table 51820; ip route add default dev pouch0 table 51820
+ira# ip rule add table main suppress_prefixlength 0
+ira# nft: out by pouch0, pouch's own marked letters and DHCP only; drop and count the rest
+ira# ip route get 198.51.100.80
+198.51.100.80 via 192.0.2.3 dev s-ira src 192.0.2.1
+ira# ping -c 3 10.9.0.2; ping -c 3 198.51.100.80
+3 packets transmitted, 3 received, 0% packet loss, time 608ms
+3 packets transmitted, 0 received, 100% packet loss, time 611ms
+ira# send "Revati's card, proof v8: the map to the lawn" to 198.51.100.80:8081
+  not sent: Operation not permitted
+ira# nft list chain inet c16ks out   (the drop rule's count)
+  counter packets 4 bytes 324 drop
+--- Ekta's log (the station side of her router): 43 lines
+letters to 198.51.100.2.51820: 5; lines naming 198.51.100.80: 0
+--- Manav's capture: 0 lines naming 198.51.100.80
+--- the website
+(nothing arrived)

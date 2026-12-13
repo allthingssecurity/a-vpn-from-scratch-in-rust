@@ -15,9 +15,10 @@ What is here:
 On the Mac, as an ordinary user, from `code`:
 
 ```
-# Step 1 (11.10): stun.rs's tests, with RFC 5769's test messages
-cargo test --release -p pouch stun
-# Step 2 (11.11): one question over 127.0.0.1, no gate on the way (two shells)
+# Step 1 (11.10): stun.rs's tests, with RFC 5769's test messages (--lib: one block of results)
+cargo test --release -p pouch --lib stun
+# Step 2 (11.11): one question over 127.0.0.1, no gate on the way (two shells; the server keeps running until you
+# stop it with Ctrl-C in its shell)
 cargo run -q --release -- stun-server --on 127.0.0.1:7703
 cargo run -q --release -- stun --server 127.0.0.1:7703 --on 127.0.0.1:7701
 ```
@@ -47,7 +48,7 @@ sudo sh ch11-nat/netns.sh referee
 sudo sh ch11-nat/netns.sh wall
 # To look around yourself: build the lab and leave it up, then take it down
 sudo sh ch11-nat/netns.sh up
-sudo ip netns exec c11-gate conntrack -L -p udp
+sudo ip netns exec c11-gate conntrack -L -p udp   # empty (0 flow entries) until a machine sends something
 sudo sh ch11-nat/netns.sh down
 ```
 

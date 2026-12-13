@@ -69,9 +69,22 @@ fn add_mac1(msg: &mut [u8], receiver: &[u8; 32]) {
     msg[at..at + 16].copy_from_slice(&m);
 }
 
+/// Is this a letter of type `kind`? The type is the first four bytes, a
+/// little-endian number: 1 and then three zero bytes. Chapter 16: pouch
+/// once read only the first byte, and took a letter with something in
+/// the three reserved bytes, which the kernel (`SKB_TYPE_LE32` in
+/// receive.c) and wireguard-go (`device/receive.go`) both drop.
+pub fn is_type(msg: &[u8], kind: u8) -> bool {
+    msg.get(..4) == Some(&[kind, 0, 0, 0][..])
+}
+
 /// Does mac1 fit, for a letter addressed to the owner of `mine`?
 pub fn mac1_fits(msg: &[u8], mine: &[u8; 32]) -> bool {
-    let at = msg.len() - 32;
+    // Chapter 16: the fuzzer's find. Every caller checked the length
+    // first; a new caller might not, and 31 bytes must not panic.
+    let Some(at) = msg.len().checked_sub(32) else {
+        return false;
+    };
     let m = blake2s::mac(&mac1_key(mine), &msg[..at]);
     crate::aead::same(&m, &msg[at..at + 16])
 }
@@ -110,7 +123,7 @@ pub struct Hello {
 /// Read letter 1: check its size, type and mac1 first (cheap), then open
 /// it (four key agreements' worth of work).
 pub fn read_initiation(s: &KeyPair, msg: &[u8]) -> Result<Hello, String> {
-    if msg.len() != INITIATION_LEN || msg[0] != INITIATION {
+    if msg.len() != INITIATION_LEN || !is_type(msg, INITIATION) {
         return Err(format!(
             "not a 148-byte type-1 letter ({} bytes)",
             msg.len()
@@ -183,7 +196,7 @@ pub fn read_response_with(
     msg: &[u8],
     psk: &[u8; 32],
 ) -> Result<Session, String> {
-    if msg.len() != RESPONSE_LEN || msg[0] != RESPONSE {
+    if msg.len() != RESPONSE_LEN || !is_type(msg, RESPONSE) {
         return Err(format!(
             "not a 92-byte type-2 letter ({} bytes)",
             msg.len()

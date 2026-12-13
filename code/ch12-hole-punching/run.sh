@@ -37,8 +37,8 @@ header() {
 # --- by hand, then by python3; the tests; the config reader ---
 { header "python3 code/ch12-hole-punching/byhand.py --answers ($(python3 --version))"
   python3 "$HERE/byhand.py" --answers; } >"$RAW/$CH-byhand.txt"
-{ header "cargo test --release -p pouch punch persistent"
-  nice -n 19 cargo test --release -j 2 -p pouch -- punch persistent 2>&1 |
+{ header "cargo test --release -p pouch --lib -- punch persistent"
+  nice -n 19 cargo test --release -j 2 -p pouch --lib -- punch persistent 2>&1 |
     grep -E '^test [a-z0-9_]+::|test result: ok. [1-9]'
 } >"$RAW/$CH-test.txt"
 { header "cargo run -q --release -- conf ch12-hole-punching/ira-keepalive.conf --strip"

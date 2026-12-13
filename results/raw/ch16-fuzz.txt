@@ -1,0 +1,27 @@
+# cargo run --release --example ch16_fuzz -- 1000000
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+Manav's fuzzer: 16 doors, 1000000 changed inputs each, seed 20261213
+  letter 1 (148 bytes)           1000000 inputs, 12957 accepted, 0 panics, 1.2 s
+    accepted with changes only in bytes 132-147
+  letter 1, mac1 refitted        1000000 inputs, 29212 accepted, 0 panics, 10.1 s
+    accepted with changes only in bytes 4-7, 116-147
+  letter 2 (92 bytes)            1000000 inputs, 1 accepted, 0 panics, 1.8 s
+    accepted with changes only in bytes 84
+  letter 3, cookie reply (64)    1000000 inputs, 7779 accepted, 0 panics, 0.5 s
+    accepted with changes only in bytes 4-7
+  letter 4, transport            1000000 inputs, 5056 accepted, 0 panics, 0.2 s
+    accepted with changes only in bytes 4-7
+  mac1 and mac2, called direct   1000000 inputs, 12806 accepted, 0 panics, 1.0 s
+  pq round letter                1000000 inputs, 203866 accepted, 0 panics, 0.2 s
+    accepted with changes only in bytes 4-1191
+  STUN message                   1000000 inputs, 11880 accepted, 0 panics, 0.1 s
+    accepted with changes only in bytes 8-19, 24, 26-33, 35-39
+  inner packet (IPv4, UDP)       1000000 inputs, 118136 accepted, 0 panics, 0.3 s
+  relay frame                    1000000 inputs, 536230 accepted, 0 panics, 0.1 s
+  meeting point's line           1000000 inputs, 53365 accepted, 0 panics, 0.4 s
+  invitation                     1000000 inputs, 43146 accepted, 0 panics, 1.7 s
+  sealed talk with the server    1000000 inputs, 1 accepted, 0 panics, 0.2 s
+  register view                  1000000 inputs, 6865 accepted, 0 panics, 0.5 s
+  rules file                     1000000 inputs, 449502 accepted, 0 panics, 0.6 s
+  config file                    1000000 inputs, 125882 accepted, 0 panics, 1.2 s
+Manav's fuzzer: 16000000 inputs, 0 panics, 20 s

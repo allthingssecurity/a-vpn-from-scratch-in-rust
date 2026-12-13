@@ -1,0 +1,41 @@
+# wc -l src/*.rs (from code/pouch); and without blank lines and // comments
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+     235 src/aead.rs
+     239 src/blake2s.rs
+     329 src/chacha20.rs
+     286 src/config.rs
+     353 src/cookie.rs
+     858 src/coord_cmd.rs
+     730 src/coord.rs
+     372 src/handshake_cmd.rs
+      75 src/hmac.rs
+      58 src/kdf.rs
+     154 src/keys.rs
+     122 src/lib.rs
+     935 src/main.rs
+     299 src/messages.rs
+     301 src/noise.rs
+     369 src/packet.rs
+     393 src/poly1305.rs
+     570 src/pq_cmd.rs
+     370 src/pqpsk.rs
+     460 src/punch_cmd.rs
+     204 src/punch.rs
+     651 src/relay_cmd.rs
+     370 src/relay.rs
+     228 src/replay.rs
+     212 src/routing.rs
+     194 src/stun_cmd.rs
+     380 src/stun.rs
+     496 src/timers.rs
+     225 src/transport.rs
+     366 src/tun_linux.rs
+     195 src/tun_macos.rs
+    2960 src/up_cmd.rs
+     381 src/x25519.rs
+     171 src/xchacha.rs
+   14541 total
+src: 11919 lines with code (not blank, not starting //)
+examples: 2064 lines with code (not blank, not starting //)
+tests: 1196 lines with code (not blank, not starting //)
+src without x25519.rs (copied): 11634 lines with code

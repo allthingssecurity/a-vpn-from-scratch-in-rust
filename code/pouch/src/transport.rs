@@ -82,7 +82,7 @@ pub struct Outside {
 
 /// Read the 16 open bytes. Cheap: nothing is opened yet.
 pub fn outside(msg: &[u8]) -> Result<Outside, String> {
-    if msg.len() < OVERHEAD || msg[0] != TRANSPORT {
+    if msg.len() < OVERHEAD || !crate::messages::is_type(msg, TRANSPORT) {
         return Err(format!(
             "not a type-4 letter of at least {OVERHEAD} bytes ({} bytes)",
             msg.len()

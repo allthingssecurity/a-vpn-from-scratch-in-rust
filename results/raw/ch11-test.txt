@@ -1,12 +1,12 @@
-# cargo test --release -p pouch stun
+# cargo test --release -p pouch --lib stun
 # the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
-test stun::tests::an_older_client_gets_the_address_in_the_clear ... ok
-test stun::tests::bad_input_is_an_error_not_a_panic ... ok
-test stun::tests::rfc5769_request_fingerprint ... ok
-test stun::tests::rfc5769_ipv6_response ... ok
 test stun::tests::crc32_check_value ... ok
+test stun::tests::our_sizes_and_a_round_trip ... ok
+test stun::tests::an_older_client_gets_the_address_in_the_clear ... ok
 test stun::tests::one_changed_byte_breaks_the_fingerprint ... ok
 test stun::tests::rfc5769_ipv4_response ... ok
-test stun::tests::our_sizes_and_a_round_trip ... ok
+test stun::tests::rfc5769_ipv6_response ... ok
+test stun::tests::rfc5769_request_fingerprint ... ok
 test stun::tests::rfc5769_xor_address_both_ways ... ok
+test stun::tests::bad_input_is_an_error_not_a_panic ... ok
 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out; finished in 0.00s
