@@ -41,9 +41,7 @@
 §3.6   (7 + 4) × 5 = 55, on the clock 3
 §3.6   plus s: (3 + 9) mod 16 = 12: Manav's 3, 2, 4 needs tag 12, not 13
 §3.6 one tag seen: every r from 0 to 12 has an s that fits it: 13 candidates
-§3.6 two tags under one key, the cards 3, 1, 4 (tag 13) and 3, 2, 4 (tag 12): the r that fit both: [5, 8]
-§3.6   r = 5, s = 9: 3, 1, 4 -> 13, 3, 2, 4 -> 12
-§3.6   r = 8, s = 6: 3, 1, 4 -> 13, 3, 2, 4 -> 12
+§3.6 two tags under one key: the r that fit both: [5, 8]
 §3.6 2^130 - 5 = 1,361,129,467,683,753,853,853,498,429,727,072,845,819 = 0x3fffffffffffffffffffffffffffffffb
 §3.6 r clamped = 0x806d5400e52447c036d555408bed685; s = 0x1bf54941aff6bf4afdb20dfb8a800301
 §3.6 34 bytes = 16 + 16 + 2: three blocks

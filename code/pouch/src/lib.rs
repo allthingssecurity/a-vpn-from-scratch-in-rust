@@ -39,6 +39,17 @@ pub mod poly1305;
 /// the protocol's 12-byte nonce from a counter.
 pub mod aead;
 
+/// Chapter 4: BLAKE2s, the fingerprint machine (RFC 7693), and its keyed
+/// mode, the protocol's Hash and Mac.
+pub mod blake2s;
+
+/// Chapter 4: HMAC (RFC 2104) over BLAKE2s, the protocol's Hmac.
+pub mod hmac;
+
+/// Chapter 4: the key stretcher, Kdf1, Kdf2 and Kdf3 (HKDF over
+/// HMAC-BLAKE2s), the protocol's Kdf.
+pub mod kdf;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

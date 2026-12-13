@@ -1,0 +1,29 @@
+# pouch-lab$ sudo ip netns exec ira tcpdump -n -X -c 2 -i eth0 udp port 7701 (during the three pings)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+12:26:52.010642 IP 192.0.2.1.7700 > 192.0.2.2.7701: UDP, length 124
+	0x0000:  4500 0098 defd 4000 4011 d753 c000 0201  E.....@.@..S....
+	0x0010:  c000 0202 1e14 1e15 0084 8499 fca2 bb51  ...............Q
+	0x0020:  8055 123f 2e47 ad2c bff7 d90d 0000 0000  .U.?.G.,........
+	0x0030:  0000 0000 7e86 d4e3 9164 2ad5 ada3 e1c7  ....~....d*.....
+	0x0040:  7c4d 69dc 1345 f6b5 2cf7 4337 6ba3 d1e6  |Mi..E..,.C7k...
+	0x0050:  c042 6c31 da23 2ac6 b545 513a cec9 147b  .Bl1.#*..EQ:...{
+	0x0060:  c7c3 17b4 7eb7 c994 770a 373f ead8 4e43  ....~...w.7?..NC
+	0x0070:  091f db39 285c 1f37 dbff 6919 3b04 df56  ...9(\.7..i.;..V
+	0x0080:  14a7 ac58 0a08 8d02 273f 3aae 51b9 d045  ...X....'?:.Q..E
+	0x0090:  b705 4907 8588 febc                      ..I.....
+12:26:52.010742 IP 192.0.2.2.7701 > 192.0.2.1.7700: UDP, length 124
+	0x0000:  4500 0098 ddb4 4000 4011 d89c c000 0202  E.....@.@.......
+	0x0010:  c000 0201 1e15 1e14 0084 8499 003b 2b75  .............;+u
+	0x0020:  077c 349d 1083 dbb4 b43e 2a57 0000 0000  .|4......>*W....
+	0x0030:  0000 0000 1acd e11e 3737 1057 feec 21d3  ........77.W..!.
+	0x0040:  de53 a4ac d1ee 338a d118 be04 3a08 0f93  .S....3.....:...
+	0x0050:  b4dc 18c9 e198 65e5 2a8c cb6e ff91 5836  ......e.*..n..X6
+	0x0060:  b640 9632 e372 5075 e99d 6a82 920b f652  .@.2.rPu..j....R
+	0x0070:  eb5d bce2 65d6 33cb 60ff 775f c7be 0239  .]..e.3.`.w_...9
+	0x0080:  3a0f f0b2 136f 774f c433 c3ac 5d4c fba2  :....owO.3..]L..
+	0x0090:  11d1 5dfe 60d3 4d22                      ..].`.M"
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel

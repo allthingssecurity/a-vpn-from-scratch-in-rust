@@ -88,11 +88,9 @@ show("§2.9", f"first piece on the cable: 1468 + 28 = {1468 + 28}")
 # §2.10 timing (results/raw/ch02-timing.txt, ms)
 plain = [0.008, 0.023, 0.023]
 tunnel = [0.083, 0.093, 0.131]
-slowest = [0.167, 0.208, 0.332]
 for r in range(3):
     show("§2.10", f"run {r + 1}: tunnel {tunnel[r]:.3f} - plain {plain[r]:.3f} = {tunnel[r] - plain[r]:.3f} ms; "
-         f"tunnel / plain = {tunnel[r] / plain[r]:.1f}; slowest / median = {slowest[r] / tunnel[r]:.1f}")
-show("§2.10", f"slowest tunnel median / fastest: 0.131 / 0.083 = {0.131 / 0.083:.2f}")
+         f"tunnel / plain = {tunnel[r] / plain[r]:.1f}")
 
 if "--answers" in sys.argv:
     print("-- answers --")

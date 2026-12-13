@@ -1,0 +1,76 @@
+# pouch-lab$ sudo sh ch04-fingerprint/netns.sh down; sudo sh ch04-fingerprint/netns.sh up; sudo ip netns exec ira ping -c 1 10.9.0.2; twice (Ekta: tcpdump -n -X -c 1 -i eth0 udp port 7701 in ira)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+## restart1-ekta.txt
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+12:26:55.691351 IP 192.0.2.1.7700 > 192.0.2.2.7701: UDP, length 124
+	0x0000:  4500 0098 b241 4000 4011 0410 c000 0201  E....A@.@.......
+	0x0010:  c000 0202 1e14 1e15 0084 8499 5060 c41a  ............P`..
+	0x0020:  b474 b38c 4783 b490 dd3f a13e 0000 0000  .t..G....?.>....
+	0x0030:  0000 0000 2da5 92a3 31fd 5e2d 361f c6c6  ....-...1.^-6...
+	0x0040:  f5bf 4912 db0a d98f e534 a816 a581 ad1e  ..I......4......
+	0x0050:  1408 667f 6552 7f75 69fa fff6 31ef 64cf  ..f.eR.ui...1.d.
+	0x0060:  b000 98e8 bdb7 9177 4e8f ceeb dae5 282d  .......wN.....(-
+	0x0070:  cb0e 84d8 beb8 764b 1f3b 61c5 1a1d db4f  ......vK.;a....O
+	0x0080:  b0b1 d47c f0e6 98d3 ed03 b4af a1f2 45f2  ...|..........E.
+	0x0090:  5f3d 6046 9710 7d25                      _=`F..}%
+1 packet captured
+2 packets received by filter
+0 packets dropped by kernel
+## restart1-ira.txt
+Ira: opened TUN device pouch0; its packets go to 192.0.2.2:7701 from 192.0.2.1:7700
+Ira: one typed secret; this start's salt 5060c41ab474b38c4783b490dd3fa13e (16 bytes from /dev/urandom); Kdf2(salt, secret): the first key seals Ira's cards
+Ira: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+  sealed with counter 0: 16 + 8 + 84 + 16 = 124 bytes
+Ekta saw: 192.0.2.1:7700 to 192.0.2.2:7701, 152 bytes on the wire, first byte 0x50: the salt 5060c41ab474b38c4783b490dd3fa13e, the counter 0, then 100 bytes she cannot read
+Ira: a new salt from 192.0.2.2:7701: 4b30d93269ad9e73cf406581078d2396; Kdf2(salt, secret) made its keys
+Ira got: 124 bytes from 192.0.2.2:7701, salt 4b30d932..., counter 0: the seal fits
+  opened 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  wrote them into pouch0
+## restart1-raghav.txt
+Raghav: opened TUN device pouch0; its packets go to 192.0.2.1:7700 from 192.0.2.2:7701
+Raghav: one typed secret; this start's salt 4b30d93269ad9e73cf406581078d2396 (16 bytes from /dev/urandom); Kdf2(salt, secret): the second key seals Raghav's cards
+Raghav: a new salt from 192.0.2.1:7700: 5060c41ab474b38c4783b490dd3fa13e; Kdf2(salt, secret) made its keys
+Raghav's box got: 124 bytes from 192.0.2.1:7700, salt 5060c41a..., counter 0: the seal fits
+  opened 84 bytes: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+  wrote them into pouch0
+Raghav: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  sealed with counter 0: 16 + 8 + 84 + 16 = 124 bytes
+Ekta saw: 192.0.2.2:7701 to 192.0.2.1:7700, 152 bytes on the wire, first byte 0x4b: the salt 4b30d93269ad9e73cf406581078d2396, the counter 0, then 100 bytes she cannot read
+## restart2-ekta.txt
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+12:26:58.414719 IP 192.0.2.1.7700 > 192.0.2.2.7701: UDP, length 124
+	0x0000:  4500 0098 28f1 4000 4011 8d60 c000 0201  E...(.@.@..`....
+	0x0010:  c000 0202 1e14 1e15 0084 8499 29a4 a727  ............)..'
+	0x0020:  24a4 f783 6a59 acd1 3930 f0bb 0000 0000  $...jY..90......
+	0x0030:  0000 0000 9209 90f4 8b36 f49b e0f8 e452  .........6.....R
+	0x0040:  a214 6d5a ec3f 2ed2 38b8 6aca aaed 6cb2  ..mZ.?..8.j...l.
+	0x0050:  c547 37af 8284 9614 67e3 b845 11dc 351b  .G7.....g..E..5.
+	0x0060:  9adf ec7f 8971 7aa6 7bb2 0245 2ee4 5530  .....qz.{..E..U0
+	0x0070:  a2d7 177e 6559 6a3a 9f5b b2f4 328d 8dd5  ...~eYj:.[..2...
+	0x0080:  8982 d6cc 25d2 fb8b bfa0 9488 c89b 772a  ....%.........w*
+	0x0090:  5961 579c 4bce f449                      YaW.K..I
+1 packet captured
+2 packets received by filter
+0 packets dropped by kernel
+## restart2-ira.txt
+Ira: opened TUN device pouch0; its packets go to 192.0.2.2:7701 from 192.0.2.1:7700
+Ira: one typed secret; this start's salt 29a4a72724a4f7836a59acd13930f0bb (16 bytes from /dev/urandom); Kdf2(salt, secret): the first key seals Ira's cards
+Ira: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+  sealed with counter 0: 16 + 8 + 84 + 16 = 124 bytes
+Ekta saw: 192.0.2.1:7700 to 192.0.2.2:7701, 152 bytes on the wire, first byte 0x29: the salt 29a4a72724a4f7836a59acd13930f0bb, the counter 0, then 100 bytes she cannot read
+Ira: a new salt from 192.0.2.2:7701: ce594c0f9f0be067e24a37491c524dae; Kdf2(salt, secret) made its keys
+Ira got: 124 bytes from 192.0.2.2:7701, salt ce594c0f..., counter 0: the seal fits
+  opened 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  wrote them into pouch0
+## restart2-raghav.txt
+Raghav: opened TUN device pouch0; its packets go to 192.0.2.1:7700 from 192.0.2.2:7701
+Raghav: one typed secret; this start's salt ce594c0f9f0be067e24a37491c524dae (16 bytes from /dev/urandom); Kdf2(salt, secret): the second key seals Raghav's cards
+Raghav: a new salt from 192.0.2.1:7700: 29a4a72724a4f7836a59acd13930f0bb; Kdf2(salt, secret) made its keys
+Raghav's box got: 124 bytes from 192.0.2.1:7700, salt 29a4a727..., counter 0: the seal fits
+  opened 84 bytes: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+  wrote them into pouch0
+Raghav: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  sealed with counter 0: 16 + 8 + 84 + 16 = 124 bytes
+Ekta saw: 192.0.2.2:7701 to 192.0.2.1:7700, 152 bytes on the wire, first byte 0xce: the salt ce594c0f9f0be067e24a37491c524dae, the counter 0, then 100 bytes she cannot read

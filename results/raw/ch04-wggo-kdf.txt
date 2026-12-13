@@ -1,0 +1,6 @@
+# pouch-lab$ cd ~/referees/wireguard-go && go test -v -run TestKDF ./device/ (commit b3bc704)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+=== RUN   TestKDF
+--- PASS: TestKDF (0.00s)
+PASS
+ok  	golang.zx2c4.com/wireguard/device	(time)

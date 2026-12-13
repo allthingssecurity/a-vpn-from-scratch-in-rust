@@ -1,0 +1,7 @@
+# cargo run -q --release --example ch04_speed (release build, nice -n 19)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+BLAKE2s    64-byte pieces: median 606 MB/s (slowest 602, fastest 608; 5 runs)
+BLAKE2s  1448-byte pieces: median 636 MB/s (slowest 635, fastest 638; 5 runs)
+BLAKE2s 65536-byte pieces: median 649 MB/s (slowest 642, fastest 652; 5 runs)
+HMAC-BLAKE2s, 8-byte message: median 2497926 per second (slowest 2459622, fastest 2502880; 5 runs)
+Kdf2, 16-byte salt, 32-byte secret: median 827711 per second (slowest 826466, fastest 829293; 5 runs)

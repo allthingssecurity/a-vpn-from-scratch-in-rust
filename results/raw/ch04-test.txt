@@ -1,0 +1,20 @@
+# cargo test -p pouch --test rfc7693 --test kdf (and the unit tests of blake2s, hmac, kdf)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test the_trap_keyed_blake2s_is_not_hmac ... ok
+test wireguard_go_kdf3_kdf2_kdf1 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test appendix_b_abc_round_by_round ... ok
+test appendix_b_abc ... ok
+test reference_kat_keyed ... ok
+test appendix_e_grand_hash ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test blake2s::tests::parameter_word ... ok
+test blake2s::tests::one_letter_changes_the_print ... ok
+test hmac::tests::pads_by_hand ... ok
+test hmac::tests::parts_are_one_message ... ok
+test hmac::tests::long_key_is_hashed_first ... ok
+test kdf::tests::shorter_is_a_prefix ... ok
+test blake2s::tests::same_in_pieces ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 0.00s

@@ -203,10 +203,7 @@ show("§3.6", f"  plus s: ({acc2} + {s_}) mod 16 = {t2}: Manav's 3, 2, 4 needs t
 one = list(range(13))
 both = [r for r in range(13) if (toy_tag([3, 2, 4], r, (t - toy_tag([3, 1, 4], r, 0)[0]) % 16)[1]) == t2]
 show("§3.6", f"one tag seen: every r from 0 to 12 has an s that fits it: {len(one)} candidates")
-show("§3.6", f"two tags under one key, the cards 3, 1, 4 (tag {t}) and 3, 2, 4 (tag {t2}): the r that fit both: {both}")
-for rr in both:
-    ss = (t - toy_tag([3, 1, 4], rr, 0)[0]) % 16
-    show("§3.6", f"  r = {rr}, s = {ss}: 3, 1, 4 -> {toy_tag([3, 1, 4], rr, ss)[1]}, 3, 2, 4 -> {toy_tag([3, 2, 4], rr, ss)[1]}")
+show("§3.6", f"two tags under one key: the r that fit both: {both}")
 show("§3.6", f"2^130 - 5 = {P:,} = 0x{P:x}")
 pk = bytes.fromhex("85d6be7857556d337f4452fe42d506a8" "0103808afb0db2fd4abff6af4149f51b")
 r, s, steps, tag = poly_steps(pk, b"Cryptographic Forum Research Group")

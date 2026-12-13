@@ -45,10 +45,9 @@
 §2.9 through a TUN taking 1472: first piece 1468 = 20 + 1448, second 52 = 20 + 32
 §2.9 1448 = 181 × 8; 1448 + 32 = 1480 = 8 + 1472
 §2.9 first piece on the cable: 1468 + 28 = 1496
-§2.10 run 1: tunnel 0.083 - plain 0.008 = 0.075 ms; tunnel / plain = 10.4; slowest / median = 2.0
-§2.10 run 2: tunnel 0.093 - plain 0.023 = 0.070 ms; tunnel / plain = 4.0; slowest / median = 2.2
-§2.10 run 3: tunnel 0.131 - plain 0.023 = 0.108 ms; tunnel / plain = 5.7; slowest / median = 2.5
-§2.10 slowest tunnel median / fastest: 0.131 / 0.083 = 1.58
+§2.10 run 1: tunnel 0.083 - plain 0.008 = 0.075 ms; tunnel / plain = 10.4
+§2.10 run 2: tunnel 0.093 - plain 0.023 = 0.070 ms; tunnel / plain = 4.0
+§2.10 run 3: tunnel 0.131 - plain 0.023 = 0.108 ms; tunnel / plain = 5.7
 -- answers --
 §2.13 1. an IPv6 packet: macOS 00 00 00 1e; Linux packet information 00 00 86 dd
 §2.13 2. TUN taking 1400: biggest card on the cable 1400 + 28 = 1428

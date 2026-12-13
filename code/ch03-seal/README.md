@@ -25,48 +25,13 @@ cargo run -q --release --example ch03_seal     # Manav's v1, Ekta's XOR, the sea
 cargo run -q --release --example ch03_speed    # seal and open, MB/s
 ```
 
-In the lab VM, from `vpn-book/code` (after `git checkout ch03` and
-`cargo build --release`, as yourself). `netns.sh up` always stops every pouch
-and removes the machines first, so running it again is a clean restart. Start
-`tcpdump` (in a second VM shell) after `up`, never before: `up` removes the
-cable it listens on. The steps are numbered; the chapter names them.
+In the lab VM, from `vpn-book/code` (after `cargo build --release`):
 
 ```
-# Step 1 (the opening): the naked tunnel, and Ekta's view of one ping.
-sudo env NAKED=1 sh ch03-seal/netns.sh up
-sudo ip netns exec ira tcpdump -n -X -i eth0 udp port 7701       # second shell
-sudo ip netns exec ira ping -c 1 10.9.0.2
-
-# Step 2 (3.10): the sealed tunnel, Ekta's view, the two logs.
 sudo sh ch03-seal/netns.sh up
-sudo ip netns exec ira tcpdump -n -X -i eth0 udp port 7701       # second shell
 sudo ip netns exec ira ping -c 3 10.9.0.2
-cat /tmp/pouch-ch03/ira.txt /tmp/pouch-ch03/raghav.txt
-
-# Step 3 (3.11): one ping, timed on both machines' TUN and cable.
-sudo sh ch03-seal/netns.sh up
-sudo ip netns exec ira tcpdump -n -tt -i any -c 4 'icmp or udp'      # second shell
-sudo ip netns exec raghav tcpdump -n -tt -i any -c 4 'icmp or udp'   # third shell
-sudo ip netns exec ira ping -c 1 10.9.0.2
-
-# Step 4 (3.12): Ira's cards via Manav, in this order: up, his relay (it
-# keeps running), then the ping from the second shell.
-sudo env IRA_PEER=192.0.2.3:7702 sh ch03-seal/netns.sh up
+sudo ip netns exec ira tcpdump -n -X -i eth0 udp port 7701      # Ekta's view
+sudo env IRA_PEER=192.0.2.3:7702 sh ch03-seal/netns.sh up       # Ira's cards via Manav
 sudo ip netns exec manav ./target/release/pouch tamper --on 192.0.2.3:7702 --to 192.0.2.2:7701 --set 44=4d
-sudo ip netns exec ira ping -c 2 10.9.0.2                         # second shell
-cat /tmp/pouch-ch03/raghav.txt                                    # "the seal does not fit"
-
-# Step 5 (3.13): 50 pings, 50 ms apart, naked then sealed; three times.
-# ping prints an average; the chapter's medians come from its time= lines.
-sudo env NAKED=1 FLAGS=--quiet sh ch03-seal/netns.sh up
-sudo ip netns exec ira ping -c 50 -i 0.05 10.9.0.2
-sudo env FLAGS=--quiet sh ch03-seal/netns.sh up
-sudo ip netns exec ira ping -c 50 -i 0.05 10.9.0.2
-
-# Step 6 (3.14): the restart: up again, Ekta's first card, one ping.
-sudo sh ch03-seal/netns.sh up
-sudo ip netns exec ira tcpdump -n -X -c 1 -i eth0 udp port 7701  # second shell
-sudo ip netns exec ira ping -c 1 10.9.0.2
-
 sudo sh ch03-seal/netns.sh down
 ```

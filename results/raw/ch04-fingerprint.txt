@@ -1,0 +1,31 @@
+# cargo run -q --release --example ch04_fingerprint
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§4.1 print of 'send revati-v3.pdf': 524bf31ecbe0e6076040c2b79446b760da4a91f83f85f5da5e933a35f55fa259
+§4.1 print of 'send revati-v1.pdf': e1e86cdefd8274d93e256b4e2cc98412d8ba141ccb310e59470c583ed1183281
+§4.1 bits that differ: 127 of 256
+§4.3 BLAKE2s('abc'): 50 8c 5e 8c 32 7c 14 e2 e1 a7 2b a3 4e eb 45 2f 37 45 8b 20 9e d6 3a 29 4d 99 9b 4c 86 67 59 82
+§4.4 keyed with dadaji's ring, 16 bytes: 155b7d702c1a13fa47ab66d951705416
+§4.4 keyed with Manav's guess:          ce9efd89e28f38b7302b18c5e50d8e72
+§4.5 Raghav's tag, Hash(secret ‖ message): 2570b701c2818331c9539235007ae89c9b31f3d6d2f0d520ee06a9a95fef9b9a
+§4.5 Manav carries on from the tag:        1fa2eaee3ef894f3159e3dba127ff6f5a4ff873ac6c2cdb586630fcc3dae3a7a
+§4.5 the real print of the longer message: 377979445ba93ea6a98bd0eaba5640ecc6d4d3e583812cf3d875b2d68589000d
+§4.5 same? no: the tag came out of the final-block step
+§4.6 key 'test-key': 74 65 73 74 2d 6b 65 79 + 56 zero bytes
+§4.6 XOR 0x36 (inside):  42 53 45 42 1b 5d 53 4f 36 36 ...
+§4.6 XOR 0x5c (outside): 28 39 2f 28 71 37 39 25 5c 5c ...
+§4.6 inner print: 49cdc5afcd6772bdd9c396cd2c27eed7cae3d92ceb80c0b61cf3f7c23369486b
+§4.6 HMAC('test-key', 'test-input'): ed378e02e152b574e0d9e01fb029a7066c3cc687917c28bf9dfe5b042769fa46
+§4.7 τ1 = HMAC(τ0, 01):      6f0e5ad38daba1bea8a0d213688736f19763239305e0f58aba697f9ffc41c633
+§4.7 τ2 = HMAC(τ0, τ1 ‖ 02): df1194df20802a4fe594cde27e92991c8cae66c366e8106aaa937a55fa371e8a
+§4.7 τ3 = HMAC(τ0, τ2 ‖ 03): fac6e2745a325f5dc5d11a5b165aad08b0ada28e7b4e666b7c077934a4d76c24
+§4.8 with keyed BLAKE2s, τ0: 7e70cf06a715a7c64dee3b548db4b87ddd07847b72bb5fecb1f3a14d1a3ade7e
+§4.8 with keyed BLAKE2s, τ1: f8feda99efef6d93ab2ef7a4a0acd7bec51477ebd3094613131270cd22975732
+§4.8 the Go version's t0 is 6f0e5ad3...: not the same
+§4.9 start 1: salt a0c21c1e1270c59085be7151004da0d9
+§4.9   Ira's key    d6c2cb1f1155e7863bfc8d8b1876b8109bd0ce8f928013f498e55c511ed4b8a5
+§4.9   Raghav's key a15251b714c33b73021cd8b4e687e2043d58342e4b24d12fc70cfe91a05d1bc0
+§4.9   counter 0 sealed: 70 7f e9 94 42 7f 10 61 54 bb d1 b4 45 9f 54 c3 32 3b
+§4.9 start 2: salt 866c93ceea9675f54a8dbc855c9c2035
+§4.9   Ira's key    88603a17e569821181d0b3bf651f8ded27dc513822bdc77a939af5ee7823be27
+§4.9   Raghav's key 8229e2d1ca66b5eebe9da8676d521fc22cc66f39673580f742cf56198a23b9ef
+§4.9   counter 0 sealed: 7a ff 2a 5c d3 7e a8 9c 05 7e fa 7b 2f d3 2a 43 95 60

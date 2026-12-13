@@ -127,8 +127,6 @@ show("§1.8", f"Manav's text is {len(forged_text)} bytes: inner card 20 + 8 + {l
 show("§1.8", f"his sum: {running:04x} − 002e + 0032 = {running - 0x2e + 0x32:04x}; flipped {checksum(forged[:10] + bytes(2) + forged[12:20]):04x}")
 
 # 1.9 How much the timings vary (results/raw/ch01-roundtrip-*.txt)
-show("§1.9", f"loopback medians 146 and 66 µs: 146 / 66 = {146/66:.1f} times")
-show("§1.9", f"the VM's slowest card in run 1, 2,159 µs, against its median 94 µs: {2159/94:.0f} times")
 show("§1.9", f"the arithmetic trip of §1.4, 1.04 ms = 1,040 µs, against the VM's slowest median 94 µs: {1040/94:.0f} times")
 
 if "--answers" in sys.argv[1:]:

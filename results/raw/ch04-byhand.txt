@@ -1,0 +1,86 @@
+# python3 code/ch04-fingerprint/byhand.py --answers (Python 3.9.6, the Mac's own)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.95.0 (59807616e 2026-04-14), 2026-12-13
+§4.1 register 120, 45, 300: totals 120, 765, 15
+§4.1 line 1: 0 × 31 + 120 = 120
+§4.1 line 2: 120 × 31 + 45 = 3765, last three digits 765
+§4.1 line 3: 765 × 31 + 300 = 24015, last three digits 15
+§4.1 register 121, 45, 300: totals 121, 796, 976
+§4.1 print of 'send revati-v3.pdf': 524bf31ecbe0e6076040c2b79446b760da4a91f83f85f5da5e933a35f55fa259
+§4.1 print of 'send revati-v1.pdf': e1e86cdefd8274d93e256b4e2cc98412d8ba141ccb310e59470c583ed1183281
+§4.1 bits that differ: 127 of 256
+§4.1 '3' = 0x33 = 0011 0011, '1' = 0x31 = 0011 0001: 0x33 ^ 0x31 = 0x02, 1 bit differs
+§4.1 127 of 256 bits is about half (128)
+§4.2 state: 8 words × 4 bytes = 32 bytes; block: 16 words × 4 = 64 bytes
+§4.2 parameter word, unkeyed, 32 out: 0x0101kknn = 0x01010020
+§4.2 byte by byte: 6A ^ 01 = 6B, 09 ^ 01 = 08, E6 ^ 00 = E6, 67 ^ 20 = 47
+§4.2 67 ^ 20: 0110 0111 ^ 0010 0000 = 0100 0111 = 0x47
+§4.2 h[0] = 0x6A09E667 ^ 0x01010020 = 0x6B08E647
+§4.2 a 16-byte print: parameter word 0x01010010 (16 = 0x10); h[0] = 0x6B08E677
+§4.2 sqrt(2) = 1.41421356..., 0.41421356... × 2^32 = 1779033703 = 0x6A09E667
+§4.3 'abc' = 61 62 63, lowest byte first: m[0] = 0x00636261
+§4.3 the eight starting words: 0x6A09E667 0xBB67AE85 0x3C6EF372 0xA54FF53A 0x510E527F 0x9B05688C 0x1F83D9AB 0x5BE0CD19
+§4.3 v[0] = h[0] = 0x6B08E647; v[4] = h[4] = the fifth starting word, 0x510E527F
+§4.3 v[12] = the fifth starting word ^ t = 0x510E527F ^ 3 = 0x510E527C
+§4.3 v[14] = the seventh starting word, 0x1F83D9AB, flipped = 0xE07C2654
+§4.3 G's first line: v[0] = 0x6B08E647 + 0x510E527F + 0x00636261 = 0xBC7A9B27, fits in 32 bits: yes
+§4.3 BLAKE2s('abc'): 50 8c 5e 8c 32 7c 14 e2 e1 a7 2b a3 4e eb 45 2f 37 45 8b 20 9e d6 3a 29 4d 99 9b 4c 86 67 59 82
+§4.3 G calls: 10 rounds × 8 = 80 per block
+§4.3 a 150-byte message: 64 + 64 + 22 = 150; the last block gets 64 - 22 = 42 zeros; t = 64, 128, 150
+§4.3 RFC 7693's self-test: 48 prints (4 sizes × 6 lengths × 2), grand hash 6a411f08ce25adcdfb02aba641451cec53c598b24f4fc787fbdc88797f4c1dfe
+§4.4 parameter word, key 32, 16 out: 0x01012010; h[0] = 0x6B08C677
+§4.4 keyed with dadaji's ring, 16 bytes: 155b7d702c1a13fa47ab66d951705416
+§4.4 keyed with Manav's guess:          ce9efd89e28f38b7302b18c5e50d8e72
+§4.5 Raghav's toy tag: register 417 (secret), 120, 45: totals 417, 47, 502; tag 502
+§4.5 417 × 31 + 120 = 13047, so 47; 47 × 31 + 45 = 1502, so 502
+§4.5 Manav adds 999 below the tag: 502 × 31 + 999 = 16561, last three digits 561
+§4.5 the clerk's own total of 417, 120, 45, 999: 561 (the same)
+§4.5 Raghav's tag, Hash(secret ‖ message): 2570b701c2818331c9539235007ae89c9b31f3d6d2f0d520ee06a9a95fef9b9a
+§4.5 secret 32 + message 18 = 50 bytes: one block, 14 zero bytes of padding
+§4.5 Manav carries on from the tag:        1fa2eaee3ef894f3159e3dba127ff6f5a4ff873ac6c2cdb586630fcc3dae3a7a
+§4.5 the real print of the longer message: 377979445ba93ea6a98bd0eaba5640ecc6d4d3e583812cf3d875b2d68589000d
+§4.6 key 'test-key': 74 65 73 74 2d 6b 65 79 + 56 zero bytes
+§4.6 't' = 0x74: 0x74 ^ 0x36 = 0x42, 0x74 ^ 0x5c = 0x28
+§4.6 in bits: 0111 0100 ^ 0011 0110 = 0100 0010
+§4.6 the zero bytes: 0x00 ^ 0x36 = 0x36, 0x00 ^ 0x5c = 0x5c
+§4.6 inner pass 64 + 10 = 74 bytes; outer pass 64 + 32 = 96 bytes
+§4.6 XOR 0x36 (inside):  42 53 45 42 1b 5d 53 4f 36 36 ...
+§4.6 XOR 0x5c (outside): 28 39 2f 28 71 37 39 25 5c 5c ...
+§4.6 inner print: 49cdc5afcd6772bdd9c396cd2c27eed7cae3d92ceb80c0b61cf3f7c23369486b
+§4.6 outer print = HMAC('test-key', 'test-input'): ed378e02e152b574e0d9e01fb029a7066c3cc687917c28bf9dfe5b042769fa46
+§4.6 Python's hmac module agrees: True
+§4.7 τ0 = HMAC('test-key', 'test-input'): ed378e02e152b574e0d9e01fb029a7066c3cc687917c28bf9dfe5b042769fa46
+§4.7 τ1 = HMAC(τ0, 01):      6f0e5ad38daba1bea8a0d213688736f19763239305e0f58aba697f9ffc41c633
+§4.7 τ2 = HMAC(τ0, τ1 ‖ 02): df1194df20802a4fe594cde27e92991c8cae66c366e8106aaa937a55fa371e8a
+§4.7 τ3 = HMAC(τ0, τ2 ‖ 03): fac6e2745a325f5dc5d11a5b165aad08b0ada28e7b4e666b7c077934a4d76c24
+§4.7 Kdf2: 3 HMACs × 2 BLAKE2s passes = 6 passes
+§4.8 with keyed BLAKE2s, τ0: 7e70cf06a715a7c64dee3b548db4b87ddd07847b72bb5fecb1f3a14d1a3ade7e
+§4.8 with keyed BLAKE2s, τ1: f8feda99efef6d93ab2ef7a4a0acd7bec51477ebd3094613131270cd22975732
+§4.8 the same as the Go version's t0 (6f0e5ad3...)? no
+§4.8 first four bytes, HMAC against keyed: τ0 ed 37 8e 02 against 7e 70 cf 06; τ1 6f 0e 5a d3 against f8 fe da 99
+§4.9 card: salt 16 + counter 8 + ping 84 + tag 16 = 124 bytes
+§4.9 on the cable: 20 + 8 + 124 = 152 bytes, 16 more than chapter 3's 136
+§4.9 the TUN's limit: 1500 - 28 - 16 - 8 - 16 = 1432
+§4.9 a 1,432-byte ping on the cable: 28 + 16 + 8 + 1432 + 16 = 1500
+§4.9 start 1: salt a0c21c1e1270c59085be7151004da0d9
+§4.9   Ira's key    d6c2cb1f1155e7863bfc8d8b1876b8109bd0ce8f928013f498e55c511ed4b8a5
+§4.9   Raghav's key a15251b714c33b73021cd8b4e687e2043d58342e4b24d12fc70cfe91a05d1bc0
+§4.9   counter 0 sealed: 70 7f e9 94 42 7f 10 61 54 bb d1 b4 45 9f 54 c3 32 3b
+§4.9 start 2: salt 866c93ceea9675f54a8dbc855c9c2035
+§4.9   Ira's key    88603a17e569821181d0b3bf651f8ded27dc513822bdc77a939af5ee7823be27
+§4.9   Raghav's key 8229e2d1ca66b5eebe9da8676d521fc22cc66f39673580f742cf56198a23b9ef
+§4.9   counter 0 sealed: 7a ff 2a 5c d3 7e a8 9c 05 7e fa 7b 2f d3 2a 43 95 60
+§4.9 two random 16-byte salts alike: 1 in 2^128 = 1 in 340282366920938463463374607431768211456 (39 digits)
+§4.9 pairs among a billion starts: 10^9 × 10^9 / 2 = 10^18 / 2 = 500000000000000000
+§4.9 the same salt among a billion starts: about 10^18 / 2 / 2^128 = 1.5e-21
+§4.11 Ira's cable: 0.047 ms; Raghav's cable: 0.049 ms; Raghav's TUN: 0.108 ms
+§4.11 reply in Raghav's TUN: 0.118 ms, on his cable: 0.145 ms; Ira's cable: 0.147 ms; Ira's TUN: 0.171 ms
+§4.11 each piece: 47 - 0, 108 - 49, 145 - 118, 171 - 147 (µs after 0)
+§4.11 pouch's four pieces of work: 47 + 59 + 27 + 24 = 157 µs of 171
+§4.11 Raghav's open, chapter 3: 22 µs; now 59 µs, a new salt's Kdf2 included
+§4.11 Raghav's step against chapter 3's: 59 - 22 = 37 µs
+§4.12 one Kdf2 at 827,711 a second: 1 / 827,711 s = 1.21 µs
+§4.12 one HMAC at 2,497,926 a second: 0.40 µs; Kdf2 is 3 HMACs, about 1.20 µs
+-- answers --
+§4.14 1. register 120, 46, 300: totals 120, 766, 46
+§4.14 2. key 16, 32 out: parameter word 0x01011020; h[0] = 0x6B08F647
+§4.14 3. a 1,000-byte packet: 16 + 8 + 1000 + 16 = 1040 bytes, 1068 on the cable

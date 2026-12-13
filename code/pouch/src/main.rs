@@ -6,13 +6,16 @@
 //! and Manav's tamperer on the path.
 //! Chapter 3: seal the tunnel with ChaCha20-Poly1305, one typed key per
 //! direction (`--seal-key`, `--open-key`), a counter for the nonce.
+//! Chapter 4: or one typed secret (`--secret`, `--side`), and a fresh salt
+//! at every start, from which Kdf2 makes both directions' keys.
 
+use std::io::Read;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, ToSocketAddrs, UdpSocket};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use pouch::tun::{self, Tun};
-use pouch::{aead, packet};
+use pouch::{aead, kdf, packet};
 
 const USAGE: &str = "usage:
   pouch --version
@@ -23,6 +26,7 @@ const USAGE: &str = "usage:
   pouch tun       [--name NAME] [--count N] [--packet-info]
   pouch tunnel    --peer IP:PORT [--on IP:PORT] [--name NAME] [--quiet]
                   [--packet-info] [--seal-key HEX --open-key HEX]
+                  [--secret HEX --side ira|raghav]
   pouch tamper    --on IP:PORT --to IP:PORT [--set BYTE=HEX]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
@@ -312,19 +316,32 @@ fn bare(raw: &[u8]) -> &[u8] {
 fn tunnel(args: &[String]) -> Result<(), String> {
     let o = opts(
         args,
-        &["--name", "--peer", "--on", "--seal-key", "--open-key"],
+        &[
+            "--name",
+            "--peer",
+            "--on",
+            "--seal-key",
+            "--open-key",
+            "--secret",
+            "--side",
+        ],
     )?;
     let peer = o.addr("--peer")?;
-    let keys = match (o.get("--seal-key"), o.get("--open-key")) {
-        (None, None) => None,
-        (Some(s), Some(op)) => Some(Keys {
+    let typed = (o.get("--seal-key"), o.get("--open-key"));
+    let keys = match (typed, o.get("--secret"), o.get("--side")) {
+        ((None, None), None, None) => None,
+        ((Some(s), Some(op)), None, None) => Some(Lock::Typed(Keys {
             seal: key_from_hex("--seal-key", s)?,
             open: key_from_hex("--open-key", op)?,
-        }),
+        })),
+        ((None, None), Some(secret), Some(side)) => {
+            let secret = key_from_hex("--secret", secret)?;
+            Some(Lock::Salted(Salted::start(secret, side)?))
+        }
         _ => {
-            return Err(
-                "give both --seal-key and --open-key, or neither".into()
-            );
+            return Err("give --seal-key and --open-key (chapter 3), or \
+                        --secret and --side (chapter 4), or none"
+                .into());
         }
     };
     let pi = o.flags.iter().any(|f| f == "--packet-info");
@@ -343,8 +360,18 @@ fn tunnel(args: &[String]) -> Result<(), String> {
         "{name}: opened TUN device {}; its packets go to {peer} from {me}",
         dev.name()
     );
-    if keys.is_some() {
-        println!("{name}: sealing with ChaCha20-Poly1305 (typed keys)");
+    match &keys {
+        Some(Lock::Typed(_)) => {
+            println!("{name}: sealing with ChaCha20-Poly1305 (typed keys)");
+        }
+        Some(Lock::Salted(k)) => println!(
+            "{name}: one typed secret; this start's salt {} ({SALT_LEN} \
+             bytes from /dev/urandom); Kdf2(salt, secret): the {} key \
+             seals {name}'s cards",
+            hex(&k.salt),
+            if k.ira { "first" } else { "second" }
+        ),
+        None => {}
     }
     let keys = keys.as_ref();
     std::thread::scope(|s| {
@@ -364,6 +391,66 @@ fn tunnel(args: &[String]) -> Result<(), String> {
 struct Keys {
     seal: [u8; 32],
     open: [u8; 32],
+}
+
+/// How a tunnel seals: chapter 3's two typed keys, or chapter 4's one
+/// typed secret and a salt per start.
+enum Lock {
+    Typed(Keys),
+    Salted(Salted),
+}
+
+/// Chapter 4: one typed secret for both directions. Every start of pouch
+/// picks a fresh salt, and Kdf2(salt, secret) gives two keys: the first
+/// seals Ira's cards, the second Raghav's. The salt travels in the open in
+/// front of every card, so the far end can make the same two keys.
+struct Salted {
+    secret: [u8; 32],
+    ira: bool,
+    salt: [u8; SALT_LEN],
+    seal: [u8; 32],
+}
+
+const SALT_LEN: usize = 16;
+
+impl Salted {
+    fn start(secret: [u8; 32], side: &str) -> Result<Salted, String> {
+        let ira = match side {
+            "ira" => true,
+            "raghav" => false,
+            _ => return Err(format!("--side: '{side}' is not ira or raghav")),
+        };
+        let salt = os_random()?; // new at every start: never reused
+        let (first, second) = kdf::kdf2(&salt, &secret);
+        let seal = if ira { first } else { second };
+        Ok(Salted {
+            secret,
+            ira,
+            salt,
+            seal,
+        })
+    }
+
+    /// The key that opens the peer's cards: the other one of the two
+    /// that the peer's salt gives.
+    fn open_key(&self, peer_salt: &[u8]) -> [u8; 32] {
+        let (first, second) = kdf::kdf2(peer_salt, &self.secret);
+        if self.ira { second } else { first }
+    }
+}
+
+/// 16 bytes from the operating system's randomness: /dev/urandom, on
+/// macOS and on Linux.
+fn os_random() -> Result<[u8; SALT_LEN], String> {
+    let mut b = [0u8; SALT_LEN];
+    std::fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut b))
+        .map_err(|e| format!("/dev/urandom: {e}"))?;
+    Ok(b)
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// 64 hex digits, as typed, into a 32-byte key.
@@ -414,7 +501,7 @@ fn outward(
     peer: SocketAddr,
     name: &str,
     quiet: bool,
-    keys: Option<&Keys>,
+    keys: Option<&Lock>,
 ) -> Result<(), String> {
     let me = sock.local_addr().map_err(|e| e.to_string())?;
     let mut buf = [0u8; 65536];
@@ -425,14 +512,19 @@ fn outward(
         if packet.is_empty() {
             continue;
         }
-        if let Some(k) = keys {
+        if let Some(lock) = keys {
             // One counter, one nonce, one card: never the same twice
             // under this key while this pouch runs.
-            let card = seal_card(&k.seal, counter, packet);
+            let (salt, key): (&[u8], _) = match lock {
+                Lock::Typed(k) => (&[], &k.seal),
+                Lock::Salted(k) => (&k.salt, &k.seal),
+            };
+            let mut card = salt.to_vec();
+            card.extend(seal_card(key, counter, packet));
             if let Err(e) = sock.send_to(&card, peer) {
                 println!("{name}: could not send {} bytes: {e}", card.len());
             } else if !quiet {
-                print_sealed(name, me, peer, counter, packet, &card);
+                print_sealed(name, me, peer, counter, packet, &card, salt);
             }
             counter += 1;
             continue;
@@ -461,7 +553,8 @@ fn outward(
 }
 
 /// What Ira's (or Raghav's) pouch did with one packet, and what Ekta,
-/// on the cable, can read of it: the outside, the counter, and a size.
+/// on the cable, can read of it: the outside, the salt (chapter 4), the
+/// counter, and a size.
 fn print_sealed(
     name: &str,
     me: SocketAddr,
@@ -469,6 +562,7 @@ fn print_sealed(
     counter: u64,
     packet: &[u8],
     card: &[u8],
+    salt: &[u8],
 ) {
     let wire = packet::IPV4_HEADER + packet::UDP_HEADER + card.len();
     println!(
@@ -476,17 +570,25 @@ fn print_sealed(
         packet.len(),
         packet::describe(packet)
     );
+    let (salt_sum, salt_seen) = if salt.is_empty() {
+        (String::new(), String::new())
+    } else {
+        let s = hex(salt);
+        (format!("{} + ", salt.len()), format!("the salt {s}, "))
+    };
     println!(
-        "  sealed with counter {counter}: {COUNTER_LEN} + {} + {} = {} bytes",
+        "  sealed with counter {counter}: {salt_sum}{COUNTER_LEN} + {} + {} \
+         = {} bytes",
         packet.len(),
         aead::TAG_LEN,
         card.len()
     );
     println!(
         "Ekta saw: {me} to {peer}, {wire} bytes on the wire, first byte \
-         {:#04x}: the counter {counter}, then {} bytes she cannot read",
+         {:#04x}: {salt_seen}the counter {counter}, then {} bytes she \
+         cannot read",
         card[0],
-        card.len() - COUNTER_LEN
+        card.len() - salt.len() - COUNTER_LEN
     );
 }
 
@@ -498,7 +600,7 @@ fn inward(
     sock: &UdpSocket,
     name: &str,
     quiet: bool,
-    keys: Option<&Keys>,
+    keys: Option<&Lock>,
 ) -> Result<(), String> {
     let got = match name {
         "Raghav" => "Raghav's box got".to_string(),
@@ -506,18 +608,45 @@ fn inward(
     };
     let mut buf = [0u8; 65536];
     let mut refused = 0u64;
+    // Chapter 4: the last salt seen from the peer, and the key it gave.
+    let mut peer: Option<([u8; SALT_LEN], [u8; 32])> = None;
     loop {
         let (n, from) = sock.recv_from(&mut buf).map_err(|e| e.to_string())?;
         let opened;
-        let packet = match keys {
-            None => &buf[..n],
-            Some(k) => match open_card(&k.open, &buf[..n]) {
+        let (key, card, salt) = match keys {
+            None => (None, &buf[..n], String::new()),
+            Some(Lock::Typed(k)) => (Some(k.open), &buf[..n], String::new()),
+            Some(Lock::Salted(k)) if n >= SALT_LEN => {
+                let (s, rest) = buf[..n].split_at(SALT_LEN);
+                let s: [u8; SALT_LEN] = s.try_into().expect("16 bytes");
+                let open = match peer {
+                    Some((old, key)) if old == s => key,
+                    _ => {
+                        let key = k.open_key(&s);
+                        if !quiet {
+                            println!(
+                                "{name}: a new salt from {from}: {}; \
+                                 Kdf2(salt, secret) made its keys",
+                                hex(&s)
+                            );
+                        }
+                        peer = Some((s, key));
+                        key
+                    }
+                };
+                (Some(open), rest, format!(", salt {}...", hex(&s[..4])))
+            }
+            Some(Lock::Salted(_)) => (Some([0; 32]), &buf[..n], String::new()),
+        };
+        let packet = match key {
+            None => card,
+            Some(k) => match open_card(&k, card) {
                 (counter, Ok(p)) => {
                     if !quiet {
                         let c = counter.unwrap_or_default();
                         println!(
-                            "{got}: {n} bytes from {from}, counter {c}: \
-                             the seal fits"
+                            "{got}: {n} bytes from {from}{salt}, counter \
+                             {c}: the seal fits"
                         );
                     }
                     opened = p;
