@@ -1,0 +1,70 @@
+# pouch-lab$ sudo sh ch11-nat/netns.sh referee
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, conntrack v1.4.9, 2026-12-13
+--- stun-client 0.97~dfsg-3build1 asks our server from Raghav's box, port 51820
+STUN client version 0.97
+Opened port 51820 with fd 3
+Opened port 51821 with fd 4
+Encoding stun message: 
+Encoding ChangeRequest: 0
+
+About to send msg of len 28 to 192.0.2.50:3478
+Encoding stun message: 
+Encoding ChangeRequest: 4
+
+About to send msg of len 28 to 192.0.2.50:3478
+Encoding stun message: 
+Encoding ChangeRequest: 2
+
+About to send msg of len 28 to 192.0.2.50:3478
+Received stun message: 32 bytes
+MappedAddress = 198.51.100.7:51820
+Received message of type 257  id=1
+Received stun message: 32 bytes
+MappedAddress = 198.51.100.7:51821
+Received message of type 257  id=2
+Received stun message: 32 bytes
+MappedAddress = 198.51.100.7:51821
+Received message of type 257  id=3
+Encoding stun message: 
+Encoding ChangeRequest: 0
+
+About to send msg of len 28 to 198.51.100.7:51820
+Encoding stun message: 
+Encoding ChangeRequest: 0
+
+About to send msg of len 28 to 198.51.100.7:51820
+Encoding stun message: 
+Encoding ChangeRequest: 0
+
+About to send msg of len 28 to 198.51.100.7:51820
+Encoding stun message: 
+Encoding ChangeRequest: 0
+
+About to send msg of len 28 to 198.51.100.7:51820
+Encoding stun message: 
+Encoding ChangeRequest: 0
+
+About to send msg of len 28 to 198.51.100.7:51820
+Encoding stun message: 
+Encoding ChangeRequest: 0
+
+About to send msg of len 28 to 198.51.100.7:51820
+Encoding stun message: 
+Encoding ChangeRequest: 0
+
+About to send msg of len 28 to 198.51.100.7:51820
+test I = 1
+test II = 1
+test III = 1
+test I(2) = 0
+is nat  = 1
+mapped IP same = 1
+hairpin = 0
+preserver port = 1
+Primary: Independent Mapping, Independent Filter, preserves ports, no hairpin	
+Return value is 0x000013
+--- Tanvi's STUN server's log
+Tanvi's STUN server: answering on 192.0.2.50:3478
+Tanvi's STUN server 192.0.2.50:3478: an older client's request (28 bytes, no magic cookie) from 198.51.100.7:51820; answered 32 bytes with MAPPED-ADDRESS: you are 198.51.100.7:51820
+Tanvi's STUN server 192.0.2.50:3478: an older client's request (28 bytes, no magic cookie) from 198.51.100.7:51821; answered 32 bytes with MAPPED-ADDRESS: you are 198.51.100.7:51821
+Tanvi's STUN server 192.0.2.50:3478: an older client's request (28 bytes, no magic cookie) from 198.51.100.7:51821; answered 32 bytes with MAPPED-ADDRESS: you are 198.51.100.7:51821

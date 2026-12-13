@@ -1,0 +1,21 @@
+# pouch-lab$ sudo sh ch11-nat/netns.sh register
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, conntrack v1.4.9, 2026-12-13
+--- Raghav's box asks Tanvi's server once, from port 51820
+Raghav's box: sent 28 bytes from 192.168.1.10:51820 to 192.0.2.50:3478: a Binding request, transaction ID aa2ece572e5374cd68ef1f77
+Raghav's box got: 40 bytes from 192.0.2.50:3478: a Binding answer, the same transaction ID, FINGERPRINT fits
+Raghav's box: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:51820
+--- Kusum's PC asks too, from the same port number 51820
+Kusum's PC: sent 28 bytes from 192.168.1.20:51820 to 192.0.2.50:3478: a Binding request, transaction ID cdc707c1030a2f2e0c7b439e
+Kusum's PC got: 40 bytes from 192.0.2.50:3478: a Binding answer, the same transaction ID, FINGERPRINT fits
+Kusum's PC: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:18435
+--- Ganpat kaka's gate's register (conntrack -L -p udp, in c11-gate)
+udp      17 29 src=192.168.1.10 dst=192.0.2.50 sport=51820 dport=3478 src=192.0.2.50 dst=100.64.7.2 sport=3478 dport=51820 mark=0 use=1
+udp      17 29 src=192.168.1.20 dst=192.0.2.50 sport=51820 dport=3478 src=192.0.2.50 dst=100.64.7.2 sport=3478 dport=18435 mark=0 use=1
+--- The provider's gate's register (conntrack -L -p udp, in c11-provider)
+udp      17 29 src=100.64.7.2 dst=192.0.2.50 sport=18435 dport=3478 src=192.0.2.50 dst=198.51.100.7 sport=3478 dport=18435 mark=0 use=1
+udp      17 29 src=100.64.7.2 dst=192.0.2.50 sport=51820 dport=3478 src=192.0.2.50 dst=198.51.100.7 sport=3478 dport=51820 mark=0 use=1
+--- Tanvi's STUN server's log
+Tanvi's STUN server: answering on 192.0.2.50:3478
+Tanvi's STUN server: answering on 192.0.2.51:3478
+Tanvi's STUN server 192.0.2.50:3478: a Binding request (28 bytes) from 198.51.100.7:51820; answered 40 bytes: you are 198.51.100.7:51820
+Tanvi's STUN server 192.0.2.50:3478: a Binding request (28 bytes) from 198.51.100.7:18435; answered 40 bytes: you are 198.51.100.7:18435

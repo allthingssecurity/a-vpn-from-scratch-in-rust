@@ -1,0 +1,29 @@
+# pouch-lab$ sudo sh ch11-nat/netns.sh lifetime
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, conntrack v1.4.9, 2026-12-13
+net.netfilter.nf_conntrack_udp_timeout = 30
+net.netfilter.nf_conntrack_udp_timeout_stream = 120
+--- one question and its answer, then quiet
+Raghav's box: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:51820
+the line: udp      17 29 src=192.168.1.10 dst=192.0.2.50 sport=51820 dport=3478 src=192.0.2.50 dst=100.64.7.2 sport=3478 dport=51820 mark=0 use=1
+after 0 s: 29 s left
+after 10 s: 19 s left
+after 20 s: 9 s left
+after 30 s: the line is gone
+--- three questions, 1.5 s apart, from the same port, then quiet
+Raghav's box: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:51820
+Raghav's box: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:51820
+Raghav's box: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:51820
+the line: udp      17 119 src=192.168.1.10 dst=192.0.2.50 sport=51820 dport=3478 src=192.0.2.50 dst=100.64.7.2 sport=3478 dport=51820 [ASSURED] mark=0 use=1
+after 0 s: 119 s left, [ASSURED]
+after 10 s: 109 s left, [ASSURED]
+after 20 s: 99 s left, [ASSURED]
+after 30 s: 89 s left, [ASSURED]
+after 40 s: 79 s left, [ASSURED]
+after 50 s: 69 s left, [ASSURED]
+after 60 s: 59 s left, [ASSURED]
+after 70 s: 49 s left, [ASSURED]
+after 80 s: 39 s left, [ASSURED]
+after 90 s: 29 s left, [ASSURED]
+after 100 s: 19 s left, [ASSURED]
+after 110 s: 9 s left, [ASSURED]
+after 120 s: the line is gone

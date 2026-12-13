@@ -92,6 +92,10 @@ pub mod routing;
 /// Chapter 9: the config file, in the official tools' INI format.
 pub mod config;
 
+/// Chapter 11: STUN (RFC 8489): the Binding question "which address and
+/// port did my letter arrive from?", its answer, and FINGERPRINT's CRC-32.
+pub mod stun;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

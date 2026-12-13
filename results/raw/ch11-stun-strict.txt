@@ -1,0 +1,78 @@
+# pouch-lab$ sudo sh ch11-nat/netns.sh stun --strict
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, conntrack v1.4.9, 2026-12-13
+--- Raghav's box asks both of Tanvi's addresses from port 51820 (strict: 1)
+Raghav's box: sent 28 bytes from 192.168.1.10:51820 to 192.0.2.50:3478: a Binding request, transaction ID aa2ece572e5374cd68ef1f77
+    00 01 00 08
+    21 12 a4 42
+    aa 2e ce 57
+    2e 53 74 cd
+    68 ef 1f 77
+    80 28 00 04
+    a4 24 51 70
+Raghav's box got: 40 bytes from 192.0.2.50:3478: a Binding answer, the same transaction ID, FINGERPRINT fits
+    01 01 00 14
+    21 12 a4 42
+    aa 2e ce 57
+    2e 53 74 cd
+    68 ef 1f 77
+    00 20 00 08
+    00 01 f8 25
+    e7 21 c0 45
+    80 28 00 04
+    3b 86 2b d2
+Raghav's box: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:55607
+Raghav's box: sent 28 bytes from 192.168.1.10:51820 to 192.0.2.51:3478: a Binding request, transaction ID b798773e3c99fafb4080660e
+    00 01 00 08
+    21 12 a4 42
+    b7 98 77 3e
+    3c 99 fa fb
+    40 80 66 0e
+    80 28 00 04
+    ae 8f 50 58
+Raghav's box got: 40 bytes from 192.0.2.51:3478: a Binding answer, the same transaction ID, FINGERPRINT fits
+    01 01 00 14
+    21 12 a4 42
+    b7 98 77 3e
+    3c 99 fa fb
+    40 80 66 0e
+    00 20 00 08
+    00 01 3f a5
+    e7 21 c0 45
+    80 28 00 04
+    9d a8 bc 32
+Raghav's box: my outside address, as 192.0.2.51:3478 saw it: 198.51.100.7:7863
+Raghav's box: inside 192.168.1.10:51820; a different outside port for each server: a new register line for every destination (endpoint-dependent mapping)
+--- Ira asks the same two, from Ekta's Wi-Fi
+Ira: sent 28 bytes from 172.16.5.10:51820 to 192.0.2.50:3478: a Binding request, transaction ID f3907c3a7e53be561347513c
+Ira got: 40 bytes from 192.0.2.50:3478: a Binding answer, the same transaction ID, FINGERPRINT fits
+Ira: my outside address, as 192.0.2.50:3478 saw it: 203.0.113.20:51820
+Ira: sent 28 bytes from 172.16.5.10:51820 to 192.0.2.51:3478: a Binding request, transaction ID 1d52947ce82dcdc4dd503c87
+Ira got: 40 bytes from 192.0.2.51:3478: a Binding answer, the same transaction ID, FINGERPRINT fits
+Ira: my outside address, as 192.0.2.51:3478 saw it: 203.0.113.20:51820
+Ira: inside 172.16.5.10:51820; the same outside address and port for both: one register line for every destination (endpoint-independent mapping)
+--- Ganpat kaka's gate's register (conntrack -L -p udp, in c11-gate)
+udp      17 29 src=192.168.1.10 dst=192.0.2.50 sport=51820 dport=3478 src=192.0.2.50 dst=100.64.7.2 sport=3478 dport=55607 mark=0 use=1
+udp      17 29 src=192.168.1.10 dst=192.0.2.51 sport=51820 dport=3478 src=192.0.2.51 dst=100.64.7.2 sport=3478 dport=7863 mark=0 use=1
+--- The provider's gate's register (conntrack -L -p udp, in c11-provider)
+udp      17 29 src=100.64.7.2 dst=192.0.2.50 sport=55607 dport=3478 src=192.0.2.50 dst=198.51.100.7 sport=3478 dport=55607 mark=0 use=1
+udp      17 29 src=100.64.7.2 dst=192.0.2.51 sport=7863 dport=3478 src=192.0.2.51 dst=198.51.100.7 sport=3478 dport=7863 mark=0 use=1
+--- Tanvi's STUN server's log
+Tanvi's STUN server: answering on 192.0.2.50:3478
+Tanvi's STUN server: answering on 192.0.2.51:3478
+Tanvi's STUN server 192.0.2.50:3478: a Binding request (28 bytes) from 198.51.100.7:55607; answered 40 bytes: you are 198.51.100.7:55607
+Tanvi's STUN server 192.0.2.51:3478: a Binding request (28 bytes) from 198.51.100.7:7863; answered 40 bytes: you are 198.51.100.7:7863
+Tanvi's STUN server 192.0.2.50:3478: a Binding request (28 bytes) from 203.0.113.20:51820; answered 40 bytes: you are 203.0.113.20:51820
+Tanvi's STUN server 192.0.2.51:3478: a Binding request (28 bytes) from 203.0.113.20:51820; answered 40 bytes: you are 203.0.113.20:51820
+--- who the gates let in: Tanvi writes to Raghav's outside address, from 3478 and from 3479
+Tanvi: sent a card of 29 bytes to 198.51.100.7:55607 from 192.0.2.50:3479
+
+thread 'main' (18857) panicked at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/io/stdio.rs:1209:9:
+failed printing to stdout: Broken pipe (os error 32)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+The provider's gate turned away at its own door: 1 letters, 57 bytes
+Tanvi: sent a card of 35 bytes to 198.51.100.7:55607 from 192.0.2.50:3478
+The provider's gate turned away at its own door: 1 letters, 57 bytes
+--- Raghav's box
+Raghav's box: listening on 192.168.1.10:51820
+Raghav's box got: 35 bytes from 192.0.2.50:3478
+  text: a letter from the counter you asked

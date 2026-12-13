@@ -1,0 +1,7 @@
+# cargo run -q --release -- stun --server 127.0.0.1:7703 --on 127.0.0.1:7701 (a second shell: stun-server --on 127.0.0.1:7703)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+Raghav's box: sent 28 bytes from 127.0.0.1:7701 to 127.0.0.1:7703: a Binding request, transaction ID f0ae7c18d3f89c5950e7b98d
+Raghav's box got: 40 bytes from 127.0.0.1:7703: a Binding answer, the same transaction ID, FINGERPRINT fits
+Raghav's box: my outside address, as 127.0.0.1:7703 saw it: 127.0.0.1:7701
+Tanvi's STUN server: answering on 127.0.0.1:7703
+Tanvi's STUN server 127.0.0.1:7703: a Binding request (28 bytes) from 127.0.0.1:7701; answered 40 bytes: you are 127.0.0.1:7701

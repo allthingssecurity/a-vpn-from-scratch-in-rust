@@ -1,0 +1,17 @@
+# pouch-lab$ sudo sh ch11-nat/netns.sh first-letter
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, conntrack v1.4.9, 2026-12-13
+--- Ira, at the station on Ekta's Wi-Fi, writes to the press's outside address
+Ira: my static public key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=; Raghav's 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+Ira: sent 148 bytes to 198.51.100.7:51820: type 1, reserved 3, sender index 4, ephemeral 32, static, sealed 48, timestamp, sealed 28, mac1 16, mac2 16
+  sender index 0xb8c33afd, clock 400000006b1de00a00000000
+Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 176 bytes on the wire, first byte 0x01: sender index 0xb8c33afd, 32 bytes of a fresh public key, then 76 sealed bytes and 32 of checks
+Ira: no answer from 198.51.100.7:51820 in 2 s (sending took 107 µs)
+pouch: error: no answer: the other side said nothing
+--- Ekta's Wi-Fi box's register (conntrack -L -p udp, in c11-ekta)
+udp      17 27 src=172.16.5.10 dst=198.51.100.7 sport=51820 dport=51820 [UNREPLIED] src=198.51.100.7 dst=203.0.113.20 sport=51820 dport=51820 mark=0 use=1
+--- The provider's gate's register (conntrack -L -p udp, in c11-provider)
+--- Ganpat kaka's gate's register (conntrack -L -p udp, in c11-gate)
+The provider's gate turned away at its own door: 1 letters, 176 bytes
+Ganpat kaka's gate turned away at its own door: 0 letters, 0 bytes
+--- Raghav's box
+Raghav: listening on 192.168.1.10:51820; my static public key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=; Ira's CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=

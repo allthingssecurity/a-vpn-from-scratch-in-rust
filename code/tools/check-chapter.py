@@ -63,7 +63,7 @@ BANNED = re.compile(
     r"of course|it is easy to see|surfaces?|surfaced|delve|crucial|robust|seamless(ly)?|leverage|landscape|realm|tapestry|"
     r"journey|unlock|empower|(?<!test )harness|intricate|pivotal|paramount|myriad|plethora|embark|testament|game-changer|"
     r"cutting-edge|state-of-the-art|military-grade|deep dive|dive in|worth noting|important to note|in conclusion|in summary|"
-    r"let's explore|buckle up|under the hood|at its core|key takeaway|bottom line|magic(?! (number|value))|navigate|"
+    r"let's explore|buckle up|under the hood|at its core|key takeaway|bottom line|magic(?! (number|value|cookie))|navigate|"
     r"elevate|foster|boasts|nuanced|holistic|ecosystem|simply|quantum-proof|unbreakable|bulletproof|"
     r"anonymous(ly)?|anonymity|untraceable|invisible online)\b", re.I)
 # Calm, not a thriller (STYLE.md): a timer is a habit, a watcher does her job, nobody lurks. A quoted,

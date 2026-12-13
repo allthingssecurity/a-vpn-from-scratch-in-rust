@@ -1,0 +1,26 @@
+# pouch-lab$ sudo sh ch11-nat/netns.sh quick-fix
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, conntrack v1.4.9, 2026-12-13
+--- Raghav's quick fix: a standing line at Ganpat kaka's gate for port 51820
+  iifname "wan" udp dport 51820 dnat to 192.168.1.10
+--- 1. Ira's hello from the provider's side of the society's cable (100.64.7.1)
+Ira: my static public key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=; Raghav's 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+Ira: sent 148 bytes to 100.64.7.2:51820: type 1, reserved 3, sender index 4, ephemeral 32, static, sealed 48, timestamp, sealed 28, mac1 16, mac2 16
+Ira got: 92 bytes from 100.64.7.2:51820, type 2: receiver index is ours, mac1 fits, Raghav's sealed empty payload opens
+Ira: two keys: send 1ab0ea20..., receive c1aab9ad...; my index 0xb8c33afd, theirs 0x3367c675
+Ira: handshake done in 429 µs (letter 1 built and sent in 122 µs)
+--- Ganpat kaka's gate's register (conntrack -L -p udp, in c11-gate)
+udp      17 29 src=100.64.7.1 dst=100.64.7.2 sport=51820 dport=51820 src=192.168.1.10 dst=100.64.7.1 sport=51820 dport=51820 mark=0 use=1
+--- Raghav's box
+Raghav: listening on 192.168.1.10:51820; my static public key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=; Ira's CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+Raghav's box got: 148 bytes from 100.64.7.1:51820, type 1, sender index 0xb8c33afd: mac1 fits, Ira's static key opens and is the one we know, clock 400000006b1de00a00000000 is newer
+Raghav: sent 92 bytes to 100.64.7.1:51820
+Raghav: two keys: send c1aab9ad..., receive 1ab0ea20...; my index 0x3367c675, theirs 0xb8c33afd
+Raghav: handshake done in 201 µs
+--- 2. Ira's hello from Ekta's Wi-Fi, to the press's outside address
+Ira: my static public key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=; Raghav's 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+Ira: sent 148 bytes to 198.51.100.7:51820: type 1, reserved 3, sender index 4, ephemeral 32, static, sealed 48, timestamp, sealed 28, mac1 16, mac2 16
+Ira: no answer from 198.51.100.7:51820 in 2 s (sending took 148 µs)
+pouch: error: no answer: the other side said nothing
+The provider's gate turned away at its own door: 1 letters, 176 bytes
+--- Raghav's box
+Raghav: listening on 192.168.1.10:51820; my static public key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=; Ira's CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=

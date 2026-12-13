@@ -17,8 +17,11 @@
 //! first N letters 1 (`--drop-hellos N`), so the retries show.
 //! Chapter 9: `up --config FILE` (several peers, AllowedIPs, roaming) and
 //! `conf FILE`, what pouch reads in a config file.
+//! Chapter 11: `stun-server` and `stun`, asking a server outside which
+//! address and port a letter arrived from (stun_cmd.rs, stun.rs).
 
 mod handshake_cmd;
+mod stun_cmd;
 mod up_cmd;
 
 use std::io::Read;
@@ -54,7 +57,10 @@ const USAGE: &str = "usage:
                   [--quick-fix-keep-keys]
   pouch up        --config FILE [--on IP:PORT] [--who NAME]
                   [--peer-names A,B] [--quick-fix-roam-any] ...
-  pouch conf      FILE [--strip]";
+  pouch conf      FILE [--strip]
+  pouch stun-server --on IP:PORT [--on IP:PORT] [--count N] [--as NAME]
+  pouch stun      --server IP:PORT [--server IP:PORT] --on IP:PORT
+                  [--as NAME] [--hex]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
 const IRA_PORT: u16 = 7700;
@@ -91,6 +97,8 @@ fn main() -> ExitCode {
         Some("handshake") => handshake_cmd::handshake(&args[1..]),
         Some("up") => up_cmd::up(&args[1..]),
         Some("conf") => up_cmd::conf(&args[1..]),
+        Some("stun-server") => stun_cmd::server(&args[1..]),
+        Some("stun") => stun_cmd::client(&args[1..]),
         Some(other) => Err(format!("unknown command '{other}'\n{USAGE}")),
         None => Err(format!("no command given\n{USAGE}")),
     };

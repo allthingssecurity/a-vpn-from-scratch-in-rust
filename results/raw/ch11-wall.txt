@@ -1,0 +1,18 @@
+# pouch-lab$ sudo sh ch11-nat/netns.sh wall
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, conntrack v1.4.9, 2026-12-13
+--- each side learns its outside address from Tanvi's server
+Raghav's box: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:51820
+Ira: my outside address, as 192.0.2.50:3478 saw it: 203.0.113.20:51820
+--- 1. Ira writes first, to 198.51.100.7:51820
+Ira: my static public key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=; Raghav's 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+Ira: sent 148 bytes to 198.51.100.7:51820: type 1, reserved 3, sender index 4, ephemeral 32, static, sealed 48, timestamp, sealed 28, mac1 16, mac2 16
+Ira: no answer from 198.51.100.7:51820 in 2 s (sending took 121 µs)
+pouch: error: no answer: the other side said nothing
+The provider's gate turned away at its own door: 1 letters, 176 bytes
+Ganpat kaka's gate turned away at its own door: 0 letters, 0 bytes
+--- 2. on a freshly built lab, Raghav's box writes first, to 203.0.113.20:51820
+Raghav's box: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:51820
+Ira: my outside address, as 192.0.2.50:3478 saw it: 203.0.113.20:51820
+Raghav's box: sent a card of 21 bytes to 203.0.113.20:51820 from 192.168.1.10:51820
+Ekta's Wi-Fi box turned away at its own door: 1 letters, 49 bytes
+--- Ira's laptop got: 0 letters
