@@ -1,0 +1,5 @@
+# POUCH_SEED=20261213 ./target/release/pouch genkey ira; then that key into pouch pubkey and wg pubkey (wireguard-tools v1.0.20260223)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+private key (TEST): eJL2xpN85AKNvFtiNQNXtQ3V4BwWmFvca0+6actgqHw=
+pouch pubkey: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+wg pubkey:    CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=

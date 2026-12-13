@@ -1,0 +1,4 @@
+# cargo run -q --release --example ch05_speed (release build, nice -n 19)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+one X25519: median 35 µs (slowest 35, fastest 34; 5 runs)
+one whole handshake, both sides: median 378 µs (slowest 382, fastest 375; 5 runs)

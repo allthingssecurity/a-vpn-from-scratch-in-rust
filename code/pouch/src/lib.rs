@@ -50,6 +50,18 @@ pub mod hmac;
 /// HMAC-BLAKE2s), the protocol's Kdf.
 pub mod kdf;
 
+/// Chapter 5: keys as text (base64, as `wg` writes them) and the source
+/// of randomness: the OS, or a seeded one for the book's runs.
+pub mod keys;
+
+/// Chapter 5: the Noise IKpsk2 handshake: two running values, four key
+/// agreements, the extra lock slot, and the two keys at the end.
+pub mod noise;
+
+/// Chapter 5: the protocol's first two letters on the wire: the 148-byte
+/// initiation and the 92-byte response, indices and mac1.
+pub mod messages;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

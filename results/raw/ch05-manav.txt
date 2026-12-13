@@ -1,0 +1,20 @@
+# pouch-lab$ sudo sh ch05-handshake/netns.sh manav (a second after first light; tcpdump in raghav; wg show wg0 transfer before and after; the kernel's log)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+## manav-send.txt
+manav# pouch send --to 192.0.2.2:51820 --from-port 51820 --as Manav --file letter1.bin
+Manav: sent a card of 148 bytes to 192.0.2.2:51820 from 192.0.2.3:51820
+Ekta saw: 192.0.2.3:51820 to 192.0.2.2:51820, 176 bytes on the wire, first byte 0x01, and every byte after it
+## manav-raghav.txt
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+1797146521.587980 IP 192.0.2.3.51820 > 192.0.2.2.51820: UDP, length 148
+
+1 packet captured
+1 packet received by filter
+0 packets dropped by kernel
+## manav-before.txt
+CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=	148	92
+## manav-after.txt
+CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=	148	92
+## manav-klog.txt
+wireguard: wg0: Invalid handshake initiation from 192.0.2.3:51820

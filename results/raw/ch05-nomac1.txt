@@ -1,0 +1,35 @@
+# pouch-lab$ sudo sh ch05-handshake/netns.sh no-mac1 (tcpdump in raghav; wg show wg0; the kernel's log)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+## nomac1-pouch.txt
+ira# pouch handshake --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key pouch.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --quick-fix-no-mac1
+Ira: my static public key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=; Raghav's 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+Ira: sent 148 bytes to 192.0.2.2:51820: type 1, reserved 3, sender index 4, ephemeral 32, static, sealed 48, timestamp, sealed 28, mac1 16, mac2 16
+  sender index 0xb8c33afd, clock 400000006b1de00a00000000
+  mac1 left as 16 zero bytes (the quick fix)
+Ekta saw: 192.0.2.1:51820 to 192.0.2.2:51820, 176 bytes on the wire, first byte 0x01: sender index 0xb8c33afd, 32 bytes of a fresh public key, then 76 sealed bytes and 32 of checks
+Ira: no answer from 192.0.2.2:51820 in 2 s (sending took 138 µs)
+pouch: error: no answer: the other side said nothing
+## nomac1-raghav.txt
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+1797146525.853889 IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 148
+
+1 packet captured
+1 packet received by filter
+0 packets dropped by kernel
+## nomac1-wgshow.txt
+interface: wg0
+  public key: 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+  private key: (hidden)
+  listening port: 51820
+
+peer: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+  allowed ips: (none)
+## nomac1-klog.txt
+wireguard: wg0: Creating namespace exiting
+wireguard: wg0: Keypair 55 destroyed for peer 17
+wireguard: wg0: Peer 17 (192.0.2.1:51820) destroyed
+wireguard: wg0: Interface destroyed
+wireguard: wg0: Interface created
+wireguard: wg0: Peer 18 created
+wireguard: wg0: Invalid MAC of handshake, dropping packet from 192.0.2.1:51820

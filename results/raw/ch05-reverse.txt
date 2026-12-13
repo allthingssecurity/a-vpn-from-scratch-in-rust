@@ -1,0 +1,51 @@
+# pouch-lab$ sudo sh ch05-handshake/netns.sh reverse; sudo ip netns exec ira wg show wg0 (tcpdump in raghav; the kernel's log)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+## reverse-up.txt
+ira# ip link add wg0 type wireguard
+ira# wg set wg0 listen-port 51820 private-key /dev/stdin peer 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+ira# ip link set wg0 up
+## reverse.txt
+ira# wg set wg0 peer 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= endpoint 192.0.2.2:51820 allowed-ips 10.9.0.2/32
+raghav# pouch handshake --listen --on 192.0.2.2:51820 --key pouch.key --peer-key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+ira# ping -c 1 -W 2 10.9.0.2
+PING 10.9.0.2 (10.9.0.2) 56(84) bytes of data.
+
+--- 10.9.0.2 ping statistics ---
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+
+Raghav: listening on 192.0.2.2:51820; my static public key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=; Ira's CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+Raghav's box got: 148 bytes from 192.0.2.1:51820, type 1, sender index 0x6411a1e7: mac1 fits, Ira's static key opens and is the one we know, clock 400000006b1e47ac14000000 is newer
+Raghav: sent 92 bytes to 192.0.2.1:51820
+Ekta saw: 192.0.2.2:51820 to 192.0.2.1:51820, 120 bytes on the wire, first byte 0x02: sender index 0x3367c675, receiver index 0x6411a1e7, 32 bytes of a fresh public key, then 16 sealed bytes and 32 of checks
+Raghav: two keys: send 5c10b72e..., receive ca9ff506...; my index 0x3367c675, theirs 0x6411a1e7
+Raghav: handshake done in 350 µs
+Raghav's box got: 128 bytes from 192.0.2.1:51820, type 4: a sealed letter under the new keys; pouch 0.5.0 stops here
+## reverse-ekta.txt
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+1797146530.336219 IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 148
+1797146530.336540 IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 92
+1797146530.336645 IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 128
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel
+## reverse-wgshow.txt
+interface: wg0
+  public key: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+  private key: (hidden)
+  listening port: 51820
+
+peer: 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+  endpoint: 192.0.2.2:51820
+  allowed ips: 10.9.0.2/32
+  latest handshake: 2 seconds ago
+  transfer: 92 B received, 276 B sent
+## reverse-klog.txt
+wireguard: wg0: Creating namespace exiting
+wireguard: wg0: Peer 18 ((einval)) destroyed
+wireguard: wg0: Interface destroyed
+wireguard: wg0: Interface created
+wireguard: wg0: Peer 19 created
+wireguard: wg0: Sending handshake initiation to peer 19 (192.0.2.2:51820)
+wireguard: wg0: Receiving handshake response from peer 19 (192.0.2.2:51820)
+wireguard: wg0: Keypair 56 created for peer 19

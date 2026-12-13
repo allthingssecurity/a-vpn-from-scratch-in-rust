@@ -8,6 +8,10 @@
 //! direction (`--seal-key`, `--open-key`), a counter for the nonce.
 //! Chapter 4: or one typed secret (`--secret`, `--side`), and a fresh salt
 //! at every start, from which Kdf2 makes both directions' keys.
+//! Chapter 5: key pairs (`genkey`, `pubkey`) and the handshake, as the
+//! initiator or the responder (`handshake`, in handshake_cmd.rs).
+
+mod handshake_cmd;
 
 use std::io::Read;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, ToSocketAddrs, UdpSocket};
@@ -19,7 +23,8 @@ use pouch::{aead, kdf, packet};
 
 const USAGE: &str = "usage:
   pouch --version
-  pouch send      --to IP:PORT [--from-port P] TEXT
+  pouch send      --to IP:PORT [--from-port P] TEXT | --file FILE
+                  [--as NAME]
   pouch carry     --to IP:PORT [--from-port P] [--inner FROM>TO] TEXT
   pouch listen    --on IP:PORT [--count N] [--answer] [--quiet]
   pouch roundtrip --to IP:PORT [--from-port P] [--count N]
@@ -27,7 +32,13 @@ const USAGE: &str = "usage:
   pouch tunnel    --peer IP:PORT [--on IP:PORT] [--name NAME] [--quiet]
                   [--packet-info] [--seal-key HEX --open-key HEX]
                   [--secret HEX --side ira|raghav]
-  pouch tamper    --on IP:PORT --to IP:PORT [--set BYTE=HEX]";
+  pouch tamper    --on IP:PORT --to IP:PORT [--set BYTE=HEX]
+  pouch genkey    [NAME]
+  pouch pubkey    < PRIVATE-KEY-FILE
+  pouch handshake --on IP:PORT --peer IP:PORT --key FILE --peer-key B64
+                  [--count N] [--save FILE] [--quick-fix-no-mac1]
+  pouch handshake --listen --on IP:PORT --key FILE --peer-key B64
+                  [--count N]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
 const IRA_PORT: u16 = 7700;
@@ -59,6 +70,9 @@ fn main() -> ExitCode {
         Some("tun") => show(&args[1..]),
         Some("tunnel") => tunnel(&args[1..]),
         Some("tamper") => tamper(&args[1..]),
+        Some("genkey") => handshake_cmd::genkey(&args[1..]),
+        Some("pubkey") => handshake_cmd::pubkey(),
+        Some("handshake") => handshake_cmd::handshake(&args[1..]),
         Some(other) => Err(format!("unknown command '{other}'\n{USAGE}")),
         None => Err(format!("no command given\n{USAGE}")),
     };
@@ -143,15 +157,28 @@ fn sender(to: SocketAddr, port: u16) -> Result<UdpSocket, String> {
 }
 
 fn send(args: &[String], carry: bool) -> Result<(), String> {
-    let o = opts(args, &["--to", "--from-port", "--inner"])?;
+    let o = opts(args, &["--to", "--from-port", "--inner", "--file", "--as"])?;
     let to = o.addr("--to")?;
-    let text = o.words.join(" ");
+    let mut text = o.words.join(" ");
+    // Chapter 5: or the bytes of a file, sent exactly as they are (Manav
+    // posting a copy of a letter he saw on the wire).
+    let file = match o.get("--file") {
+        Some(path) => {
+            Some(std::fs::read(path).map_err(|e| format!("{path}: {e}"))?)
+        }
+        None => None,
+    };
+    if file.is_some() {
+        text = "-".into();
+    }
     if text.is_empty() {
         return Err("nothing to send: give the TEXT".into());
     }
     let port = o.number("--from-port", IRA_PORT)?;
-    let name = who(port);
-    let card = if carry {
+    let name = o.get("--as").unwrap_or(who(port)); // chapter 5: --as Manav
+    let card = if let Some(bytes) = file {
+        bytes
+    } else if carry {
         let inner = o.get("--inner").unwrap_or(INNER);
         let (a, b) = inner
             .split_once('>')

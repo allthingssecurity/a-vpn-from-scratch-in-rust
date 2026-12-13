@@ -1,0 +1,56 @@
+# cargo run -q --release --example ch05_handshake
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§5.3 Alice's public key: 8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a
+§5.3 Bob's public key:   de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f
+§5.3 Alice's secret:     4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742
+§5.3 Bob's secret:       4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742
+§5.3 the same: yes
+§5.3 clamping Alice's key: first byte 0x77 -> 0x70, last byte 0x2a -> 0x6a
+§5.4 Ira's private key (TEST):    eJL2xpN85AKNvFtiNQNXtQ3V4BwWmFvca0+6actgqHw=
+§5.4 Ira's public key:            CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+§5.4 Raghav's private key (TEST): GEQNFo8jSprYdyLNulAccKxsC/XYembQALCMwJpwBmY=
+§5.4 Raghav's public key:         2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+§5.6 Ira's ephemeral public key:    8b3bd910d89adb435a5495cbb1b7364ca97757e2fca981541b69bfbdfc5dc054
+§5.6 Raghav's ephemeral public key: b8a423f648667a7f73a456a3330b2fa04ac849caadaeccf5d6ecfa080254d106
+§5.8 the clock reading: 400000006b1de00a00000000
+§5.8 mac1's key, Hash("mac1----" ‖ Raghav's public key): 905a3abcbeed7dd2169399350ff38b0ca6164d604225a53c54678d01c71150ab
+§5.8 letter 1, 148 bytes, type 1:
+§5.8     0 type (1): 01
+§5.8     1 reserved (3): 000000
+§5.8     4 sender index (4): fd3ac3b8
+§5.8     8 ephemeral (32): 8b3bd910d89adb435a5495cbb1b7364ca97757e2fca981541b69bfbdfc5dc054
+§5.8    40 static, sealed (48): 08a0c54935bc11983409ac43167630f8303b36f4af6e1c1ea6b8ea800c5d4046ab4b261751a7f6bb5d6874853209d3c4
+§5.8    88 timestamp, sealed (28): 6f8bd828ccffedca17a0cf1f5f2942a735e23219e3d2c000083f73e5
+§5.8   116 mac1 (16): c3864181dd058d6e26e64bad5122417b
+§5.8   132 mac2 (16): 00000000000000000000000000000000
+§5.8 Raghav opened: Ira's static key matches, clock 400000006b1de00a00000000
+§5.9 letter 2, 92 bytes, type 2:
+§5.9     0 type (1): 02
+§5.9     1 reserved (3): 000000
+§5.9     4 sender index (4): 75c66733
+§5.9     8 receiver index (4): fd3ac3b8
+§5.9    12 ephemeral (32): b8a423f648667a7f73a456a3330b2fa04ac849caadaeccf5d6ecfa080254d106
+§5.9    44 empty, sealed (16): ea9cd587236ae22763c5c2dc097ce193
+§5.9    60 mac1 (16): b05cc19da8215b6e3adc9299f41bf8f3
+§5.9    76 mac2 (16): 00000000000000000000000000000000
+§5.9 Ira's send key:       1ab0ea20c156596d82c0ba8b274404cdbbb146bf9d2413c5379d1c34f8e0b46f
+§5.9 Raghav's receive key: 1ab0ea20c156596d82c0ba8b274404cdbbb146bf9d2413c5379d1c34f8e0b46f
+§5.9 Raghav's send key:    c1aab9adcc4b7500f148514efa4282b710aa2e2532e02565c041a8cca36eb101
+§5.9 Ira's receive key:    c1aab9adcc4b7500f148514efa4282b710aa2e2532e02565c041a8cca36eb101
+§5.9 both sides agree: yes
+§5.6 start: Hash(construction)                      ck 60e26dae  h 60e26dae
+§5.6 prologue                                       ck 60e26dae  h 2211b361
+§5.6 responder's static public key                  ck 60e26dae  h 09236fba
+§5.6 e: Ira's ephemeral public key                  ck f48a942b  h 7a346662
+§5.6 es: DH(Ira's ephemeral, Raghav's static)       ck 232e89ba  h 7a346662
+§5.6 s: Ira's static public key, sealed             ck 232e89ba  h 575a0998
+§5.6 ss: DH(Ira's static, Raghav's static)          ck 9b2e1435  h 575a0998
+§5.6 payload, sealed                                ck 9b2e1435  h 4fd5d899
+§5.6 e: Raghav's ephemeral public key               ck c0de1a9d  h 0cfad0b4
+§5.6 ee: DH(Ira's ephemeral, Raghav's ephemeral)    ck ae29e99c  h 0cfad0b4
+§5.6 se: DH(Ira's static, Raghav's ephemeral)       ck 64662a23  h 0cfad0b4
+§5.6 the extra lock slot                            ck f71d5b7b  h 47d524f0
+§5.6 payload, opened                                ck f71d5b7b  h 8a8c72ab
+§5.6 Hash(construction) in full: 60e26daef327efc02ec335e2a025d2d016eb4206f87277f52d38d1988b78cd36
+§5.14 with the kept ephemeral: letter 1 rebuilt yes, letter 2 opens yes, Ira's send key recomputed yes
+§5.14 without it: letter 2 opens no; with Raghav's static key the thief reads letter 1's sender Ira and clock 400000006b1de00a00000000

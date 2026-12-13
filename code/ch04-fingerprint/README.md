@@ -39,46 +39,35 @@ In the lab VM, from `vpn-book/code` (after `git checkout ch04` and
 `cargo build --release`, as yourself). `netns.sh up` always stops every pouch
 and removes the machines first, so running it again is a clean restart. Start
 `tcpdump` (Ekta's view, in a second VM shell) after `up`, never before: `up`
-removes the cable it listens on. The steps are numbered; the chapter names them.
+removes the cable it listens on.
 
 ```
-# Step 1 (the opening's wall): chapter 3's tunnel, started twice.
+# The opening's wall: chapter 3's tunnel, started twice.
 sudo sh ch03-seal/netns.sh up
 sudo ip netns exec ira tcpdump -n -X -c 1 -i eth0 udp port 7701   # second shell
 sudo ip netns exec ira ping -c 1 10.9.0.2
 sudo sh ch03-seal/netns.sh up            # again: then the same tcpdump and ping
 
-# Step 2 (4.7): wireguard-go's own KDF test. Once, on the Mac, from the
-# vpn-book folder: sh code/lab/setup.sh wggo (builds wireguard-go in the VM).
-(cd ~/referees/wireguard-go && go test -run TestKDF -v ./device/)
-
-# Step 3 (4.10): one secret, a new salt at each start.
+# Section 4.10: one secret, a new salt at each start.
 sudo sh ch04-fingerprint/netns.sh up
 sudo ip netns exec ira ping -c 3 10.9.0.2
 cat /tmp/pouch-ch04/ira.txt /tmp/pouch-ch04/raghav.txt     # the two logs
 
-# Step 4 (4.10): the restart, twice: up, then Ekta's capture, then one ping.
+# The restart, twice: up, then Ekta's capture, then one ping.
 sudo sh ch04-fingerprint/netns.sh up
 sudo ip netns exec ira tcpdump -n -X -c 1 -i eth0 udp port 7701   # second shell
 sudo ip netns exec ira ping -c 1 10.9.0.2
 
-# Step 5 (4.10): Manav sets the salt's first byte to 0x00, in this order: up,
-# his relay (it keeps running), then the ping from the other shell.
+# Manav sets the salt's first byte to 0x00, in this order: up, his relay
+# (it keeps running), then the ping from the other shell.
 sudo env IRA_PEER=192.0.2.3:7702 sh ch04-fingerprint/netns.sh up
 sudo ip netns exec manav ./target/release/pouch tamper --on 192.0.2.3:7702 --to 192.0.2.2:7701 --set 0=00
 sudo ip netns exec ira ping -c 2 10.9.0.2                          # second shell
 cat /tmp/pouch-ch04/raghav.txt                                     # "the seal does not fit"
 
-# Step 6 (4.9): the biggest packet the TUN takes, 1,432 bytes: ping's -s
-# counts only its data, and adds 8 + 20 bytes of headers: 1,404 + 28 = 1,432.
+# The biggest packet the TUN takes, 1,432 bytes: a 1,500-byte card on the cable.
 sudo sh ch04-fingerprint/netns.sh up
 sudo ip netns exec ira ping -c 1 -s 1404 10.9.0.2
-
-# Step 7 (4.11): one ping, timed on both machines' TUN and cable.
-sudo sh ch04-fingerprint/netns.sh up
-sudo ip netns exec ira tcpdump -n -tt -i any -c 4 'icmp or udp'      # second shell
-sudo ip netns exec raghav tcpdump -n -tt -i any -c 4 'icmp or udp'   # third shell
-sudo ip netns exec ira ping -c 1 10.9.0.2
 
 sudo sh ch04-fingerprint/netns.sh down
 ```

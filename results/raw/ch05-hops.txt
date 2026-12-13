@@ -1,0 +1,18 @@
+# pouch-lab$ sudo ip netns exec ira tcpdump -n -tt -c 2 -i eth0 udp port 51820 (and the same in raghav), during first light
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+## hops-ira.txt
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+1797146518.511854 IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 148
+1797146518.512100 IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 92
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel
+## hops-raghav.txt
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+1797146518.511856 IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 148
+1797146518.512097 IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 92
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel

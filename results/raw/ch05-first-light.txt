@@ -1,0 +1,32 @@
+# pouch-lab$ sudo sh ch05-handshake/netns.sh first-light; sudo ip netns exec raghav wg show wg0; the kernel's log (dmesg, dynamic debug on)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+## first-up.txt
+raghav# ip link add wg0 type wireguard
+raghav# wg set wg0 listen-port 51820 private-key /dev/stdin peer CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+raghav# ip link set wg0 up
+## first-pouch.txt
+ira# pouch handshake --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key pouch.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= 
+Ira: my static public key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=; Raghav's 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+Ira: sent 148 bytes to 192.0.2.2:51820: type 1, reserved 3, sender index 4, ephemeral 32, static, sealed 48, timestamp, sealed 28, mac1 16, mac2 16
+  sender index 0xb8c33afd, clock 400000006b1de00a00000000
+Ekta saw: 192.0.2.1:51820 to 192.0.2.2:51820, 176 bytes on the wire, first byte 0x01: sender index 0xb8c33afd, 32 bytes of a fresh public key, then 76 sealed bytes and 32 of checks
+Ira got: 92 bytes from 192.0.2.2:51820, type 2: receiver index is ours, mac1 fits, Raghav's sealed empty payload opens
+Ekta saw: 192.0.2.2:51820 to 192.0.2.1:51820, 120 bytes on the wire, first byte 0x02: sender index 0x74be9a75, receiver index 0xb8c33afd, 32 bytes of a fresh public key, then 16 sealed bytes and 32 of checks
+Ira: two keys: send c449fa22..., receive db14cec1...; my index 0xb8c33afd, theirs 0x74be9a75
+Ira: handshake done in 473 µs (letter 1 built and sent in 123 µs)
+## first-wgshow.txt
+interface: wg0
+  public key: 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+  private key: (hidden)
+  listening port: 51820
+
+peer: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+  endpoint: 192.0.2.1:51820
+  allowed ips: (none)
+  transfer: 148 B received, 92 B sent
+## first-klog.txt
+wireguard: wg0: Interface created
+wireguard: wg0: Peer 17 created
+wireguard: wg0: Receiving handshake initiation from peer 17 (192.0.2.1:51820)
+wireguard: wg0: Sending handshake response to peer 17 (192.0.2.1:51820)
+wireguard: wg0: Keypair 55 created for peer 17

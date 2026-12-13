@@ -165,10 +165,8 @@ def main():
     # 4.3 abc, by hand: the block, the counter, the flag, G's first line
     m0 = struct.unpack("<I", b"abc\x00")[0]
     show("§4.3", "'abc' = 61 62 63, lowest byte first: m[0] = %s" % h8(m0))
-    show("§4.3", "the eight starting words: " + " ".join(h8(w) for w in IV))
-    show("§4.3", "v[0] = h[0] = %s; v[4] = h[4] = the fifth starting word, %s" % (h8(IV[0] ^ 0x01010020), h8(IV[4])))
-    show("§4.3", "v[12] = the fifth starting word ^ t = 0x510E527F ^ 3 = %s" % h8(IV[4] ^ 3))
-    show("§4.3", "v[14] = the seventh starting word, 0x1F83D9AB, flipped = %s" % h8(IV[6] ^ M32))
+    show("§4.3", "v[12] = 0x510E527F ^ 3 = %s" % h8(0x510E527F ^ 3))
+    show("§4.3", "v[14] = 0x1F83D9AB flipped = %s" % h8(0x1F83D9AB ^ M32))
     v0 = IV[0] ^ 0x01010020
     s = v0 + 0x510E527F + m0
     show("§4.3", "G's first line: v[0] = 0x6B08E647 + 0x510E527F + 0x00636261 = %s, fits in 32 bits: %s"

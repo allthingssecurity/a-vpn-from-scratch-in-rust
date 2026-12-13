@@ -1,0 +1,25 @@
+# cargo test -p pouch --test noise, and the unit tests of x25519, noise, messages, keys
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test the_keys_are_the_vectors ... ok
+test one_changed_byte_in_letter_1_is_refused ... ok
+test cacophony_ikpsk2_both_sides ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test keys::tests::seeded_is_the_same_every_time ... ok
+test messages::tests::sizes ... ok
+test messages::tests::the_clock_reading ... ok
+test x25519::tests::clamping ... ok
+test x25519::tests::rfc7748_5_2_a_million ... ignored, a million X25519s: cargo test --release -- --ignored
+test x25519::tests::two_to_the_255_is_19 ... ok
+test x25519::tests::field_arithmetic ... ok
+test keys::tests::base64_both_ways ... ok
+test x25519::tests::rfc7748_5_2 ... ok
+test x25519::tests::zero_is_refused ... ok
+test x25519::tests::rfc7748_6_1 ... ok
+test messages::tests::mac1_is_checked_first ... ok
+test noise::tests::a_different_prologue_does_not_open ... ok
+test noise::tests::a_wrong_responder_key_does_not_open ... ok
+test noise::tests::both_sides_end_with_the_same_keys ... ok
+test messages::tests::a_whole_handshake ... ok
+test x25519::tests::rfc7748_5_2_iterated ... ok
+test result: ok. 16 passed; 0 failed; 1 ignored; 0 measured; 32 filtered out; finished in 1.36s

@@ -1,0 +1,12 @@
+# pouch-lab$ sudo sh ch05-handshake/netns.sh timing (21 handshakes, 100 ms apart)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, 2026-12-13
+ira# pouch handshake --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key pouch.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --count 21
+Ira: my static public key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=; Raghav's 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+Ira: sent 148 bytes to 192.0.2.2:51820: type 1, reserved 3, sender index 4, ephemeral 32, static, sealed 48, timestamp, sealed 28, mac1 16, mac2 16
+  sender index 0xb8c33afd, clock 400000006b1de00a00000000
+Ekta saw: 192.0.2.1:51820 to 192.0.2.2:51820, 176 bytes on the wire, first byte 0x01: sender index 0xb8c33afd, 32 bytes of a fresh public key, then 76 sealed bytes and 32 of checks
+Ira got: 92 bytes from 192.0.2.2:51820, type 2: receiver index is ours, mac1 fits, Raghav's sealed empty payload opens
+Ekta saw: 192.0.2.2:51820 to 192.0.2.1:51820, 120 bytes on the wire, first byte 0x02: sender index 0xdb7f8887, receiver index 0xb8c33afd, 32 bytes of a fresh public key, then 16 sealed bytes and 32 of checks
+Ira: two keys: send 54d199fe..., receive bffa1a9d...; my index 0xb8c33afd, theirs 0xdb7f8887
+Ira: handshake done in 320 µs (letter 1 built and sent in 218 µs)
+Ira: 21 handshakes, 21 answered: median 296 µs, fastest 266 µs, slowest 382 µs
