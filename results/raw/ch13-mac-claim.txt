@@ -1,0 +1,10 @@
+# cargo run -q --release -- relay-claim --relay 127.0.0.1:7704 --relay-key cftJolhKq83gqmb872Oczjt1Ed9ewzi7ibrbd5uLNTQ= --claim 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --for 2
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+   0.000 s  Manav: told the relay 127.0.0.1:7704: I am 2XfeuJDo...
+   0.001 s  Manav: got a challenge of 32 bytes; answered with a proof made from his own private key
+   0.001 s  Manav: refused by the relay: 'the proof does not fit that key'
+   0.001 s  Manav: 0 letters meant for 2XfeuJDo... came to him
+--- Tanvi's relay, in the other terminal
+   0.000 s  Tanvi's relay: listening on TCP 127.0.0.1:7704, key cftJolhK... (pouch 0.13.0)
+   0.475 s  Tanvi's relay: 127.0.0.1:49919 says it is 2XfeuJDo...; sent a challenge
+   0.476 s  Tanvi's relay: 127.0.0.1:49919: refused 2XfeuJDo...: the proof does not fit that key; closed

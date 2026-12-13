@@ -100,6 +100,10 @@ pub mod stun;
 /// the knocking habit.
 pub mod punch;
 
+/// Chapter 13: Tanvi's relay over TCP: frames with a length prefix, the
+/// key check (a challenge and a proof), and trying the direct way again.
+pub mod relay;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

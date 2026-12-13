@@ -1,0 +1,21 @@
+# pouch-lab$ sudo sh ch13-relay/netns.sh measure 3
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, iperf 3.20, wireguard-tools 1.0.20250521-1ubuntu1, 2026-12-13
+raghav# pouch up --config ch13-relay/raghav.conf --name pouch0 --on 192.168.1.10:51820 --stun 192.0.2.50:3478 --stun 192.0.2.51:3478 --meet 192.0.2.50:3479
+ira# pouch up --config ch13-relay/ira.conf --name pouch0 --who Ira --on 172.16.5.10:51820 --stun 192.0.2.50:3478 --stun 192.0.2.51:3478 --meet 192.0.2.50:3479
+--- direct: ping -c 20 -i 0.2 10.9.0.2
+20 packets transmitted, 20 received, 0% packet loss, time 3948ms
+rtt min/avg/max/mdev = 0.135/0.193/0.407/0.056 ms
+direct, iperf3 -t 5, run 1: 1662 Mbit/s, 1390 resent
+direct, iperf3 -t 5, run 2: 1630 Mbit/s, 1336 resent
+direct, iperf3 -t 5, run 3: 1614 Mbit/s, 1389 resent
+   3.802 s  Ira: peer Raghav (2XfeuJDo...), AllowedIPs 10.9.0.2/32, endpoint 198.51.100.7:51820
+raghav# pouch up --config ch13-relay/raghav.conf --name pouch0 --on 192.168.1.10:51820 --relay 192.0.2.50:443 --relay-key cftJolhKq83gqmb872Oczjt1Ed9ewzi7ibrbd5uLNTQ= --relay-always
+ira# pouch up --config ch13-relay/ira.conf --name pouch0 --who Ira --on 172.16.5.10:51820 --relay 192.0.2.50:443 --relay-key cftJolhKq83gqmb872Oczjt1Ed9ewzi7ibrbd5uLNTQ= --relay-always
+--- relayed: ping -c 20 -i 0.2 10.9.0.2
+20 packets transmitted, 20 received, 0% packet loss, time 3950ms
+rtt min/avg/max/mdev = 0.273/0.403/0.866/0.115 ms
+relayed, iperf3 -t 5, run 1: 826 Mbit/s, 701 resent
+relayed, iperf3 -t 5, run 2: 792 Mbit/s, 501 resent
+relayed, iperf3 -t 5, run 3: 856 Mbit/s, 521 resent
+   0.000 s  Ira: quick fix: always the relay: Raghav goes through Tanvi's relay 192.0.2.50:443, endpoint relay:2XfeuJDo...
+   0.000 s  Ira: peer Raghav (2XfeuJDo...), AllowedIPs 10.9.0.2/32, endpoint relay:2XfeuJDo...

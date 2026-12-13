@@ -42,6 +42,13 @@
 //!                             chapter 12: before the tunnel, learn our
 //!                             outside address, hear the peer's from the
 //!                             meeting point, and knock (punch_cmd.rs)
+//!   [--relay IP:PORT --relay-key B64] [--relay-always]
+//!   [--retry-direct SECONDS]  chapter 13: if no knock gets through (or
+//!                             STUN gets no answer), the first peer goes
+//!                             through Tanvi's relay over TCP; while it
+//!                             does, try the direct way again every
+//!                             SECONDS (20); --relay-always is Raghav's
+//!                             quick fix: never try direct (relay_cmd.rs)
 //! Chapter 12: a peer's PersistentKeepalive (config file): an empty
 //! letter after that many seconds with no sealed letter either way.
 //!
@@ -59,14 +66,17 @@ use pouch::keys::{Random, unbase64};
 use pouch::messages;
 use pouch::noise::{Initiator, KeyPair};
 use pouch::packet;
+use pouch::relay::{Retry, Where};
 use pouch::replay::Verdict;
 use pouch::routing::{self, Prefix, Table};
+use pouch::stun;
 use pouch::timers::{Action, Clocks, Keys, Slot, Slots, Timers};
 use pouch::transport::{self, TRANSPORT};
 use pouch::tun::{self, Tun};
 
 use crate::handshake_cmd::{ekta, hexs, read_key, short};
 use crate::punch_cmd::{self, Plan};
+use crate::relay_cmd::{Link, RelayPlan};
 
 /// The biggest packet the TUN takes (chapter 9): 1,500 on the cable,
 /// minus 40 of IPv6 header (the bigger of the two), 8 of UDP and the
@@ -146,6 +156,8 @@ struct Live {
     under: bool,
     /// The tally at the last once-a-second line under load.
     shown: (u64, u64, u64, u64, u64),
+    /// Chapter 13: trying the direct way again, while relayed.
+    retry: Option<Retry>,
 }
 
 /// A peer as the command line or the config file gives it.
@@ -183,6 +195,8 @@ struct Opts {
     workers: usize,
     /// Chapter 12: STUN, the meeting point and the knocks.
     plan: Plan,
+    /// Chapter 13: Tanvi's relay, for when no knock gets through.
+    relay: Option<RelayPlan>,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -197,6 +211,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     let mut quick_roam_any = false;
     let (mut batch, mut workers) = (BATCH, 1);
     let mut plan = Plan::new();
+    let (mut relay_at, mut relay_key, mut always) = (None, None, false);
+    let mut retry = 20u64;
     let addr = |s: &str| -> Result<SocketAddr, String> {
         s.parse().map_err(|_| format!("'{s}' is not IP:PORT"))
     };
@@ -236,8 +252,15 @@ fn parse(args: &[String]) -> Result<Opts, String> {
                 workers = val()?.parse().map_err(|_| "--workers N")?;
                 workers = workers.clamp(1, 16);
             }
-            "--stun" | "--meet" | "--knocks" | "--knock-every" | "--linger" => {
+            "--stun" | "--meet" | "--knocks" | "--knock-every" | "--linger"
+            | "--meet-wait" => {
                 plan.take(a, val()?)?;
+            }
+            "--relay" => relay_at = Some(addr(val()?)?),
+            "--relay-key" => relay_key = Some(unbase64(val()?)?),
+            "--relay-always" => always = true,
+            "--retry-direct" => {
+                retry = val()?.parse().map_err(|_| "--retry-direct S")?
             }
             other => return Err(format!("up: unknown '{other}'")),
         }
@@ -278,6 +301,20 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             (key.ok_or("--key FILE is needed")?, vec![one], None)
         }
     };
+    let relay = match (relay_at, relay_key) {
+        (Some(at), Some(key)) => Some(RelayPlan {
+            at,
+            key,
+            always,
+            retry: retry * 1000,
+        }),
+        (None, None) if !always => None,
+        _ => {
+            return Err(
+                "--relay IP:PORT and --relay-key B64 go together".into()
+            );
+        }
+    };
     Ok(Opts {
         on: on.ok_or("--on IP:PORT is needed")?,
         peers,
@@ -301,6 +338,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         batch,
         workers,
         plan,
+        relay,
     })
 }
 
@@ -313,6 +351,8 @@ struct Ctx<'a> {
     base: Option<u64>,
     me: &'static str,
     got: &'static str,
+    /// Chapter 13: the relay client, and each peer's stand-in.
+    link: Option<&'a Link>,
 }
 
 impl Ctx<'_> {
@@ -337,9 +377,24 @@ impl Ctx<'_> {
         }
     }
 
+    /// One line of the log. Chapter 13: a stand-in's address is shown
+    /// as the key it stands for, "relay:KEY...", and the relay client
+    /// prints what the watchers see of those letters, so the tunnel's
+    /// own "Ekta saw" line for them is left out.
     fn say(&self, line: impl AsRef<str>) {
+        let mut line = line.as_ref().to_string();
+        for (_, a) in self.link.map_or(&[][..], |l| &l.stand_ins[..]) {
+            let s = a.to_string();
+            if line.contains(&s) {
+                if line.starts_with("Ekta saw") {
+                    return;
+                }
+                let label = self.link.and_then(|l| l.label(*a));
+                line = line.replace(&s, &label.unwrap_or(s.clone()));
+            }
+        }
         let t = self.start.elapsed().as_secs_f64();
-        println!("{t:8.3} s  {}", line.as_ref());
+        println!("{t:8.3} s  {line}");
     }
 
     fn got(&self) -> &'static str {
@@ -399,12 +454,24 @@ pub fn up(args: &[String]) -> Result<(), String> {
         Ok(s) => Some(s.parse().map_err(|_| format!("POUCH_NOW: '{s}'"))?),
         Err(_) => None,
     };
+    let start = Instant::now();
+    // Chapter 13: connect to Tanvi's relay first, so letters can come
+    // through it from the start.
+    let link = match &o.relay {
+        Some(plan) => {
+            let on = sock.local_addr().map_err(|e| e.to_string())?;
+            let keys: Vec<[u8; 32]> = o.peers.iter().map(|p| p.key).collect();
+            Some(Link::start(plan, &o.key, me, on, &keys, start)?)
+        }
+        None => None,
+    };
     let cx = Ctx {
         o: &o,
         sock: &sock,
-        start: Instant::now(),
+        start,
         base,
         me,
+        link: link.as_ref(),
         got: if me == "Raghav" {
             "Raghav's box got"
         } else {
@@ -455,12 +522,65 @@ pub fn up(args: &[String]) -> Result<(), String> {
     // knock, before any tunnel letter (the same socket, the same port).
     let mut found = None;
     let mut early = vec![];
-    if o.plan.meet.is_some() {
+    let always = o.relay.as_ref().is_some_and(|r| r.always);
+    let (mut direct, mut why) = (true, "no knock got through");
+    if o.plan.meet.is_some() && !always {
         let say = |line: String| cx.say(line);
-        let at = punch_cmd::find_peer(&sock, &o.plan, me, peer_names[0], &say)?;
-        let k = punch_cmd::knock(&sock, at, &o.plan, me, peer_names[0], &say)?;
-        found = Some(at);
-        early = k.early;
+        let tried =
+            punch_cmd::find_peer(&sock, &o.plan, me, peer_names[0], &say)
+                .and_then(|at| {
+                    punch_cmd::knock(
+                        &sock,
+                        at,
+                        &o.plan,
+                        me,
+                        peer_names[0],
+                        &say,
+                    )
+                    .map(|k| (at, k))
+                });
+        match tried {
+            Ok((at, k)) => {
+                direct = k.answered > 0;
+                found = Some(at);
+                early = k.early;
+            }
+            Err(e) if link.is_some() => {
+                cx.say(format!("{me}: no direct way: {e}"));
+                (direct, why) = (false, "no direct way");
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    // A STUN question or a meeting point that got no answer leaves the
+    // socket with a short read timeout; the tunnel reads without one.
+    sock.set_read_timeout(None).map_err(|e| e.to_string())?;
+    // Chapter 13: try direct first; if no knock was answered, the first
+    // peer goes through the relay, and the direct way is tried again.
+    let mut retry = None;
+    if let (Some(l), Some(r)) = (&link, &o.relay)
+        && (!direct || always)
+    {
+        found = l.stand_in(&o.peers[0].key);
+        cx.say(format!(
+            "{me}: {}: {} goes through Tanvi's relay {}, endpoint {}",
+            if always {
+                "quick fix: always the relay"
+            } else {
+                why
+            },
+            peer_names[0],
+            l.at,
+            l.label(found.expect("a stand-in for every peer"))
+                .unwrap_or_default()
+        ));
+        if !always && o.plan.meet.is_some() && !o.plan.stun.is_empty() {
+            retry = Some(Retry::new(r.retry, cx.now()));
+            cx.say(format!(
+                "{me}: will try the direct way again every {} s",
+                r.retry / 1000
+            ));
+        }
     }
     let mut checker = Checker::new(&o.key.public);
     checker.ip_only = o.quick_ip_only;
@@ -508,6 +628,7 @@ pub fn up(args: &[String]) -> Result<(), String> {
         });
     }
     let live = Mutex::new(Live {
+        retry,
         peers,
         table,
         rng: Random::from_env(match me {
@@ -761,7 +882,75 @@ fn clock(cx: &Ctx, live: &Mutex<Live>) -> Result<(), String> {
         for i in 0..l.peers.len() {
             tick(cx, &mut l, i, now)?;
         }
+        retry_tick(cx, &mut l, now);
     }
+}
+
+/// Chapter 13: where the retry asks and knocks, from the plan.
+fn retry_where(cx: &Ctx, l: &Live) -> Option<Where<'static>> {
+    Some(Where {
+        stun: *cx.o.plan.stun.first()?,
+        meet: cx.o.plan.meet?,
+        me: cx.me,
+        want: l.peers.first()?.name,
+    })
+}
+
+/// Chapter 13: while the first peer is relayed, the next small letter
+/// of the direct try, if one is due.
+fn retry_tick(cx: &Ctx, l: &mut Live, now: u64) {
+    let mut id = [0u8; 12];
+    l.rng.fill(&mut id);
+    let Some(w) = retry_where(cx, l) else { return };
+    let Some(r) = l.retry.as_mut() else { return };
+    let me = w.me;
+    if let Some((msg, to, why)) = r.due(now, id, &w) {
+        let _ = cx.sock.send_to(&msg, to);
+        cx.say(format!(
+            "{me}: the direct way again, {why}: {} bytes to {to}",
+            msg.len()
+        ));
+    }
+}
+
+/// Chapter 13: a STUN answer or a meeting point's line, while the
+/// retry runs, is its next step. True: it was one of those.
+fn direct_again(
+    cx: &Ctx,
+    live: &Mutex<Live>,
+    msg: &[u8],
+    from: SocketAddr,
+) -> bool {
+    let mut g = live.lock().unwrap();
+    let l = &mut *g;
+    let Some(w) = retry_where(cx, l) else {
+        return false;
+    };
+    let Some(r) = l.retry.as_mut() else {
+        return false;
+    };
+    let me = w.me;
+    let ours = from == w.meet
+        || stun::parse(msg).is_ok_and(|m| m.kind == stun::BINDING_RESPONSE);
+    if !ours {
+        return false;
+    }
+    let (out, through) = r.heard(msg, from, cx.now(), &w);
+    if let Some((m, to, why)) = out {
+        let _ = cx.sock.send_to(&m, to);
+        cx.say(format!(
+            "{me}: the direct way again, {why}: {} bytes to {to}",
+            m.len()
+        ));
+    }
+    if let Some(at) = through {
+        cx.say(format!(
+            "{me}: a knock to {at} was answered: the hole is open"
+        ));
+        roam(cx, l, 0, at, "a knock got through");
+        l.retry = None;
+    }
+    true
 }
 
 /// One peer's timers, at `now`.
@@ -1118,6 +1307,7 @@ fn inward(cx: &Ctx, dev: &Tun, live: &Mutex<Live>) -> Result<(), String> {
             let msg = &bufs[b][..len];
             let job = match msg.first() {
                 Some(&TRANSPORT) => find_keys(cx, live, msg, from),
+                _ if direct_again(cx, live, msg, from) => None,
                 _ if punch_cmd::late_knock(
                     cx.sock,
                     msg,
@@ -1405,11 +1595,24 @@ fn judge(
 }
 
 /// Chapter 9: peer `i`'s letters now come from `from`; replies go there.
+/// Chapter 13: a direct endpoint is kept when a letter comes through the
+/// relay (both ways may carry letters for a moment while the other side
+/// moves), and a direct letter ends the retrying.
 fn roam(cx: &Ctx, l: &mut Live, i: usize, from: SocketAddr, why: &str) {
     let p = &mut l.peers[i];
     if p.endpoint == Some(from) {
         return;
     }
+    if let (Some(link), Some(now_at)) = (cx.link, p.endpoint) {
+        let relayed = |a| link.label(a).is_some();
+        if relayed(from) && !relayed(now_at) {
+            return;
+        }
+        if !relayed(from) && i == 0 {
+            l.retry = None;
+        }
+    }
+    let p = &mut l.peers[i];
     let old = p.endpoint.map_or("nowhere yet".into(), |e| e.to_string());
     p.endpoint = Some(from);
     l.tally.moves += 1;

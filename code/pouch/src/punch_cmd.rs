@@ -31,6 +31,8 @@ pub struct Plan {
     pub every: u64,
     /// How long to keep listening after the last knock, in ms.
     pub linger: u64,
+    /// Chapter 13: how long to wait for the meeting point, in ms.
+    pub meet_wait: u64,
 }
 
 impl Plan {
@@ -39,6 +41,7 @@ impl Plan {
             knocks: 15,
             every: 200,
             linger: 1000,
+            meet_wait: 30_000,
             ..Plan::default()
         }
     }
@@ -60,6 +63,9 @@ impl Plan {
             }
             "--linger" => {
                 self.linger = v.parse().map_err(|_| "--linger MS")?;
+            }
+            "--meet-wait" => {
+                self.meet_wait = v.parse().map_err(|_| "--meet-wait MS")?;
             }
             _ => return Ok(false),
         }
@@ -133,7 +139,7 @@ pub fn find_peer(
     let mut buf = [0u8; 1500];
     let mut tries = 0;
     loop {
-        if start.elapsed() > Duration::from_secs(30) {
+        if start.elapsed() > Duration::from_millis(plan.meet_wait) {
             return Err(format!("no answer from the meeting point {point}"));
         }
         sock.send_to(ask.as_bytes(), point)

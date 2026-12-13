@@ -22,9 +22,13 @@
 //! Chapter 12: `meet-server` and `punch`, and `up --meet`: a meeting
 //! point that tells two sides each other's outside address, and the
 //! knocks that open both gates at once (punch_cmd.rs, punch.rs).
+//! Chapter 13: `relay-server`, Tanvi's relay over TCP, `relay-claim`,
+//! Manav claiming a key he does not hold, and `up --relay` (relay.rs,
+//! relay_cmd.rs).
 
 mod handshake_cmd;
 mod punch_cmd;
+mod relay_cmd;
 mod stun_cmd;
 mod up_cmd;
 
@@ -69,7 +73,13 @@ const USAGE: &str = "usage:
   pouch punch     --on IP:PORT [--stun IP:PORT]... [--meet IP:PORT]
                   [--peer IP:PORT] --as NAME --with NAME [--knocks N]
                   [--knock-every MS] [--linger MS] [--wait-first MS]
-  pouch up        ... [--stun IP:PORT]... --meet IP:PORT [--knocks N]";
+  pouch up        ... [--stun IP:PORT]... --meet IP:PORT [--knocks N]
+                  [--relay IP:PORT --relay-key B64] [--relay-always]
+                  [--retry-direct SECONDS]
+  pouch relay-server --on IP:PORT --key FILE [--as NAME]
+                  [--quick-fix-no-check]
+  pouch relay-claim --relay IP:PORT --relay-key B64 --claim B64
+                  [--as NAME] [--for SECONDS]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
 const IRA_PORT: u16 = 7700;
@@ -110,6 +120,8 @@ fn main() -> ExitCode {
         Some("stun") => stun_cmd::client(&args[1..]),
         Some("meet-server") => punch_cmd::meet_server(&args[1..]),
         Some("punch") => punch_cmd::punch(&args[1..]),
+        Some("relay-server") => relay_cmd::server(&args[1..]),
+        Some("relay-claim") => relay_cmd::claim(&args[1..]),
         Some(other) => Err(format!("unknown command '{other}'\n{USAGE}")),
         None => Err(format!("no command given\n{USAGE}")),
     };

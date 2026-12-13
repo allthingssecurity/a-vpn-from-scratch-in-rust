@@ -1,0 +1,31 @@
+# pouch-lab$ sudo sh ch13-relay/netns.sh manav
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, iperf 3.20, wireguard-tools 1.0.20250521-1ubuntu1, 2026-12-13
+--- Tanvi's relay checks every key
+raghav# pouch up --config ch13-relay/raghav.conf --name pouch0 --on 192.168.1.10:51820 --relay 192.0.2.50:443 --relay-key cftJolhKq83gqmb872Oczjt1Ed9ewzi7ibrbd5uLNTQ= --relay-always
+ira# pouch up --config ch13-relay/ira.conf --name pouch0 --who Ira --on 172.16.5.10:51820 --relay 192.0.2.50:443 --relay-key cftJolhKq83gqmb872Oczjt1Ed9ewzi7ibrbd5uLNTQ= --relay-always
+ira# ping -c 3 -i 0.5 10.9.0.2
+3 packets transmitted, 2 received, 33.3333% packet loss, time 1011ms
+manav# pouch relay-claim --relay 192.0.2.50:443 --relay-key cftJolhKq83gqmb872Oczjt1Ed9ewzi7ibrbd5uLNTQ= --claim 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --for 6
+ira# ping -c 3 -i 0.5 10.9.0.2
+3 packets transmitted, 3 received, 0% packet loss, time 1008ms
+--- Manav
+   0.000 s  Manav: told the relay 192.0.2.50:443: I am 2XfeuJDo...
+   0.000 s  Manav: got a challenge of 32 bytes; answered with a proof made from his own private key
+   0.000 s  Manav: refused by the relay: 'the proof does not fit that key'
+   0.000 s  Manav: 0 letters meant for 2XfeuJDo... came to him
+--- Tanvi's relay's log
+   0.000 s  Tanvi's relay: listening on TCP 192.0.2.50:443, key cftJolhK... (pouch 0.13.0)
+   0.303 s  Tanvi's relay: 198.51.100.7:52978 says it is 2XfeuJDo...; sent a challenge
+   0.304 s  Tanvi's relay: 198.51.100.7:52978: 2XfeuJDo... proved it holds the private key; letters for it now go to this connection
+   0.816 s  Tanvi's relay: 203.0.113.20:34924 says it is CkrMVJkr...; sent a challenge
+   0.817 s  Tanvi's relay: 203.0.113.20:34924: CkrMVJkr... proved it holds the private key; letters for it now go to this connection
+   6.826 s  Tanvi saw: 183 bytes from CkrMVJkr... (203.0.113.20:34924) for 2XfeuJDo..., a letter of 148 bytes, first byte 0x01: forwarded
+   6.826 s  Tanvi saw: 127 bytes from 2XfeuJDo... (198.51.100.7:52978) for CkrMVJkr..., a letter of 92 bytes, first byte 0x02: forwarded
+   6.826 s  Tanvi saw: 67 bytes from CkrMVJkr... (203.0.113.20:34924) for 2XfeuJDo..., a letter of 32 bytes, first byte 0x04: forwarded
+   7.333 s  Tanvi saw: 163 bytes from CkrMVJkr... (203.0.113.20:34924) for 2XfeuJDo..., a letter of 128 bytes, first byte 0x04: forwarded
+   7.333 s  Tanvi saw: 163 bytes from 2XfeuJDo... (198.51.100.7:52978) for CkrMVJkr..., a letter of 128 bytes, first byte 0x04: forwarded
+   7.836 s  Tanvi saw: 163 bytes from 2XfeuJDo... (198.51.100.7:52978) for CkrMVJkr..., a letter of 128 bytes, first byte 0x04: forwarded
+   8.339 s  Tanvi's relay: 203.0.113.20:57558 says it is 2XfeuJDo...; sent a challenge
+   8.339 s  Tanvi's relay: 203.0.113.20:57558: refused 2XfeuJDo...: the proof does not fit that key; closed
+  10.003 s  Tanvi's relay: so far 6 letters, 692 bytes, from CkrMVJkr... to 2XfeuJDo...
+  10.003 s  Tanvi's relay: so far 5 letters, 604 bytes, from 2XfeuJDo... to CkrMVJkr...
