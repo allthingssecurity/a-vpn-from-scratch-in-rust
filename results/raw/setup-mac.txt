@@ -1,0 +1,94 @@
+# Before you start: each step checked on the author's Mac, 2026-12-13, as the normal user (no sudo on the Mac)
+# the Mac: macOS 27.2.1, Apple M4 Pro, arm64
+$ xcode-select -p
+/Library/Developer/CommandLineTools
+$ git --version
+git version 2.54.0 (Apple Git-157)
+$ python3 --version
+Python 3.15.2
+$ rustup --version
+rustup 1.29.3 (edbc831ce 2026-11-02)
+$ brew --version
+Homebrew 7.0.21-36-g9e3fd98
+$ limactl --version
+limactl version 2.2.0
+$ wg --version
+wireguard-tools v1.0.20260223 - https://git.zx2c4.com/wireguard-tools/
+$ wireguard-go --version
+wireguard-go v0.0.20250522
+
+Userspace WireGuard daemon for darwin-arm64.
+Information available at https://www.wireguard.com.
+Copyright (C) Jason A. Donenfeld <Jason@zx2c4.com>.
+$ brew list --versions lima wireguard-tools wireguard-go bash
+bash 5.3.20
+lima 2.2.0
+wireguard-go 0.0.20250522
+wireguard-tools 1.0.20260223
+$ du -sh (wireguard-tools, wireguard-go, bash in the Cellar)
+196K wireguard-tools
+3.0M wireguard-go
+13M bash
+# a fresh clone of the book (from the local repository: the public one was not published yet), then:
+$ git checkout ch01
+Note: switching to 'ch01'.
+$ cd code && cargo --version   (rust-toolchain.toml picks the pinned toolchain)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+rustc 1.100.1 (20ddd0171 2026-11-25)
+$ cargo run -q --release -- --version
+pouch 0.1.0
+$ cargo test -q (summary lines)
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 13 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.36s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ sh lab/setup.sh   (the mac part: checks only, installs nothing)
+setup: ok      git version 2.54.0 (Apple Git-157)
+setup: ok      python3 3.15
+setup: ok      rustup (rustup 1.29.3 (edbc831ce 2026-11-02)); code/ pins Rust 1.100.1
+setup: ok      limactl 2.2.0
+setup: ok      wireguard-tools v1.0.20260223, wireguard-go v0.0.20250522
+setup: done: mac
+$ sh lab/setup.sh --dry-run vm   (what it would do; the VM already exists)
+pouch-lab exists already: linux-box.sh start, or setup to reinstall
+would run: nice -n 10 ~/homebrew/bin/limactl start pouch-lab
+would run: nice -n 10 ~/homebrew/bin/limactl shell --workdir / pouch-lab env RUST=1.100.1 WG_GO_REPO=https://github.com/WireGuard/wireguard-go WG_GO_COMMIT=b3bc704ef0ee21a36298601a9e1e5ff90377ac52 WG_APPARMOR_DAC=0 sh vpn-book/code/lab/inside-lab-vm-setup.sh base referee versions
+setup: done: vm
+$ sh code/lab/setup.sh vm   (run once from the main checkout, 2026-12-13; the log's last lines)
+lab-vm: AppArmor: /etc/apparmor.d/local/wg written, profile wg reloaded
+os: Ubuntu 26.04 LTS (aarch64), kernel 7.0.0-28-generic
+rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+python: Python 3.14.4
+wg: wireguard-tools v1.0.20250521 - https://git.zx2c4.com/wireguard-tools/
+wireguard-go: not built (part wggo)
+setup: done: vm
+wall time: 1:12.91 total
+# afterwards Lima's port-forward rules were corrected (results/raw/warstories-ch01.md, story 1) and the VM restarted
+$ limactl shell pouch-lab ip -4 -brief address show lima0
+lima0            UP             192.168.64.2/24 metric 100 
+# inside the VM, a clone of the same commit (from a git bundle: the public repository was not published yet):
+pouch-lab$ git clone ... vpn-book && cd vpn-book && git checkout ch01 && cd code
+pouch-lab$ cargo run -q --release -- --version
+pouch 0.1.0
+rustc 1.100.1 (20ddd0171 2026-11-25)
+# the Mac, as the normal user: wireguard-go asked to make a utun without sudo (stopped after 3 s)
+$ wireguard-go -f utun
+ERROR: (utun) 2026/12/13 11:17:24 Failed to create TUN device: operation not permitted
+$ limactl list
+NAME         STATUS     SSH                VMTYPE    ARCH       CPUS    MEMORY    DISK     DIR
+pouch-lab    Running    127.0.0.1:58269    vz        aarch64    2       4GiB      12GiB    ~/.lima/pouch-lab
+vmm          Stopped    127.0.0.1:54929    vz        aarch64    2       1GiB      2GiB     ~/.lima/vmm
+# Lima's download cache: ubuntu-26.04-server-cloudimg-arm64.img (cloud-images release-20260720), 615630848 bytes, already cached from an earlier run, so the VM's creation above did not download it
+$ du -sh (Lima in the Cellar)
+78M lima
+$ du -sh ~/.lima/pouch-lab (after setup.sh vm and chapter 1's builds)
+3.5G
+$ du -sh /Library/Developer/CommandLineTools
+1.9G
+# Rust 1.100.1, minimal profile plus rustfmt and clippy (the set rust-toolchain.toml names), measured in the lab VM:
+pouch-lab$ du -sh ~/.rustup/toolchains/*
+527M

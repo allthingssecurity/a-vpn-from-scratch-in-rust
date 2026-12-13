@@ -1,0 +1,27 @@
+# pouch: a VPN built from scratch (a pouch: the sealed courier pouch that
+# travels inside an ordinary parcel; the postal staff read the parcel's
+# label, and nobody can open the pouch). One crate the book builds, and two
+# small copied crates, with no dependencies outside this workspace:
+#   pouch           the library the book builds, and its `pouch` command,
+#                   whose subcommands the chapters add. Its X25519
+#                   (src/x25519.rs) is copied unchanged from the TLS book's
+#                   veil (pouch/NOTE.md); chapter 5 teaches it again.
+#   vendor/veil     two small helpers from the same veil, copied unchanged:
+#                   the constant-time compare and random bytes from the OS,
+#                   which vendor/bedrock needs (vendor/NOTE.md)
+#   vendor/bedrock  ML-KEM (FIPS 203) and what it stands on, copied
+#                   unchanged from the PQ book's bedrock (vendor/NOTE.md),
+#                   for chapter 15's post-quantum pre-shared key
+# Both vendored crates are read only: built and tested, never reformatted.
+[workspace]
+resolver = "3"
+members = ["pouch", "vendor/veil", "vendor/bedrock"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+
+[profile.release]
+debug = "line-tables-only"

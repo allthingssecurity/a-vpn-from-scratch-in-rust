@@ -1,0 +1,259 @@
+//! The `pouch` command. Each chapter adds subcommands. Chapter 1: send a
+//! card, listen for cards, carry a card inside a card, and time a round
+//! trip. Plain UDP from the standard library; nothing is hidden.
+
+use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, ToSocketAddrs, UdpSocket};
+use std::process::ExitCode;
+use std::time::{Duration, Instant};
+
+use pouch::packet;
+
+const USAGE: &str = "usage:
+  pouch --version
+  pouch send      --to IP:PORT [--from-port P] TEXT
+  pouch carry     --to IP:PORT [--from-port P] [--inner FROM>TO] TEXT
+  pouch listen    --on IP:PORT [--count N] [--answer] [--quiet]
+  pouch roundtrip --to IP:PORT [--from-port P] [--count N]";
+
+/// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
+const IRA_PORT: u16 = 7700;
+
+/// Who sends from which flat number (code/lab/env.sh), for the output.
+fn who(port: u16) -> &'static str {
+    match port {
+        7700 => "Ira",
+        7701 => "Raghav",
+        7702 => "Manav",
+        _ => "sender",
+    }
+}
+/// The inner card's two ends: Ira's laptop and the press's PC, on the
+/// addresses the tunnel will use (code/lab/env.sh, TUNNEL_NET).
+const INNER: &str = "10.9.0.1:40000>10.9.0.2:9000";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let result = match args.first().map(String::as_str) {
+        Some("--version" | "-V") if args.len() == 1 => {
+            println!("pouch {}", pouch::VERSION);
+            Ok(())
+        }
+        Some("send") => send(&args[1..], false),
+        Some("carry") => send(&args[1..], true),
+        Some("listen") => listen(&args[1..]),
+        Some("roundtrip") => roundtrip(&args[1..]),
+        Some(other) => Err(format!("unknown command '{other}'\n{USAGE}")),
+        None => Err(format!("no command given\n{USAGE}")),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("pouch: error: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+/// `--name value` options, and the words left over.
+struct Opts {
+    pairs: Vec<(String, String)>,
+    flags: Vec<String>,
+    words: Vec<String>,
+}
+
+fn opts(args: &[String], with_value: &[&str]) -> Result<Opts, String> {
+    let mut o = Opts {
+        pairs: vec![],
+        flags: vec![],
+        words: vec![],
+    };
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if with_value.contains(&a.as_str()) {
+            let v = it.next().ok_or(format!("{a} needs a value"))?;
+            o.pairs.push((a.clone(), v.clone()));
+        } else if a.starts_with("--") {
+            o.flags.push(a.clone());
+        } else {
+            o.words.push(a.clone());
+        }
+    }
+    Ok(o)
+}
+
+impl Opts {
+    fn get(&self, name: &str) -> Option<&str> {
+        self.pairs
+            .iter()
+            .find(|p| p.0 == name)
+            .map(|p| p.1.as_str())
+    }
+    fn addr(&self, name: &str) -> Result<SocketAddr, String> {
+        let v = self.get(name).ok_or(format!("{name} IP:PORT is needed"))?;
+        v.to_socket_addrs()
+            .ok()
+            .and_then(|mut a| a.next())
+            .ok_or(format!("{name}: '{v}' is not IP:PORT"))
+    }
+    fn number<T: std::str::FromStr>(
+        &self,
+        name: &str,
+        or: T,
+    ) -> Result<T, String> {
+        match self.get(name) {
+            None => Ok(or),
+            Some(v) => v
+                .parse()
+                .map_err(|_| format!("{name}: '{v}' is not a number")),
+        }
+    }
+}
+
+/// The socket Ira sends from: her flat number on whichever of the Mac's
+/// addresses faces `to`. Asking the system for the route sends nothing;
+/// the socket listens only on that one address, never on all of them.
+fn sender(to: SocketAddr, port: u16) -> Result<UdpSocket, String> {
+    let ip = if to.ip().is_loopback() {
+        Ipv4Addr::LOCALHOST.into()
+    } else {
+        let probe = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
+            .and_then(|s| s.connect(to).map(|()| s))
+            .and_then(|s| s.local_addr())
+            .map_err(|e| format!("no route to {to}: {e}"))?;
+        probe.ip()
+    };
+    UdpSocket::bind((ip, port)).map_err(|e| format!("bind {ip}:{port}: {e}"))
+}
+
+fn send(args: &[String], carry: bool) -> Result<(), String> {
+    let o = opts(args, &["--to", "--from-port", "--inner"])?;
+    let to = o.addr("--to")?;
+    let text = o.words.join(" ");
+    if text.is_empty() {
+        return Err("nothing to send: give the TEXT".into());
+    }
+    let port = o.number("--from-port", IRA_PORT)?;
+    let name = who(port);
+    let card = if carry {
+        let inner = o.get("--inner").unwrap_or(INNER);
+        let (a, b) = inner
+            .split_once('>')
+            .ok_or(format!("--inner '{inner}' is not FROM>TO"))?;
+        let parse = |s: &str| -> Result<SocketAddrV4, String> {
+            s.parse()
+                .map_err(|_| format!("--inner: '{s}' is not IP:PORT"))
+        };
+        let card = packet::build(parse(a)?, parse(b)?, text.as_bytes());
+        println!("{name}: inner card {a} to {b}, {} bytes:", card.len());
+        for line in packet::hex_lines(&card) {
+            println!("  {line}");
+        }
+        card
+    } else {
+        text.into_bytes()
+    };
+    let sock = sender(to, port)?;
+    let from = sock.local_addr().map_err(|e| e.to_string())?;
+    sock.send_to(&card, to)
+        .map_err(|e| format!("send to {to}: {e}"))?;
+    let what = if carry { "it inside a card" } else { "a card" };
+    println!(
+        "{name}: sent {what} of {} bytes to {to} from {from}",
+        card.len()
+    );
+    // What anyone on the path reads: the outer card's two addresses, its
+    // size on the wire (20 + 8 + the card) and every byte inside it.
+    let wire = packet::IPV4_HEADER + packet::UDP_HEADER + card.len();
+    println!(
+        "Ekta saw: {from} to {to}, {wire} bytes on the wire, first byte \
+         {:#04x}, and every byte after it",
+        card[0]
+    );
+    Ok(())
+}
+
+fn listen(args: &[String]) -> Result<(), String> {
+    let o = opts(args, &["--on", "--count"])?;
+    let on = o.addr("--on")?;
+    let count: u64 = o.number("--count", 0)?;
+    let answer = o.flags.iter().any(|f| f == "--answer");
+    let quiet = o.flags.iter().any(|f| f == "--quiet");
+    let sock = UdpSocket::bind(on).map_err(|e| format!("bind {on}: {e}"))?;
+    println!("Raghav's box: listening on {on}");
+    let mut buf = [0u8; 65536];
+    let mut seen = 0u64;
+    while count == 0 || seen < count {
+        let (n, from) = sock.recv_from(&mut buf).map_err(|e| e.to_string())?;
+        seen += 1;
+        let card = &buf[..n];
+        if answer {
+            sock.send_to(card, from).map_err(|e| e.to_string())?;
+        }
+        if quiet {
+            continue;
+        }
+        println!("Raghav's box got: {n} bytes from {from}");
+        match packet::parse(card) {
+            Ok(inner) => {
+                println!(
+                    "  inner card: {} to {}, {} bytes, hops left {}, \
+                     checksum {:04x} ok",
+                    inner.from, inner.to, n, inner.ttl, inner.checksum
+                );
+                let text = String::from_utf8_lossy(&inner.payload);
+                println!("  inner text: {text}");
+            }
+            Err(why) => {
+                let text = String::from_utf8_lossy(card);
+                println!("  text: {text}");
+                if card.first() == Some(&0x45) {
+                    println!("  (not an inner card: {why})");
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Send small cards one at a time to a `listen --answer` and time each
+/// answer with the Mac's own clock. Only the round trip can be timed: the
+/// two machines' clocks are not the same clock.
+fn roundtrip(args: &[String]) -> Result<(), String> {
+    let o = opts(args, &["--to", "--from-port", "--count"])?;
+    let to = o.addr("--to")?;
+    let count: usize = o.number("--count", 100)?;
+    let sock = sender(to, o.number("--from-port", IRA_PORT)?)?;
+    sock.set_read_timeout(Some(Duration::from_secs(1)))
+        .map_err(|e| e.to_string())?;
+    let mut times = Vec::with_capacity(count);
+    let mut lost = 0;
+    let mut buf = [0u8; 64];
+    for i in 0..count {
+        let card = format!("card {i:04}");
+        let start = Instant::now();
+        sock.send_to(card.as_bytes(), to)
+            .map_err(|e| e.to_string())?;
+        match sock.recv_from(&mut buf) {
+            Ok((n, _)) if &buf[..n] == card.as_bytes() => {
+                times.push(start.elapsed().as_secs_f64() * 1e6);
+            }
+            _ => lost += 1,
+        }
+    }
+    if times.is_empty() {
+        return Err(format!("no answers from {to} ({lost} cards lost)"));
+    }
+    times.sort_by(f64::total_cmp);
+    let median = times[times.len() / 2];
+    println!(
+        "Ira: {count} cards of 9 bytes to {to}: {} answered, {lost} lost",
+        times.len()
+    );
+    println!(
+        "Ira: round trip median {median:.0} µs, fastest {:.0} µs, \
+         slowest {:.0} µs",
+        times[0],
+        times[times.len() - 1]
+    );
+    Ok(())
+}

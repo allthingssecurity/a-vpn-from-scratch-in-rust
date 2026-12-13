@@ -1,0 +1,8 @@
+# cargo run -q --release -- roundtrip --to 192.168.64.2:7701 --count 200 (three runs; the VM answers)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+Ira: 200 cards of 9 bytes to 192.168.64.2:7701: 200 answered, 0 lost
+Ira: round trip median 94 µs, fastest 77 µs, slowest 2159 µs
+Ira: 200 cards of 9 bytes to 192.168.64.2:7701: 200 answered, 0 lost
+Ira: round trip median 84 µs, fastest 73 µs, slowest 1137 µs
+Ira: 200 cards of 9 bytes to 192.168.64.2:7701: 200 answered, 0 lost
+Ira: round trip median 49 µs, fastest 36 µs, slowest 1169 µs

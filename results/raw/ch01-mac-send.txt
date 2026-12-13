@@ -1,0 +1,19 @@
+# cargo run -q --release -- send --to 192.168.64.2:7701 "Is Revati's proof ready?" (then carry, then Manav's carry)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+Ira: sent a card of 24 bytes to 192.168.64.2:7701 from 192.168.64.1:7700
+Ekta saw: 192.168.64.1:7700 to 192.168.64.2:7701, 52 bytes on the wire, first byte 0x49, and every byte after it
+#
+Ira: inner card 10.9.0.1:40000 to 10.9.0.2:9000, 46 bytes:
+  0000  45 00 00 2e 00 00 00 00 40 11 66 ab 0a 09 00 01
+  0010  0a 09 00 02 9c 40 23 28 00 1a 00 00 73 65 6e 64
+  0020  20 72 65 76 61 74 69 2d 76 33 2e 70 64 66
+Ira: sent it inside a card of 46 bytes to 192.168.64.2:7701 from 192.168.64.1:7700
+Ekta saw: 192.168.64.1:7700 to 192.168.64.2:7701, 74 bytes on the wire, first byte 0x45, and every byte after it
+#
+Manav: inner card 10.9.0.1:40000 to 10.9.0.2:9000, 50 bytes:
+  0000  45 00 00 32 00 00 00 00 40 11 66 a7 0a 09 00 01
+  0010  0a 09 00 02 9c 40 23 28 00 1e 00 00 70 72 69 6e
+  0020  74 20 35 30 30 20 6f 66 20 72 65 76 61 74 69 2d
+  0030  76 33
+Manav: sent it inside a card of 50 bytes to 192.168.64.2:7701 from 192.168.64.1:7702
+Ekta saw: 192.168.64.1:7702 to 192.168.64.2:7701, 78 bytes on the wire, first byte 0x45, and every byte after it

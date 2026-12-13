@@ -1,0 +1,4 @@
+# cargo run -q --release -- send --to 127.0.0.1:7701 "Is Revati's proof ready?"
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+Ira: sent a card of 24 bytes to 127.0.0.1:7701 from 127.0.0.1:7700
+Ekta saw: 127.0.0.1:7700 to 127.0.0.1:7701, 52 bytes on the wire, first byte 0x49, and every byte after it

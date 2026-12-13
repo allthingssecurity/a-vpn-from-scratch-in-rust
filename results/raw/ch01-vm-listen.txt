@@ -1,0 +1,11 @@
+# pouch-lab$ ./target/release/pouch listen --on 0.0.0.0:7701
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+Raghav's box: listening on 0.0.0.0:7701
+Raghav's box got: 24 bytes from 192.168.64.1:7700
+  text: Is Revati's proof ready?
+Raghav's box got: 46 bytes from 192.168.64.1:7700
+  inner card: 10.9.0.1:40000 to 10.9.0.2:9000, 46 bytes, hops left 64, checksum 66ab ok
+  inner text: send revati-v3.pdf
+Raghav's box got: 50 bytes from 192.168.64.1:7702
+  inner card: 10.9.0.1:40000 to 10.9.0.2:9000, 50 bytes, hops left 64, checksum 66a7 ok
+  inner text: print 500 of revati-v3

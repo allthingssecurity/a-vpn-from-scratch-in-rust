@@ -1,0 +1,61 @@
+# python3 code/ch01-station-wifi/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§1.2 an address is 4 bytes; each byte holds 0 to 255, so 256 values
+§1.2 256 × 256 × 256 × 256 = 4,294,967,296 addresses
+§1.2 hex: 0a = 0 × 16 + 10 = 10; ff = 15 × 16 + 15 = 255
+§1.2 10.9.0.1 as bytes = 0a 09 00 01
+§1.3 the text "Is Revati's proof ready?" is 24 bytes
+§1.3 7701 ÷ 256 = 30, remainder 21: 7701 = 30 × 256 + 21 = 7701
+§1.3 30 = 1 × 16 + 14 = 0x1e; 21 = 1 × 16 + 5 = 0x15; so 7701 = 0x1e15
+§1.3 7700 = 0x1e14
+§1.3 a port is 2 bytes: 256 × 256 = 65,536 numbers, 0 to 65,535
+§1.3 UDP length = 8 + 24 = 32 = 2 × 16 = 0x0020
+§1.3 UDP card = 8 + 24 = 32 bytes
+§1.3 on the wire = 20 + 8 + 24 = 52 bytes
+§1.3 first byte: I = 73 = 4 × 16 + 9 = 0x49
+§1.4 52 bytes × 8 = 416 bits
+§1.4 416 bits at 10,000,000 bits a second = 0.0416 ms, about 0.04 ms
+§1.4 200 km of glass at 200 km per ms = 1 ms
+§1.4 at the gate: 0.04 + 1 = 1.04 ms
+§1.4 hops left: 64 at the laptop, 64 − 1 = 63 after Ekta's Wi-Fi box, 63 − 1 = 62 after the router in Nashik
+§1.6 the text "send revati-v3.pdf" is 18 bytes
+§1.6 inner card = 20 + 8 + 18 = 46 bytes = 0x002e
+§1.6 0x2e = 2 × 16 + 14 = 46
+§1.6 0x45: version 4; header 5 groups of 4 bytes, 5 × 4 = 20 bytes
+§1.6 0x40 = 4 × 16 = 64 hops; 0x11 = 16 + 1 = 17 (UDP)
+§1.6 40000 = 156 × 256 + 64 = 40000; 156 = 9 × 16 + 12 = 0x9c, 64 = 4 × 16 = 0x40; 0x9c40
+§1.6 9000 = 35 × 256 + 40 = 9000; 35 = 2 × 16 + 3 = 0x23, 40 = 2 × 16 + 8 = 0x28; 0x2328
+§1.6 UDP length = 8 + 18 = 26 = 1 × 16 + 10 = 0x001a
+§1.6 s = 115 = 7 × 16 + 3 = 0x73
+§1.6 the header as ten 2-byte numbers: 4500 002e 0000 0000 4011 0000 0a09 0001 0a09 0002
+§1.6   + 4500 = 4500
+§1.6   + 002e = 452e
+§1.6   + 4011 = 853f
+§1.6   + 0a09 = 8f48
+§1.6   (f + 9 = 15 + 9 = 24 = 16 + 8: write 8, carry 1; 3 + 0 + 1 = 4; python3: 0x8f48)
+§1.6   + 0001 = 8f49
+§1.6   + 0a09 = 9952
+§1.6   (9 + 9 = 18 = 16 + 2: write 2, carry 1; f + a = 15 + 10 = 25 = 16 + 9: write 9, carry 1; python3: 0x9952)
+§1.6   + 0002 = 9954
+§1.6 no carry: the sum 9954 fits in four hex digits
+§1.6 9 = 1001 in bits; flipped 0110 = 6 = f − 9
+§1.6 flip each digit from f: f−9 = 6, f−9 = 6, f−5 = a, f−4 = b
+§1.6 flip every bit: ffff − 9954 = 66ab
+§1.6 the receiver's check: 9954 + 66ab = ffff, flipped = 0000
+§1.6 the inner card:
+§1.6   0000  45 00 00 2e 00 00 00 00 40 11 66 ab 0a 09 00 01
+§1.6   0010  0a 09 00 02 9c 40 23 28 00 1a 00 00 73 65 6e 64
+§1.6   0020  20 72 65 76 61 74 69 2d 76 33 2e 70 64 66
+§1.7 on the wire = 20 + 8 + 46 = 74 bytes = 0x004a
+§1.7 the tunnel costs 20 + 8 = 28 bytes a card: 74 − 46 = 28
+§1.8 outer total 0x4a = 4 × 16 + 10 = 74
+§1.8 c0 = 12 × 16 = 192; a8 = 10 × 16 + 8 = 168; 40 = 64: c0a8 4001 = 192.168.64.1
+§1.8 outer UDP card = 8 + 46 = 54 = 3 × 16 + 6 = 0x0036
+§1.8 the Mac's outer header checksum, by the same recipe: 9738 (tcpdump: 9738)
+§1.8 Manav's text is 22 bytes: inner card 20 + 8 + 22 = 50 = 3 × 16 + 2 = 0x0032, on the wire 78
+§1.8 his sum: 9954 − 002e + 0032 = 9958; flipped 66a7
+§1.9 the arithmetic trip of §1.4, 1.04 ms = 1,040 µs, against the VM's slowest median 94 µs: 11 times
+-- answers --
+§1.10 (1) "send revati-v4.pdf" is 18 bytes: checksum 66ab, the same; the sum never reads the text
+§1.10 (2) "ok": inner card 20 + 8 + 2 = 30 = 0x001e; sum 9954 − 002e + 001e = 9944; flipped 66bb; on the wire 58
+§1.10 (3) 18 of 74 bytes are the text: 18 / 74 = 24.3%

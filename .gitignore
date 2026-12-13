@@ -1,0 +1,12 @@
+# build outputs and local environments
+target/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+# scratch files made by the lab and the chapter scripts (rebuilt on demand)
+code/lab/out/
+code/lab/cache/
+# NIST's ACVP vectors for ML-KEM (chapter 15): downloaded at their pinned
+# commit and hash-checked against code/lab/acvp.sha256, never committed
+code/lab/acvp/

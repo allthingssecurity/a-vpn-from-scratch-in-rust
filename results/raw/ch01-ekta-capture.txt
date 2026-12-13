@@ -1,0 +1,24 @@
+# pouch-lab$ sudo tcpdump -n -X -i lima0 udp port 7701
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on lima0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+11:24:51.627301 IP 192.168.64.1.7700 > 192.168.64.2.7701: UDP, length 24
+	0x0000:  4500 0034 8238 0000 4011 f72c c0a8 4001  E..4.8..@..,..@.
+	0x0010:  c0a8 4002 1e14 1e15 0020 222d 4973 2052  ..@......."-Is.R
+	0x0020:  6576 6174 6927 7320 7072 6f6f 6620 7265  evati's.proof.re
+	0x0030:  6164 793f                                ady?
+11:24:51.632854 IP 192.168.64.1.7700 > 192.168.64.2.7701: UDP, length 46
+	0x0000:  4500 004a e216 0000 4011 9738 c0a8 4001  E..J....@..8..@.
+	0x0010:  c0a8 4002 1e14 1e15 0036 c723 4500 002e  ..@......6.#E...
+	0x0020:  0000 0000 4011 66ab 0a09 0001 0a09 0002  ....@.f.........
+	0x0030:  9c40 2328 001a 0000 7365 6e64 2072 6576  .@#(....send.rev
+	0x0040:  6174 692d 7633 2e70 6466                 ati-v3.pdf
+11:24:51.637719 IP 192.168.64.1.7702 > 192.168.64.2.7701: UDP, length 50
+	0x0000:  4500 004e da00 0000 4011 9f4a c0a8 4001  E..N....@..J..@.
+	0x0010:  c0a8 4002 1e16 1e15 003a 18fe 4500 0032  ..@......:..E..2
+	0x0020:  0000 0000 4011 66a7 0a09 0001 0a09 0002  ....@.f.........
+	0x0030:  9c40 2328 001e 0000 7072 696e 7420 3530  .@#(....print.50
+	0x0040:  3020 6f66 2072 6576 6174 692d 7633       0.of.revati-v3
+3 packets captured
+3 packets received by filter
+0 packets dropped by kernel

@@ -1,0 +1,13 @@
+[package]
+name = "pouch"
+version.workspace = true
+description = "A VPN from scratch, for learning: never for real secrets"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# No cryptography crates, ever. From chapter 2 the only crate allowed is
+# libc (the TUN device), and from chapter 15 the vendored bedrock and veil
+# (../vendor). code/tools/pouch-check.sh enforces it.
+[dependencies]
