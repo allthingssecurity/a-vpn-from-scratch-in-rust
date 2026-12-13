@@ -1,0 +1,14 @@
+# cargo run -q --release --example ch03_seal
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§3.2 Ira's card:      send revati-v3.pdf
+§3.2 under ChaCha20:  74 b0 4d 22 ac a4 3f 11 c1 4e 9f 10 3f d7 b2 51 0a cd
+§3.2 Manav XORs byte 13 with 0x02 ('3' ^ '1'), not knowing the key
+§3.2 Raghav's box reads: send revati-v1.pdf
+§3.3 card 1 hidden: 74 b0 4d 22 ac a4 3f 11 c1 4e 9f 10 3f d7 b2 51 0a cd
+§3.3 card 2 hidden: 6a b4 48 23 ac b4 35 15 c4 5f 84 1d 78 ca a9 01 03 c6
+§3.3 Ekta XORs them: 1e 04 05 01 00 10 0a 04 05 11 1b 0d 47 1d 1b 50 09 0b
+§3.3 XOR with the card she guesses (send revati-v3.pdf): make border 1.5 mm
+§3.7 sealed: 34 bytes = 18 + 16 (the tag b0 56 9f 88 cf 14 77 62 30 ab 6a d4 6d 54 27 97)
+§3.7 Manav's v1: refused: the seal does not fit: changed on the way, or sealed with another key or nonce
+§3.7 untouched: opened: send revati-v3.pdf
+§3.7 label changed to 'to: the bank!': refused: the seal does not fit: changed on the way, or sealed with another key or nonce

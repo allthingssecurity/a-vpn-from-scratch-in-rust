@@ -29,6 +29,16 @@ pub use tun_linux as tun;
 #[cfg(target_os = "macos")]
 pub use tun_macos as tun;
 
+/// Chapter 3: ChaCha20, the keystream that hides (RFC 8439, 2.1-2.4).
+pub mod chacha20;
+
+/// Chapter 3: Poly1305, the one-time seal (RFC 8439, 2.5).
+pub mod poly1305;
+
+/// Chapter 3: ChaCha20-Poly1305, the sealed pouch (RFC 8439, 2.8), and
+/// the protocol's 12-byte nonce from a counter.
+pub mod aead;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

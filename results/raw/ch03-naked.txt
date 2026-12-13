@@ -1,0 +1,31 @@
+# pouch-lab$ sudo env NAKED=1 sh ch03-seal/netns.sh up; sudo ip netns exec ira ping -c 1 10.9.0.2 (Ekta: tcpdump -n -X -i eth0 udp port 7701 in ira)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+## naked-up.txt
+netns.sh: ira 192.0.2.1 (tunnel 10.9.0.1), raghav 192.0.2.2 (tunnel 10.9.0.2), manav 192.0.2.3; naked; logs in /tmp/pouch-ch03-run/logs
+## naked-ping.txt
+PING 10.9.0.2 (10.9.0.2) 56(84) bytes of data.
+64 bytes from 10.9.0.2: icmp_seq=1 ttl=64 time=0.163 ms
+
+--- 10.9.0.2 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.163/0.163/0.163/0.000 ms
+## naked-ekta.txt
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+12:07:41.361632 IP 192.0.2.1.7700 > 192.0.2.2.7701: UDP, length 84
+	0x0000:  4500 0070 b694 4000 4011 ffe4 c000 0201  E..p..@.@.......
+	0x0010:  c000 0202 1e14 1e15 005c 8471 4500 0054  .........\.qE..T
+	0x0020:  7988 4000 4001 ad0c 0a09 0001 0a09 0002  y.@.@...........
+	0x0030:  0800 9e1b 08e4 0001 353d 1e6b 0000 0000  ........5=.k....
+	0x0040:  3984 0500 0000 0000 1011 1213 1415 1617  9...............
+	0x0050:  1819 1a1b 1c1d 1e1f 2021 2223 2425 2627  .........!"#$%&'
+	0x0060:  2829 2a2b 2c2d 2e2f 3031 3233 3435 3637  ()*+,-./01234567
+1 packet captured
+2 packets received by filter
+0 packets dropped by kernel
+## naked-ira.txt
+Ira: opened TUN device pouch0; its packets go to 192.0.2.2:7701 from 192.0.2.1:7700
+Ira: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+Ekta saw: 192.0.2.1:7700 to 192.0.2.2:7701, 112 bytes on the wire, first byte 0x45, and every byte after it
+Ira got: 84 bytes from 192.0.2.2:7701: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  wrote them into pouch0

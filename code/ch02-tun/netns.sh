@@ -23,18 +23,8 @@ NS="ira raghav manav"
 
 down() {
   pkill -f 'release/pouch (tunnel|tamper)' 2>/dev/null || true
-  # Delete each cable end here, at once: left to the namespace's removal,
-  # it can linger a moment, and an `up` straight after would find it.
-  for n in $NS; do ip link del "v-$n" 2>/dev/null || true; done
   for n in $NS; do ip netns del "$n" 2>/dev/null || true; done
   ip link del wire 2>/dev/null || true
-  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
-    gone=1
-    for n in $NS; do ip link show "v-$n" >/dev/null 2>&1 && gone=; done
-    ip link show wire >/dev/null 2>&1 && gone=
-    [ -n "$gone" ] && break
-    sleep 0.1
-  done
 }
 # card NS ADDR: wait for pouch's TUN device, then give it its address and
 # switch it on (IPv6 off, so the only packets on it are ours).

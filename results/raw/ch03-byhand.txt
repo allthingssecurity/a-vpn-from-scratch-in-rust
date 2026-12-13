@@ -1,0 +1,94 @@
+# python3 code/ch03-seal/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§3.2 message 0110 XOR keystream 1011 = 1101 (sealed)
+§3.2 sealed 1101 XOR keystream 1011 = 0110 (the message again)
+§3.2 Manav flips the last bit: 1101 -> 1100; Raghav gets 1100 XOR 1011 = 0111, the message with its last bit flipped
+§3.2 byte 13 of 'send revati-v3.pdf', counting from 0, is '3'
+§3.2 '3' XOR '1' = 0x33 XOR 0x31 = 0011 0011 XOR 0011 0001 = 0000 0010 = 0x02
+§3.3 card 1 0110 XOR 1011 = 1101; card 2 0011 XOR 1011 = 1000
+§3.3 Ekta: 1101 XOR 1000 = 0101 = 0110 XOR 0011: the keystream is gone
+§3.3 Ekta guesses card 1 = 0110: 0101 XOR 0110 = 0011 = card 2
+§3.3 real bytes: 'm' XOR 's' = 0x6d XOR 0x73 = 0x1e
+§3.3 a 64-bit counter: 2^64 = 18,446,744,073,709,551,616 nonces
+§3.3 a year: 365 × 24 × 3,600 = 31,536,000 seconds
+§3.3 at a million cards a second: 2^64 / 1,000,000 / 31,536,000 = 584,942 years
+§3.4 add on a clock of 256: 250 + 10 = 260, round the clock 4
+§3.4 roll 1001 0110 left by 4 (byte toy): 0110 1001
+§3.4 toy line 1: a = 1 + 2 = 3 (0000 0011); d = 0000 0100 XOR 0000 0011 = 0000 0111; roll 4: 0111 0000 = 112
+§3.4 toy line 2: c = 3 + 112 = 115 (0111 0011); b = 0000 0010 XOR 0111 0011 = 0111 0001; roll 3: 1000 1011 = 139
+§3.4 toy line 3: a = 3 + 139 = 142 (1000 1110); d = 0111 0000 XOR 1000 1110 = 1111 1110; roll 2: 1111 1011 = 251
+§3.4 toy line 4: c = 115 + 251 = 366, round the clock 110 (0110 1110); b = 1000 1011 XOR 0110 1110 = 1110 0101; roll 1: 1100 1011 = 203
+§3.4 toy quarter round on a=1 b=2 c=3 d=4: a=142 b=203 c=110 d=251
+§3.4 one bit changed, d = 5 (00000101, was 00000100): a=14 b=46 c=28 d=185: all four changed
+§3.4 real line 1 on 1, 2, 3, 4: a = 3, d = (4 XOR 3) roll 16 = 7 roll 16 = 0x00070000 = 458,752
+§3.4 RFC 8439 2.1.1: a=0x11111111 b=0x01020304 c=0x9b8d6f43 d=0x01234567 -> a=0xea2a92f4 b=0xcb1cf8ce c=0x4581472e d=0x5881c4bb
+§3.5 'expa' = 65 78 70 61, read little-endian: 0x61707865; the four: 61707865 3320646e 79622d32 6b206574
+§3.5 state: 4 + 8 + 1 + 3 = 16 words of 4 bytes = 64 bytes
+§3.5 key bytes 00 01 02 03 -> word 4 = 0x03020100; counter 1 -> word 12 = 0x00000001; nonce 00 00 00 09 -> word 13 = 0x09000000
+§3.5 20 rounds = 10 column rounds + 10 diagonal rounds = 80 quarter rounds = 960 small steps
+§3.5 after 20 rounds, word 0 = 0x837778ab; plus the start 0x61707865 = 0xe4e7f110
+§3.5 block, first 16 bytes: 10 f1 e7 e4 d1 3b 59 15 50 0f dd 1f a3 20 71 c4
+§3.5 block, last 16 bytes:  b5 12 9c d1 de 16 4e b9 cb d0 83 e8 a2 50 3c 4e
+§3.5 one counter, 64 bytes; 2^32 counters × 64 bytes = 274,877,906,944 bytes = 256 GiB
+§3.6 the 13-hour clock: 15 = 13 + 2 -> 2; 30 = 26 + 4 -> 4
+§3.6   (0 + 3) × 5 = 15, on the clock 2
+§3.6   (2 + 1) × 5 = 15, on the clock 2
+§3.6   (2 + 4) × 5 = 30, on the clock 4
+§3.6   plus s: (4 + 9) mod 16 = 13: the tag of 3, 1, 4 is 13
+§3.6 the polynomial: 5^3 = 5 × 5 × 5 = 125; 3 × 5^3 + 1 × 5^2 + 4 × 5 = 375 + 25 + 20 = 420 = 32 × 13 + 4: on the clock 4
+§3.6   (0 + 3) × 5 = 15, on the clock 2
+§3.6   (2 + 2) × 5 = 20, on the clock 7
+§3.6   (7 + 4) × 5 = 55, on the clock 3
+§3.6   plus s: (3 + 9) mod 16 = 12: Manav's 3, 2, 4 needs tag 12, not 13
+§3.6 one tag seen: every r from 0 to 12 has an s that fits it: 13 candidates
+§3.6 two tags under one key, the cards 3, 1, 4 (tag 13) and 3, 2, 4 (tag 12): the r that fit both: [5, 8]
+§3.6   r = 5, s = 9: 3, 1, 4 -> 13, 3, 2, 4 -> 12
+§3.6   r = 8, s = 6: 3, 1, 4 -> 13, 3, 2, 4 -> 12
+§3.6 2^130 - 5 = 1,361,129,467,683,753,853,853,498,429,727,072,845,819 = 0x3fffffffffffffffffffffffffffffffb
+§3.6 r clamped = 0x806d5400e52447c036d555408bed685; s = 0x1bf54941aff6bf4afdb20dfb8a800301
+§3.6 34 bytes = 16 + 16 + 2: three blocks
+§3.6 block 1 with its 01: 0x16f4620636968706172676f7470797243; acc = 0x2c88c77849d64ae9147ddeb88e69c83fc
+§3.6 block 2 with its 01: 0x16f7247206863726165736552206d7572; acc = 0x2d8adaf23b0337fa7cccfb4ea344b30de
+§3.6 block 3 with its 01: 0x17075; acc = 0x28d31b7caff946c77c8844335369d03a7
+§3.6 tag: a8 06 1d c1 30 51 36 c6 c2 2b 8b af 0c 01 27 a9
+§3.7 one-time key = block 0, first 32 bytes: 7b ac 2b 25 2d b4 47 af ...
+§3.7 plaintext 114 bytes; ChaCha20 from block 1: d3 1a 8d 34 64 8e 60 db ...
+§3.7 Poly1305 reads: 12 + 4 zeros = 16; 114 + 14 zeros = 128 = 8 × 16; 8 + 8 = 16; 16 + 128 + 16 = 160 bytes
+§3.7 tag: 1a e1 0b 59 4f 09 e2 6a 7e 90 2e cb d0 60 06 91
+§3.7 sealed: 114 + 16 = 130 bytes
+§3.8 counter 1:   00 00 00 00 01 00 00 00 00 00 00 00
+§3.8 counter 258 = 0x0102 = 1 × 256 + 2: 00 00 00 00 02 01 00 00 00 00 00 00
+§3.8 RFC 2.8.2's nonce: 07 00 00 00 40 41 42 43 44 45 46 47 (07 00 00 00, then 40 ... 47)
+§3.9 all tags: 2^128 = 340,282,366,920,938,463,463,374,607,431,768,211,456
+§3.9 byte by byte with a stopwatch: 16 × 256 = 4,096 tries at most, about 16 × 128 = 2,048
+§3.9 byte 1: b0 XOR b0 = 00; diff so far 00
+§3.9 byte 2: 56 XOR 56 = 00; diff so far 00
+§3.9 byte 3: 9f XOR 9f = 00; diff so far 00
+§3.9 byte 4: 88 XOR 89 = 01; diff so far 01
+§3.9 diff = 01, not 00: refused
+§3.10 ping sealed: 8 + 84 + 16 = 108 bytes; on the cable 20 + 8 + 108 = 136
+§3.10 Ekta's 'length' from tcpdump is the UDP payload: 108 = 0x6c; she cannot read 100
+§3.10 naked was 20 + 8 + 84 = 112; the seal adds 24 = 8 + 16
+§3.10 TUN limit: 1,500 - 28 - 8 - 16 = 1448
+§3.10 a full 1448-byte card: 20 + 8 + 8 + 1,448 + 16 = 1500
+§3.11 Ira's TUN, pouch0, out: .135261 - .135261 = 0 µs = 0.000 ms
+§3.11 Ira's cable, eth0, out: .135309 - .135261 = 48 µs = 0.048 ms
+§3.11 Raghav's cable, eth0, in: .135310 - .135261 = 49 µs = 0.049 ms
+§3.11 Raghav's TUN, pouch0, in: .135332 - .135261 = 71 µs = 0.071 ms
+§3.11 Raghav's TUN, the reply out: .135338 - .135261 = 77 µs = 0.077 ms
+§3.11 Raghav's cable, reply out: .135350 - .135261 = 89 µs = 0.089 ms
+§3.11 Ira's cable, reply in: .135352 - .135261 = 91 µs = 0.091 ms
+§3.11 Ira's TUN, the reply in: .135366 - .135261 = 105 µs = 0.105 ms
+§3.11 pouch's share: 48 + (71 - 49) + (89 - 77) + (105 - 91) = 48 + 22 + 12 + 14 = 96 µs of 105
+§3.11 chapter 2's naked trip (its run): 38, 20, 24 and 521 µs, 603 µs of 610
+§3.13 a MiB is 2^20 = 1,048,576 bytes; a MB is 1,000,000
+§3.13 1,448-byte cards at 563 MB/s: 563,000,000 / 1,448 = 388,812 cards a second
+§3.13 one 84-byte seal at 268 MB/s: 84 / 268,000,000 s = 0.31 µs
+§3.13 a round trip seals twice and opens twice: about 4 × 0.3 = 1.2 µs
+§3.13 naked medians 0.116, 0.130, 0.135 ms; sealed 0.150, 0.131, 0.134 ms: sealed minus naked +0.034, +0.001, -0.001 ms
+§3.13 the naked median moved 0.135 - 0.116 = 0.019 ms between runs
+§3.14 bytes 0x28-0x29: de 2b before, 7e 4a after: de XOR 7e = a0, 2b XOR 4a = 61: the XOR of the two identity numbers
+-- answers --
+§3.15 1. 1001 XOR 0110 = 1111; Manav flips the top bit: 0111; Raghav reads 0001
+§3.15 2. message 2, 2, 4, r = 5, s = 9: acc 8, tag 1
+§3.15 3. counter 300 = 0x012c: 00 00 00 00 2c 01 00 00 00 00 00 00; a 1,000-byte card on the cable: 20 + 8 + 8 + 1,000 + 16 = 1052 bytes

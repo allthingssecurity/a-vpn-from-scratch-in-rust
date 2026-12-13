@@ -4,13 +4,15 @@
 //! Chapter 2: open a network card made of software (a TUN device), print
 //! what the system posts into it, carry its packets to a peer over UDP,
 //! and Manav's tamperer on the path.
+//! Chapter 3: seal the tunnel with ChaCha20-Poly1305, one typed key per
+//! direction (`--seal-key`, `--open-key`), a counter for the nonce.
 
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, ToSocketAddrs, UdpSocket};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
-use pouch::packet;
 use pouch::tun::{self, Tun};
+use pouch::{aead, packet};
 
 const USAGE: &str = "usage:
   pouch --version
@@ -20,7 +22,7 @@ const USAGE: &str = "usage:
   pouch roundtrip --to IP:PORT [--from-port P] [--count N]
   pouch tun       [--name NAME] [--count N] [--packet-info]
   pouch tunnel    --peer IP:PORT [--on IP:PORT] [--name NAME] [--quiet]
-                  [--packet-info]
+                  [--packet-info] [--seal-key HEX --open-key HEX]
   pouch tamper    --on IP:PORT --to IP:PORT [--set BYTE=HEX]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
@@ -308,8 +310,23 @@ fn bare(raw: &[u8]) -> &[u8] {
 /// `--peer` as the payload of one UDP card, and every card that arrives
 /// goes into the TUN, whoever sent it. Nothing is sealed or checked.
 fn tunnel(args: &[String]) -> Result<(), String> {
-    let o = opts(args, &["--name", "--peer", "--on"])?;
+    let o = opts(
+        args,
+        &["--name", "--peer", "--on", "--seal-key", "--open-key"],
+    )?;
     let peer = o.addr("--peer")?;
+    let keys = match (o.get("--seal-key"), o.get("--open-key")) {
+        (None, None) => None,
+        (Some(s), Some(op)) => Some(Keys {
+            seal: key_from_hex("--seal-key", s)?,
+            open: key_from_hex("--open-key", op)?,
+        }),
+        _ => {
+            return Err(
+                "give both --seal-key and --open-key, or neither".into()
+            );
+        }
+    };
     let pi = o.flags.iter().any(|f| f == "--packet-info");
     let quiet = o.flags.iter().any(|f| f == "--quiet");
     let sock = match o.get("--on") {
@@ -326,15 +343,68 @@ fn tunnel(args: &[String]) -> Result<(), String> {
         "{name}: opened TUN device {}; its packets go to {peer} from {me}",
         dev.name()
     );
+    if keys.is_some() {
+        println!("{name}: sealing with ChaCha20-Poly1305 (typed keys)");
+    }
+    let keys = keys.as_ref();
     std::thread::scope(|s| {
         s.spawn(|| {
-            if let Err(e) = outward(&dev, &sock, peer, name, quiet) {
+            if let Err(e) = outward(&dev, &sock, peer, name, quiet, keys) {
                 eprintln!("pouch: error: {e}");
                 std::process::exit(1);
             }
         });
-        inward(&dev, &sock, name, quiet)
+        inward(&dev, &sock, name, quiet, keys)
     })
+}
+
+/// Chapter 3's two typed keys: one seals what we send, the other opens
+/// what the peer sends. Two, so that the two directions never seal with
+/// the same key and the same counter.
+struct Keys {
+    seal: [u8; 32],
+    open: [u8; 32],
+}
+
+/// 64 hex digits, as typed, into a 32-byte key.
+fn key_from_hex(name: &str, hex: &str) -> Result<[u8; 32], String> {
+    let bad = || format!("{name}: give 64 hex digits (32 bytes)");
+    if hex.len() != 64 || !hex.is_ascii() {
+        return Err(bad());
+    }
+    let mut key = [0u8; 32];
+    for (i, byte) in key.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16)
+            .map_err(|_| bad())?;
+    }
+    Ok(key)
+}
+
+/// The sealed card: the counter in the open (8 bytes, little-endian),
+/// then the packet sealed under the nonce made from that counter.
+const COUNTER_LEN: usize = 8;
+
+fn seal_card(key: &[u8; 32], counter: u64, packet: &[u8]) -> Vec<u8> {
+    let nonce = aead::counter_nonce(counter);
+    let mut card = counter.to_le_bytes().to_vec();
+    card.extend(aead::seal(key, &nonce, &[], packet));
+    card
+}
+
+/// Open a sealed card: the counter it carries, and the packet if the seal
+/// fits.
+fn open_card(
+    key: &[u8; 32],
+    card: &[u8],
+) -> (Option<u64>, Result<Vec<u8>, String>) {
+    if card.len() < COUNTER_LEN + aead::TAG_LEN {
+        let e = format!("{} bytes is too short for a sealed card", card.len());
+        return (None, Err(e));
+    }
+    let (head, pouch) = card.split_at(COUNTER_LEN);
+    let counter = u64::from_le_bytes(head.try_into().expect("8 bytes"));
+    let nonce = aead::counter_nonce(counter);
+    (Some(counter), aead::open(key, &nonce, &[], pouch))
 }
 
 /// TUN to UDP: what the system routed into our card leaves as a payload.
@@ -344,13 +414,27 @@ fn outward(
     peer: SocketAddr,
     name: &str,
     quiet: bool,
+    keys: Option<&Keys>,
 ) -> Result<(), String> {
     let me = sock.local_addr().map_err(|e| e.to_string())?;
     let mut buf = [0u8; 65536];
+    let mut counter: u64 = 0;
     loop {
         let n = dev.read(&mut buf).map_err(|e| format!("read: {e}"))?;
         let packet = bare(&buf[..n]);
         if packet.is_empty() {
+            continue;
+        }
+        if let Some(k) = keys {
+            // One counter, one nonce, one card: never the same twice
+            // under this key while this pouch runs.
+            let card = seal_card(&k.seal, counter, packet);
+            if let Err(e) = sock.send_to(&card, peer) {
+                println!("{name}: could not send {} bytes: {e}", card.len());
+            } else if !quiet {
+                print_sealed(name, me, peer, counter, packet, &card);
+            }
+            counter += 1;
             continue;
         }
         // A card the network will not take (too big, say) is reported
@@ -376,26 +460,93 @@ fn outward(
     }
 }
 
-/// UDP to TUN: whatever arrives goes into the system, from anyone.
+/// What Ira's (or Raghav's) pouch did with one packet, and what Ekta,
+/// on the cable, can read of it: the outside, the counter, and a size.
+fn print_sealed(
+    name: &str,
+    me: SocketAddr,
+    peer: SocketAddr,
+    counter: u64,
+    packet: &[u8],
+    card: &[u8],
+) {
+    let wire = packet::IPV4_HEADER + packet::UDP_HEADER + card.len();
+    println!(
+        "{name}: the TUN gave {} bytes: {}",
+        packet.len(),
+        packet::describe(packet)
+    );
+    println!(
+        "  sealed with counter {counter}: {COUNTER_LEN} + {} + {} = {} bytes",
+        packet.len(),
+        aead::TAG_LEN,
+        card.len()
+    );
+    println!(
+        "Ekta saw: {me} to {peer}, {wire} bytes on the wire, first byte \
+         {:#04x}: the counter {counter}, then {} bytes she cannot read",
+        card[0],
+        card.len() - COUNTER_LEN
+    );
+}
+
+/// UDP to TUN: whatever arrives goes into the system, from anyone. With
+/// keys, only what opens under the open key goes in; the rest is refused,
+/// counted and dropped, with no answer to the sender.
 fn inward(
     dev: &Tun,
     sock: &UdpSocket,
     name: &str,
     quiet: bool,
+    keys: Option<&Keys>,
 ) -> Result<(), String> {
     let got = match name {
         "Raghav" => "Raghav's box got".to_string(),
         _ => format!("{name} got"),
     };
     let mut buf = [0u8; 65536];
+    let mut refused = 0u64;
     loop {
         let (n, from) = sock.recv_from(&mut buf).map_err(|e| e.to_string())?;
-        let packet = &buf[..n];
+        let opened;
+        let packet = match keys {
+            None => &buf[..n],
+            Some(k) => match open_card(&k.open, &buf[..n]) {
+                (counter, Ok(p)) => {
+                    if !quiet {
+                        let c = counter.unwrap_or_default();
+                        println!(
+                            "{got}: {n} bytes from {from}, counter {c}: \
+                             the seal fits"
+                        );
+                    }
+                    opened = p;
+                    &opened[..]
+                }
+                (counter, Err(e)) => {
+                    refused += 1;
+                    let c = counter.map_or("none".into(), |c| c.to_string());
+                    println!(
+                        "{name} refused {n} bytes from {from}, counter {c}: \
+                         {e} ({refused} refused so far); dropped"
+                    );
+                    continue;
+                }
+            },
+        };
         let wrote = dev.write(packet);
         if quiet && wrote.is_ok() {
             continue;
         }
-        println!("{got}: {n} bytes from {from}: {}", packet::describe(packet));
+        if keys.is_some() {
+            let m = packet.len();
+            println!("  opened {m} bytes: {}", packet::describe(packet));
+        } else {
+            println!(
+                "{got}: {n} bytes from {from}: {}",
+                packet::describe(packet)
+            );
+        }
         match wrote {
             Ok(_) => println!("  wrote them into {}", dev.name()),
             Err(e) => println!("  {} refused them: {e}", dev.name()),
@@ -430,10 +581,16 @@ fn tamper(args: &[String]) -> Result<(), String> {
             Some((at, value)) if at < n => {
                 let old = card[at];
                 card[at] = value;
-                packet::redo_sums(card);
+                // A packet's sums can be redone; a seal cannot.
+                let sums = if card[0] >> 4 == 4 {
+                    packet::redo_sums(card);
+                    "sums redone"
+                } else {
+                    "not a packet he can read, so no sums to redo"
+                };
                 println!(
                     "Manav: {n} bytes from {from}: byte {at} was {old:#04x}, \
-                     now {value:#04x}; sums redone; passed on to {to}"
+                     now {value:#04x}; {sums}; passed on to {to}"
                 );
             }
             _ => println!("Manav: {n} bytes from {from}, passed on to {to}"),

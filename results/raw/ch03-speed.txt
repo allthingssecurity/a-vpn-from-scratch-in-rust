@@ -1,0 +1,8 @@
+# cargo run -q --release --example ch03_speed (release build, nice -n 19)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+seal    84-byte cards: median 268 MB/s (slowest 263, fastest 269; 5 runs of 32 MiB)
+open    84-byte cards: median 288 MB/s (slowest 287, fastest 291; 5 runs of 32 MiB)
+seal  1448-byte cards: median 563 MB/s (slowest 561, fastest 565; 5 runs of 32 MiB)
+open  1448-byte cards: median 576 MB/s (slowest 572, fastest 582; 5 runs of 32 MiB)
+seal 65536-byte cards: median 604 MB/s (slowest 604, fastest 609; 5 runs of 32 MiB)
+open 65536-byte cards: median 609 MB/s (slowest 608, fastest 610; 5 runs of 32 MiB)

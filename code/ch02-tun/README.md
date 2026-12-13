@@ -7,7 +7,7 @@ write what arrives back into the system (`pouch tunnel`), and play Manav on the
 path, changing one byte and redoing the sums (`pouch tamper`). Nothing is sealed.
 
 - `byhand.py`: every number the chapter works by hand, in its order
-  (from `code/`, `python3 ch02-tun/byhand.py --answers` adds the Your turn answers).
+  (`python3 code/ch02-tun/byhand.py --answers` adds the Your turn answers).
 - `netns.sh`: inside the lab VM, as root, from `code/`: three separate machines
   (ira, raghav, manav) on one cable, and the tunnel between ira and raghav.
 - `vm.sh`: every VM run the chapter quotes; `run.sh` calls it.
@@ -28,32 +28,12 @@ sudo ip addr add 10.9.0.1/24 dev pouch0             # terminal 2
 sudo ip link set pouch0 up
 ping -c 1 10.9.0.2
 sudo sh ch02-tun/netns.sh up                        # the naked tunnel
-sudo ip -n ira route                                # Ira's rule book
 sudo ip netns exec ira ping -c 3 10.9.0.2
 sudo ip netns exec ira tcpdump -n -X -i eth0 udp port 7700   # Ekta's view
-# 2.7: Ira's cards via Manav. `up` first: it stops every pouch, Manav's too.
-sudo env IRA_PEER=192.0.2.3:7702 sh ch02-tun/netns.sh up
 sudo ip netns exec manav ./target/release/pouch tamper --on 192.0.2.3:7702 --to 192.0.2.2:7701 --set 44=4d
-sudo ip netns exec ira ping -c 2 10.9.0.2           # second terminal
-# 2.8: a TUN made for you, opened without sudo, then removed
-sudo ip tuntap add dev pouch1 mode tun user $USER
-./target/release/pouch tun --name pouch1            # Ctrl-C to stop
-sudo ip tuntap del dev pouch1 mode tun
-# 2.8: Raghav's quick fix, then ping both ways
-sudo env RAGHAV_FLAGS=--packet-info sh ch02-tun/netns.sh up
-sudo ip netns exec ira ping -c 2 10.9.0.2
-sudo ip netns exec raghav ping -c 2 10.9.0.1
-cat /tmp/pouch-ch02/ira.txt /tmp/pouch-ch02/raghav.txt
-# 2.9: the biggest card, with the TUN at 1500, then at the default 1472
-sudo env MTU=1500 sh ch02-tun/netns.sh up
-sudo ip netns exec ira ping -c 1 -s 1472 10.9.0.2
-sudo sh ch02-tun/netns.sh up
-sudo ip netns exec ira ping -c 1 -s 1472 10.9.0.2
-# 2.10: 50 pings, 50 ms apart, plain and through the tunnel (ping prints
-# an average; the chapter's medians come from each ping's own time= lines)
-sudo env FLAGS=--quiet sh ch02-tun/netns.sh up
-sudo ip netns exec ira ping -c 50 -i 0.05 192.0.2.2
-sudo ip netns exec ira ping -c 50 -i 0.05 10.9.0.2
+sudo env IRA_PEER=192.0.2.3:7702 sh ch02-tun/netns.sh up   # Ira's cards via Manav
+sudo env RAGHAV_FLAGS=--packet-info sh ch02-tun/netns.sh up  # Raghav's quick fix
+sudo env MTU=1500 sh ch02-tun/netns.sh up            # then ping -s 1472
 sudo sh ch02-tun/netns.sh down
 ```
 

@@ -1,0 +1,34 @@
+# pouch-lab$ sudo sh ch03-seal/netns.sh down; sudo sh ch03-seal/netns.sh up; sudo ip netns exec ira ping -c 1 10.9.0.2 (Ekta: tcpdump -n -X -c 1 -i eth0 udp port 7701 in ira)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+## restart-ekta.txt
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+12:07:47.034348 IP 192.0.2.1.7700 > 192.0.2.2.7701: UDP, length 108
+	0x0000:  4500 0088 22f9 4000 4011 9368 c000 0201  E...".@.@..h....
+	0x0010:  c000 0202 1e14 1e15 0074 8489 0000 0000  .........t......
+	0x0020:  0000 0000 e465 ccb9 7e4a 6f89 0b9b 938f  .....e..~Jo.....
+	0x0030:  f464 ab2b 0cf4 c339 357b e53d 2829 6d97  .d.+...95{.=()m.
+	0x0040:  7fa4 f822 ff2c daf4 6982 3ccb 6074 6550  ...".,..i.<.`teP
+	0x0050:  dda9 dbba 22dc bd15 eedd cbee 1ea1 237c  ....".........#|
+	0x0060:  d3b9 0e74 7046 03ea bd7e fcf6 2407 78a7  ...tpF...~..$.x.
+	0x0070:  e174 41fd 62f1 1ff4 6342 9149 8b97 6aaa  .tA.b...cB.I..j.
+	0x0080:  6493 abf3 1b96 c561                      d......a
+1 packet captured
+2 packets received by filter
+0 packets dropped by kernel
+## restart-ping.txt
+PING 10.9.0.2 (10.9.0.2) 56(84) bytes of data.
+64 bytes from 10.9.0.2: icmp_seq=1 ttl=64 time=0.110 ms
+
+--- 10.9.0.2 ping statistics ---
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+rtt min/avg/max/mdev = 0.110/0.110/0.110/0.000 ms
+## restart-ira.txt
+Ira: opened TUN device pouch0; its packets go to 192.0.2.2:7701 from 192.0.2.1:7700
+Ira: sealing with ChaCha20-Poly1305 (typed keys)
+Ira: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+  sealed with counter 0: 8 + 84 + 16 = 108 bytes
+Ekta saw: 192.0.2.1:7700 to 192.0.2.2:7701, 136 bytes on the wire, first byte 0x00: the counter 0, then 100 bytes she cannot read
+Ira got: 108 bytes from 192.0.2.2:7701, counter 0: the seal fits
+  opened 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  wrote them into pouch0
