@@ -1,0 +1,8 @@
+# cargo run -q --release --example ch07_speed (release build, nice -n 19)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+one X25519: median 26.14 µs (fastest 25.52, slowest 26.23; 5 runs)
+one whole handshake, both sides: median 287.23 µs (fastest 284.86, slowest 290.26; 5 runs)
+a stranger's letter 1 is refused: the sealed static key does not open: the seal does not fit: changed on the way, or sealed with another key or nonce
+refuse a stranger's letter 1 (mac1 fits, then one X25519): median 29.28 µs (fastest 28.83, slowest 29.41; 5 runs)
+  one X25519 is 89% of it; one processor refuses about 34156 such letters a second
+rekey every second: 287 µs of work a second, 0.029% of one processor; every 120 s: 0.0002%

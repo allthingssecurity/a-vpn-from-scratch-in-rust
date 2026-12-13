@@ -1,0 +1,60 @@
+# pouch-lab$ sudo sh ch07-timers/netns.sh giveup
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, wireguard-go v0.0.20250522-3-gb3bc704, 2026-12-13
+raghav# ip link add wg0 type wireguard
+raghav# wg set wg0 listen-port 51820 private-key /dev/stdin peer CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=  allowed-ips 10.9.0.1/32
+manav# pouch tamper --on 192.0.2.3:51820 --to 192.0.2.2:51820 --drop-hellos 1000
+ira# pouch up --on 192.0.2.1:51820 --peer 192.0.2.3:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 14 --timers-divided-by 10
+ira# ping -c 1 -W 1 10.9.0.2   (at 12 s)
+1 packets transmitted, 0 received, 100% packet loss, time 0ms
+
+--- pouch's log (it stops by itself after 14 s)
+   0.000 s  Ira: opened TUN device pouch0; letters go from 192.0.2.1:51820 (pouch 0.7.0)
+   0.000 s  Ira: every timer divided by 10 for this demonstration: rekey after 12000 ms, reject after 18000 ms, retry after 500 ms, keepalive after 1000 ms
+   0.000 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.3:51820: pouch starts; clock 400000006b1de00a00000000
+   0.000 s    if no letter 2 comes, again at 0.500 s (500 ms + 0 ms of jitter)
+   0.000 s  Ekta saw: 192.0.2.1:51820 to 192.0.2.3:51820, 176 bytes on the wire, first byte 0x01: sender index 0xb8c33afd, 32 bytes of a fresh public key, then 76 sealed bytes and 32 of checks
+   0.504 s  Ira: sent letter 1 (try 2), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00a1e000000
+   0.504 s    if no letter 2 comes, again at 1.010 s (500 ms + 7 ms of jitter)
+   1.022 s  Ira: sent letter 1 (try 3), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00b01000000
+   1.022 s    if no letter 2 comes, again at 1.548 s (500 ms + 27 ms of jitter)
+   1.557 s  Ira: sent letter 1 (try 4), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00b21000000
+   1.557 s    if no letter 2 comes, again at 2.088 s (500 ms + 31 ms of jitter)
+   2.094 s  Ira: sent letter 1 (try 5), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00c05000000
+   2.094 s    if no letter 2 comes, again at 2.615 s (500 ms + 22 ms of jitter)
+   2.621 s  Ira: sent letter 1 (try 6), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00c25000000
+   2.621 s    if no letter 2 comes, again at 3.148 s (500 ms + 27 ms of jitter)
+   3.154 s  Ira: sent letter 1 (try 7), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00d09000000
+   3.154 s    if no letter 2 comes, again at 3.670 s (500 ms + 17 ms of jitter)
+   3.676 s  Ira: sent letter 1 (try 8), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00d28000000
+   3.676 s    if no letter 2 comes, again at 4.194 s (500 ms + 19 ms of jitter)
+   4.199 s  Ira: sent letter 1 (try 9), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00e0b000000
+   4.199 s    if no letter 2 comes, again at 4.701 s (500 ms + 3 ms of jitter)
+   4.705 s  Ira: sent letter 1 (try 10), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00e2a000000
+   4.705 s    if no letter 2 comes, again at 5.212 s (500 ms + 7 ms of jitter)
+   5.221 s  Ira: sent letter 1 (try 11), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00f0d000000
+   5.221 s    if no letter 2 comes, again at 5.721 s (500 ms + 1 ms of jitter)
+   5.732 s  Ira: sent letter 1 (try 12), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de00f2b000000
+   5.732 s    if no letter 2 comes, again at 6.255 s (500 ms + 23 ms of jitter)
+   6.258 s  Ira: sent letter 1 (try 13), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de0100f000000
+   6.258 s    if no letter 2 comes, again at 6.760 s (500 ms + 3 ms of jitter)
+   6.764 s  Ira: sent letter 1 (try 14), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de0102d000000
+   6.764 s    if no letter 2 comes, again at 7.274 s (500 ms + 11 ms of jitter)
+   7.279 s  Ira: sent letter 1 (try 15), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de01110000000
+   7.279 s    if no letter 2 comes, again at 7.797 s (500 ms + 19 ms of jitter)
+   7.811 s  Ira: sent letter 1 (try 16), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de01130000000
+   7.811 s    if no letter 2 comes, again at 8.337 s (500 ms + 26 ms of jitter)
+   8.349 s  Ira: sent letter 1 (try 17), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de01214000000
+   8.349 s    if no letter 2 comes, again at 8.865 s (500 ms + 17 ms of jitter)
+   8.868 s  Ira: sent letter 1 (try 18), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de01233000000
+   8.868 s    if no letter 2 comes, again at 9.391 s (500 ms + 24 ms of jitter)
+   9.403 s  Ira: gave up after 18 letters 1 with no answer; the next packet to send starts again
+  12.117 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.3:51820: a packet to send, no usable keys; clock 400000006b1de01606000000
+  12.117 s    if no letter 2 comes, again at 12.617 s (500 ms + 1 ms of jitter)
+  12.623 s  Ira: sent letter 1 (try 2), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de01625000000
+  12.623 s    if no letter 2 comes, again at 13.131 s (500 ms + 8 ms of jitter)
+  13.133 s  Ira: sent letter 1 (try 3), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de01707000000
+  13.133 s    if no letter 2 comes, again at 13.661 s (500 ms + 29 ms of jitter)
+  13.676 s  Ira: sent letter 1 (try 4), 148 bytes, to 192.0.2.3:51820: no letter 2 in time; clock 400000006b1de01728000000
+  13.676 s    if no letter 2 comes, again at 14.191 s (500 ms + 16 ms of jitter)
+  14.010 s  Ira: tally: 0 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 0 sent, 0 keepalives, 1 packets held back; 22 letters 1 sent, 0 handshakes done
+  14.010 s  Ira: keys still held at 14.0 s: 0

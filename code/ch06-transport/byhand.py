@@ -287,8 +287,8 @@ def main():
         for c in (0, 1, 2, 4, 3, 3, 9, 5, 1, 12, 6, 1):
             r.check(c)
         show("§6.13", "2. after the run, counter 4: %s; counter 3: %s" % (r.check(4), r.check(3)))
-        years = (2**64 - 2**13 - 1) / 1000000 / (365 * 24 * 3600)
-        show("§6.13", "3. at a million letters a second: (2^64 - 2^13 - 1) / 1,000,000 / 31,536,000 = about %s years (a year is 365 × 24 × 3,600 seconds)" % format(int(years), ","))
+        years = (2**64 - 2**13 - 1) / 1000000 / (365.25 * 24 * 3600)
+        show("§6.13", "3. at a million letters a second: (2^64 - 2^13 - 1) / 1,000,000 / 31,557,600 = about %d years" % years)
 
 
 if __name__ == "__main__":

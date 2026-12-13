@@ -72,7 +72,6 @@ machines() {
   printf '%s\n' "$RAGHAV_KEY" >"$LOGS/raghav.key"
   umask 022
   # The kernel's notes on letters it drops (dynamic debug).
-  modprobe wireguard 2>/dev/null || true
   echo 'module wireguard +p' >/sys/kernel/debug/dynamic_debug/control 2>/dev/null || true
 }
 # card NS DEV ADDR MTU: wait for the device, give it its tunnel address,

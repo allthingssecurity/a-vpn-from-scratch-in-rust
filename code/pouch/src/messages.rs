@@ -45,6 +45,14 @@ pub fn timestamp(unix_seconds: u64, nanos: u32) -> [u8; 12] {
     t
 }
 
+/// The clock reading of letter 1 back as seconds since 1970 and
+/// nanoseconds (chapter 7): the first 8 bytes minus 2^62 + 10.
+pub fn clock_reading(t: &[u8; 12]) -> (u64, u32) {
+    let label = u64::from_be_bytes(t[..8].try_into().expect("8 bytes"));
+    let nanos = u32::from_be_bytes(t[8..].try_into().expect("4 bytes"));
+    (label.saturating_sub(0x4000_0000_0000_000a), nanos)
+}
+
 /// mac1's key for letters to the owner of `public`.
 pub fn mac1_key(public: &[u8; 32]) -> [u8; 32] {
     let mut b = blake2s::Blake2s::new(32);
@@ -251,5 +259,6 @@ mod tests {
         let t = timestamp(1_797_120_000, 0x1234_5678);
         assert_eq!(&t[..8], &(0x4000_0000_6b1d_e00a_u64).to_be_bytes());
         assert_eq!(&t[8..], &[0x12, 0x00, 0x00, 0x00]);
+        assert_eq!(clock_reading(&t), (1_797_120_000, 0x1200_0000));
     }
 }

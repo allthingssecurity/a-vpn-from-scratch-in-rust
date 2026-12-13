@@ -1,0 +1,6 @@
+# pouch-lab$ ch07_thief laptop-keys.txt ekta-long.pcap (after long-kernel)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, wireguard-go v0.0.20250522-3-gb3bc704, 2026-12-13
+Ekta's log: 1994 letters of type 4, from 0.0 s to 207.5 s
+the laptop still held 1 pairs of keys
+  index 0x7e95807c (made at 120.1 s): opens 841, from 120.1 s to 207.5 s
+still shut: 1153 of 1994 letters, from 0.0 s to 120.1 s

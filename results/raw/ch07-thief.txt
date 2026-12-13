@@ -1,0 +1,23 @@
+# pouch-lab$ sudo sh ch07-timers/netns.sh thief
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, wireguard-go v0.0.20250522-3-gb3bc704, 2026-12-13
+raghav# ip link add wg0 type wireguard
+raghav# wg set wg0 listen-port 51820 private-key /dev/stdin peer CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=  allowed-ips 10.9.0.1/32
+ira# pouch up --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 30 --timers-divided-by 10 --dump-keys /tmp/pouch-ch07/thief-keys.txt
+ira# ping -q -i 0.2 -c 145 10.9.0.2
+145 packets transmitted, 142 received, 2.06897% packet loss, time 29960ms
+rtt min/avg/max/mdev = 0.059/0.138/0.912/0.081 ms
+   0.001 s    if no letter 2 comes, again at 0.500 s (500 ms + 0 ms of jitter)
+   0.002 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 196fb152..., receive 2c8868e6..., index 0xb8c33afd; they become current
+  12.157 s    if no letter 2 comes, again at 12.672 s (500 ms + 16 ms of jitter)
+  12.157 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 43a8d925..., receive 9e210763..., index 0x2e649071; they become current, and 0xb8c33afd becomes previous
+  18.014 s  Ira: wiped the keys with index 0xb8c33afd (Previous slot): 18000 ms old, past Reject-After-Time
+  24.223 s    if no letter 2 comes, again at 24.756 s (500 ms + 33 ms of jitter)
+  24.224 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 6ccadcfd..., receive d44069d8..., index 0xf8e48493; they become current, and 0x2e649071 becomes previous
+  30.011 s  Ira: tally: 142 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 145 sent, 3 keepalives, 0 packets held back; 3 letters 1 sent, 3 handshakes done
+  30.011 s  Ira: keys still held at 30.0 s: 2; index 0x2e649071, made at 12.2 s; index 0xf8e48493, made at 24.2 s
+manav# ch07_thief thief-keys.txt ekta-thief.pcap
+Ekta's log: 287 letters of type 4, from 0.0 s to 29.8 s
+the laptop still held 2 pairs of keys
+  index 0x2e649071 (made at 12.2 s): opens 117, from 12.2 s to 24.2 s
+  index 0xf8e48493 (made at 24.2 s): opens 55, from 24.2 s to 29.8 s
+still shut: 115 of 287 letters, from 0.0 s to 12.2 s

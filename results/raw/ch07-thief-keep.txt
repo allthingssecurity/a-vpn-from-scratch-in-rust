@@ -1,0 +1,24 @@
+# pouch-lab$ sudo sh ch07-timers/netns.sh thief --quick-fix-keep-keys
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools v1.0.20250521, wireguard-go v0.0.20250522-3-gb3bc704, 2026-12-13
+raghav# ip link add wg0 type wireguard
+raghav# wg set wg0 listen-port 51820 private-key /dev/stdin peer CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=  allowed-ips 10.9.0.1/32
+ira# pouch up --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 30 --timers-divided-by 10 --dump-keys /tmp/pouch-ch07/thief-keys.txt --quick-fix-keep-keys
+ira# ping -q -i 0.2 -c 145 10.9.0.2
+145 packets transmitted, 142 received, 2.06897% packet loss, time 29966ms
+rtt min/avg/max/mdev = 0.064/0.141/0.944/0.081 ms
+   0.000 s  Ira: quick fix: never forget a key
+   0.000 s    if no letter 2 comes, again at 0.500 s (500 ms + 0 ms of jitter)
+   0.001 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 26a27316..., receive 2e039f97..., index 0xb8c33afd; they become current
+  12.154 s    if no letter 2 comes, again at 12.669 s (500 ms + 16 ms of jitter)
+  12.154 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send d76f055e..., receive 8bf5a103..., index 0x2e649071; they become current, and 0xb8c33afd becomes previous
+  24.219 s    if no letter 2 comes, again at 24.752 s (500 ms + 33 ms of jitter)
+  24.220 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 482df0a4..., receive 76bc0cde..., index 0xf8e48493; they become current, and 0x2e649071 becomes previous
+  30.010 s  Ira: tally: 142 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 145 sent, 3 keepalives, 0 packets held back; 3 letters 1 sent, 3 handshakes done
+  30.010 s  Ira: keys still held at 30.0 s: 3; index 0x2e649071, made at 12.2 s; index 0xf8e48493, made at 24.2 s; index 0xb8c33afd, made at 0.0 s
+manav# ch07_thief thief-keys.txt ekta-thief.pcap
+Ekta's log: 287 letters of type 4, from 0.0 s to 29.8 s
+the laptop still held 3 pairs of keys
+  index 0x2e649071 (made at 12.2 s): opens 117, from 12.2 s to 24.2 s
+  index 0xf8e48493 (made at 24.2 s): opens 55, from 24.2 s to 29.8 s
+  index 0xb8c33afd (made at 0.0 s): opens 115, from 0.0 s to 12.2 s
+still shut: none of 287 letters

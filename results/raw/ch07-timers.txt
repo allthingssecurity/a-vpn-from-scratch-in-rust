@@ -1,0 +1,20 @@
+# cargo run -q --release --example ch07_timers
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§7.3   0.000 s Raghav writes letter 2                        previous -, current -, next A
+§7.3   0.001 s Ira    reads letter 2                         previous -, current A, next -
+§7.3   0.002 s Raghav opens Ira's first letter under them    previous -, current A, next -
+§7.3 120.000 s Raghav writes letter 2                        previous -, current A, next B
+§7.3 120.001 s Ira    reads letter 2                         previous A, current B, next -
+§7.3 120.002 s Raghav opens Ira's first letter under them    previous A, current B, next -
+§7.3 180.000 s Raghav wipes A, 180 s old                     previous -, current B, next -
+§7.3 180.001 s Ira    wipes A, 180 s old                     previous -, current B, next -
+§7.3 240.000 s Raghav writes letter 2                        previous -, current B, next C
+§7.3 240.001 s Ira    reads letter 2                         previous B, current C, next -
+§7.3 240.002 s Raghav opens Ira's first letter under them    previous B, current C, next -
+§7.4 Rekey-After-Messages 2^60 = 1152921504606846976
+§7.4 Reject-After-Messages 2^64 - 2^13 - 1 = 18446744073709543423
+§7.8 the late rekey: 180 - 10 - 5 = 165 s
+§7.9 Rekey-After-Time 120 s, Reject-After-Time 180 s, Rekey-Attempt-Time 90 s, Rekey-Timeout 5 s, Keepalive-Timeout 10 s
+§7.10 1797120000 s since 1970 + 2^62 + 10 = 0x400000006b1de00a; letter 1 carries 400000006b1de00a00000000
+§7.10 4102444800 s since 1970 + 2^62 + 10 = 0x40000000f486570a; letter 1 carries 40000000f486570a00000000
+§7.10 0.034 s = 34000000 ns with the low 24 bits cleared: 33554432 (0x02000000), 2 steps of 16.8 ms

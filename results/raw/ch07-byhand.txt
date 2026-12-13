@@ -1,0 +1,55 @@
+# python3 code/ch07-timers/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§7.2 Rekey-After-Time 120 s, Reject-After-Time 180 s
+§7.2 a key is used for sealing from 0 s to 120 s and then rests in the previous slot until 180 s: 60 s of spare time
+§7.3   0.000 s Raghav writes letter 2                        previous -, current -, next A
+§7.3   0.001 s Ira    reads letter 2                         previous -, current A, next -
+§7.3   0.002 s Raghav opens Ira's first letter under them    previous -, current A, next -
+§7.3 120.000 s Raghav writes letter 2                        previous -, current A, next B
+§7.3 120.001 s Ira    reads letter 2                         previous A, current B, next -
+§7.3 120.002 s Raghav opens Ira's first letter under them    previous A, current B, next -
+§7.3 180.000 s Raghav wipes A, 180 s old                     previous -, current B, next -
+§7.3 180.001 s Ira    wipes A, 180 s old                     previous -, current B, next -
+§7.3 240.000 s Raghav writes letter 2                        previous -, current B, next C
+§7.3 240.001 s Ira    reads letter 2                         previous B, current C, next -
+§7.3 240.002 s Raghav opens Ira's first letter under them    previous B, current C, next -
+§7.4 Rekey-After-Messages 2^60 = 1152921504606846976
+§7.4 Reject-After-Messages 2^64 - 2^13 - 1 = 18446744073709543423
+§7.4 at a million letters a second, 2^60 letters take 36559 years
+§7.6 Ekta's log: 1153 letters before the rekey at 120.1 s + 841 after = 1994
+§7.6 the thief opens 207.5 - 120.1 = 87.4 s of the run; 1153 / 120.1 = 9.6 and 841 / 87.4 = 9.6 letters a second
+§7.7 try 1 waits 5 s + 23 ms = 5.023 s
+§7.7 try 2 waits 5 s + 216 ms = 5.216 s
+§7.7 try 3 waits 5 s + 55 ms = 5.055 s
+§7.7 try 4 waits 5 s + 296 ms = 5.296 s
+§7.7 90 / 5 = 18 tries
+§7.7 18 letters 1, each followed by a wait of 5 s: 18 × 5 = 90 s, plus at most 18 × 0.334 = 6.012 s of jitter
+§7.7 divided by 10: 90 s / 10 = 9 s, plus jitter; pouch gave up at 9.403 s
+§7.8 the empty letter: 16 + 0 + 16 = 32 bytes; on the wire 32 + 8 + 20 = 60
+§7.8 Ira's note at 2.013 s + 10 s = 12.013 s (the kernel's empty letter came at 12.030 s)
+§7.8 Raghav's note at 15.026 s + 10 s = 25.026 s (pouch's empty letter went at 25.035 s)
+§7.8 the other side gives up hearing after 10 + 5 = 15 s
+§7.8 the late rekey: 180 - 10 - 5 = 165 s
+§7.9 Rekey-After-Time 120 s, Reject-After-Time 180 s, Rekey-Attempt-Time 90 s, Rekey-Timeout 5 s, Keepalive-Timeout 10 s
+§7.10 1797120000 in hex: 0x6b1de000
+§7.10 2^62 = 0x4000000000000000; + 0x6b1de000 = 0x400000006b1de000; + 10 (0xa) = 0x400000006b1de00a
+§7.10 1797120000 s since 1970 + 2^62 + 10 = 0x400000006b1de00a; letter 1 carries 400000006b1de00a00000000
+§7.10 4102444800 s since 1970 + 2^62 + 10 = 0x40000000f486570a; letter 1 carries 40000000f486570a00000000
+§7.10 400000006b1de00f02000000: first 8 bytes 400000006b1de00f, last 4 bytes 02000000
+§7.10 seconds: 0x0f - 0x0a = 15 - 10 = 5 s after the start
+§7.10 nanoseconds: 0x02000000 = 2 × 0x01000000 = 2 × 16777216 = 33554432 ns, about 0.034 s
+§7.10 2^24 ns = 16777216 ns, about 16.8 ms: the low 24 bits of the nanoseconds are cleared
+§7.10 0.034 s = 34000000 ns with the low 24 bits cleared: 33554432 (0x02000000), 2 steps of 16.8 ms
+§7.11 2100-01-01 is 2305324800 s after 2026-12-13 00:00:00, about 73.1 years
+§7.11 the log's 2305293057 s is 31743 s less: Raghav's clock was 8 h 49 min 3 s past the book's start
+§7.11 pouch's rule: at most 600 s = 10 minutes ahead
+§7.12 Ekta's log: 115 (keys A) + 117 (keys B) + 55 (keys C) = 287 letters
+§7.12 pouch's rule: the thief opens 117 + 55 = 172, 115 stay shut; Raghav's fix: 172 + 115 = 287, none shut
+§7.12 one handshake: 148 + 92 + 32 = 272 bytes, 356 on the wire with 3 × 28 of headers
+§7.12 every second for a day: 356 × 86400 = 30758400 bytes, about 29.3 MiB
+§7.12 every 120 s for a day: 356 × 720 = 256320 bytes, about 250 KiB
+§7.13 34000 letters a second × 176 bytes = 5984000 bytes a second, about 6 MB, 48 megabits
+-- answers --
+1. divided by 10: rekey after 12 s, keys wiped at 18 s, a keepalive after 1 s, the late rekey at 16.5 s
+2. 400000006b1de0140f000000: 1797120010 s since 1970 (10 s after pouch's start), 251658240 ns: 10.252 s after the start
+3. 18 letters 1; 18 × 5 = 90 s plus up to 6.012 s of jitter, so between 90 and 96.012 s

@@ -13,6 +13,8 @@
 //! Chapter 6: the whole tunnel (`up`, in up_cmd.rs): TUN, handshake and
 //! sealed, numbered letters; and Manav's tamperer learns to copy, hold
 //! back and drop letters on the way, in both directions.
+//! Chapter 7: `up` keeps time (timers.rs, up_cmd.rs); Manav can drop the
+//! first N letters 1 (`--drop-hellos N`), so the retries show.
 
 mod handshake_cmd;
 mod up_cmd;
@@ -37,7 +39,7 @@ const USAGE: &str = "usage:
                   [--packet-info] [--seal-key HEX --open-key HEX]
                   [--secret HEX --side ira|raghav]
   pouch tamper    --on IP:PORT --to IP:PORT [--set BYTE=HEX]
-                  [--copy N] [--hold N] [--drop N]
+                  [--copy N] [--hold N] [--drop N] [--drop-hellos N]
   pouch genkey    [NAME]
   pouch pubkey    < PRIVATE-KEY-FILE
   pouch handshake --on IP:PORT --peer IP:PORT --key FILE --peer-key B64
@@ -46,7 +48,8 @@ const USAGE: &str = "usage:
                   [--count N]
   pouch up        --on IP:PORT [--peer IP:PORT] --key FILE --peer-key B64
                   [--name NAME] [--mtu N] [--for SECONDS] [--log]
-                  [--quick-fix-greater-only]";
+                  [--timers-divided-by N] [--dump-keys FILE]
+                  [--quick-fix-keep-keys]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
 const IRA_PORT: u16 = 7700;
@@ -727,10 +730,19 @@ fn inward(
 /// (type 4) in each direction is sent twice, with `--hold N` every Nth is
 /// held back and sent after the next one, with `--drop N` every Nth is
 /// not sent at all. He reads the counter in the open, and logs it.
+/// Chapter 7: with `--drop-hellos N` the first N letters 1 are dropped.
 fn tamper(args: &[String]) -> Result<(), String> {
     let o = opts(
         args,
-        &["--on", "--to", "--set", "--copy", "--hold", "--drop"],
+        &[
+            "--on",
+            "--to",
+            "--set",
+            "--copy",
+            "--hold",
+            "--drop",
+            "--drop-hellos",
+        ],
     )?;
     let on = o.addr("--on")?;
     let to = o.addr("--to")?;
@@ -752,6 +764,7 @@ fn tamper(args: &[String]) -> Result<(), String> {
     };
     let (copy, hold, drop) =
         (every("--copy")?, every("--hold")?, every("--drop")?);
+    let mut drop_hellos = every("--drop-hellos")?;
     let sock = UdpSocket::bind(on).map_err(|e| format!("bind {on}: {e}"))?;
     println!("Manav: on the path at {on}, passing every card on to {to}");
     if copy + hold + drop > 0 {
@@ -797,6 +810,15 @@ fn tamper(args: &[String]) -> Result<(), String> {
             );
         }
         let card = card.to_vec();
+        if card.first() == Some(&1) && drop_hellos > 0 {
+            drop_hellos -= 1;
+            println!(
+                "Manav: letter 1 from {from}, {n} bytes: dropped ({} more \
+                 to drop)",
+                drop_hellos
+            );
+            continue;
+        }
         let letter = card.len() >= 32 && card[0] == 4;
         if !letter || copy + hold + drop == 0 {
             if set.is_none() {

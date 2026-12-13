@@ -71,6 +71,10 @@ pub mod transport;
 /// so a copied letter is refused and a late one accepted.
 pub mod replay;
 
+/// Chapter 7: the timers (a fresh handshake every 120 s, no key used past
+/// 180 s, keepalives, retries with jitter) and the three key slots.
+pub mod timers;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

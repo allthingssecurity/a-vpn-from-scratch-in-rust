@@ -31,39 +31,22 @@ python3 ch06-transport/byhand.py --answers
 ```
 
 In the lab VM, from `vpn-book/code` (after `git checkout ch06` and
-`cargo build --release`). Each of the four interop modes starts both sides,
-pings both ways, fetches Revati's proof (1 MiB) through the tunnel, prints the
-referee's `wg show` and pouch's log; pouch stops by itself after 20 s (`FOR=60`
-for longer). The two `wggo` modes need wireguard-go, built once in the VM from
-the Mac, in the `vpn-book` folder: `sh code/lab/setup.sh wggo`. The steps are
-numbered; the chapter names them.
+`cargo build --release`). Each mode starts both sides, pings both ways, fetches
+Revati's proof (1 MiB) through the tunnel, prints the referee's `wg show` and
+pouch's log; pouch stops by itself after 20 s (`FOR=60` for longer):
 
 ```
-# Step 1 (6.7): pouch (Ira) <-> the kernel (Raghav).
-sudo sh ch06-transport/netns.sh kernel
-
-# Step 2 (6.7): the other three: roles swapped, then wireguard-go.
+sudo sh ch06-transport/netns.sh kernel            # pouch (Ira) <-> the kernel (Raghav)
 sudo sh ch06-transport/netns.sh kernel-reverse    # the kernel (Ira) <-> pouch (Raghav)
 sudo sh ch06-transport/netns.sh wggo              # pouch (Ira) <-> wireguard-go (Raghav)
 sudo sh ch06-transport/netns.sh wggo-reverse      # wireguard-go (Ira) <-> pouch (Raghav)
-
-# Step 3 (6.8 and 6.11): one ping caught on four cables, then 50 pings and
-# three 64 MiB copies in each of three setups. It prints only the six timing
-# lines; the four captures are in /tmp/pouch-ch06/hop-*.txt (Ekta's, with
-# every byte, is hop-ira-eth0.txt).
-sudo sh ch06-transport/netns.sh measure
-cat /tmp/pouch-ch06/hop-*.txt
-
-# Step 4 (6.9): Manav copies, holds back and drops; the kernel's own notes
-# (at most ten in five seconds: if a line is missing, wait and run it again).
-sudo sh ch06-transport/netns.sh manav
-sudo dmesg | grep 'invalid nonce' | tail -n 3
-
-# Step 5 (6.10): the same run, Raghav's pouch with the greater-only quick fix.
+sudo sh ch06-transport/netns.sh manav             # Manav copies, holds back, drops
+sudo dmesg | grep 'invalid nonce'                 # the kernel refusing his copies
 sudo sh ch06-transport/netns.sh manav --quick-fix-greater-only
-
+sudo sh ch06-transport/netns.sh measure           # pings and file copies, timed
 sudo sh ch06-transport/netns.sh down
 ```
 
-`REAL=1` in front of `netns.sh` uses the OS's randomness and the real clock for
-pouch's side instead of the book's fixed seed and clock.
+wireguard-go comes from `sh code/lab/setup.sh wggo` (run on the Mac, from the
+main checkout). `REAL=1` in front of `netns.sh` uses the OS's randomness and the
+real clock for pouch's side instead of the book's fixed seed and clock.
