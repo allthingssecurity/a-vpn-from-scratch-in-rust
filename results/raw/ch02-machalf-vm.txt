@@ -1,0 +1,30 @@
+# pouch-lab$ sudo ./target/release/pouch tunnel --on 192.168.64.2:7701 --peer 192.168.64.1:7700 --name pouch0; ./target/release/pouch listen --on 10.9.0.2:9000 --answer
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+## machalf-tunnel.txt
+Raghav: opened TUN device pouch0; its packets go to 192.168.64.1:7700 from 192.168.64.2:7701
+Raghav's box got: 46 bytes from 192.168.64.1:7700: IPv4 10.9.0.1 to 10.9.0.2, 46 bytes, hops left 64, UDP port 40000 to 9000
+  wrote them into pouch0
+Raghav: the TUN gave 46 bytes: IPv4 10.9.0.2 to 10.9.0.1, 46 bytes, hops left 64, UDP port 9000 to 40000
+Ekta saw: 192.168.64.2:7701 to 192.168.64.1:7700, 74 bytes on the wire, first byte 0x45, and every byte after it
+## machalf-listen.txt
+Raghav's box: listening on 10.9.0.2:9000
+Raghav's box got: 18 bytes from 10.9.0.1:40000
+  text: send revati-v3.pdf
+## machalf-ekta.txt
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on lima0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+11:52:36.691226 IP 192.168.64.1.7700 > 192.168.64.2.7701: UDP, length 46
+	0x0000:  4500 004a 9eea 0000 4011 da64 c0a8 4001  E..J....@..d..@.
+	0x0010:  c0a8 4002 1e14 1e15 0036 c723 4500 002e  ..@......6.#E...
+	0x0020:  0000 0000 4011 66ab 0a09 0001 0a09 0002  ....@.f.........
+	0x0030:  9c40 2328 001a 0000 7365 6e64 2072 6576  .@#(....send.rev
+	0x0040:  6174 692d 7633 2e70 6466                 ati-v3.pdf
+11:52:36.691375 IP 192.168.64.2.7701 > 192.168.64.1.7700: UDP, length 46
+	0x0000:  4500 004a 84df 4000 4011 b46f c0a8 4002  E..J..@.@..o..@.
+	0x0010:  c0a8 4001 1e15 1e14 0036 019c 4500 002e  ..@......6..E...
+	0x0020:  d735 4000 4011 4f75 0a09 0002 0a09 0001  .5@.@.Ou........
+	0x0030:  2328 9c40 001a f0de 7365 6e64 2072 6576  #(.@....send.rev
+	0x0040:  6174 692d 7633 2e70 6466                 ati-v3.pdf
+2 packets captured
+2 packets received by filter
+0 packets dropped by kernel

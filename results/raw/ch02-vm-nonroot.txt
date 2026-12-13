@@ -1,0 +1,3 @@
+# pouch-lab$ ./target/release/pouch tun --name pouch0
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+pouch: error: ioctl(TUNSETIFF): Operation not permitted (os error 1); making a network card needs the administrator: run it with sudo

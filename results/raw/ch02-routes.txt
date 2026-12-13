@@ -1,0 +1,11 @@
+# pouch-lab$ sudo sh code/ch02-tun/netns.sh up; then ip route in ira
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+# ip -n ira route
+10.9.0.0/24 dev pouch0 proto kernel scope link src 10.9.0.1 
+192.0.2.0/24 dev eth0 proto kernel scope link src 192.0.2.1 
+# ip -n ira route get 10.9.0.2
+10.9.0.2 dev pouch0 src 10.9.0.1 uid 0 
+    cache 
+# ip -n ira route get 192.0.2.2
+192.0.2.2 dev eth0 src 192.0.2.1 uid 0 
+    cache 

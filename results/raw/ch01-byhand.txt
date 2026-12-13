@@ -54,6 +54,8 @@
 §1.8 the Mac's outer header checksum, by the same recipe: 9738 (tcpdump: 9738)
 §1.8 Manav's text is 22 bytes: inner card 20 + 8 + 22 = 50 = 3 × 16 + 2 = 0x0032, on the wire 78
 §1.8 his sum: 9954 − 002e + 0032 = 9958; flipped 66a7
+§1.9 loopback medians 146 and 66 µs: 146 / 66 = 2.2 times
+§1.9 the VM's slowest card in run 1, 2,159 µs, against its median 94 µs: 23 times
 §1.9 the arithmetic trip of §1.4, 1.04 ms = 1,040 µs, against the VM's slowest median 94 µs: 11 times
 -- answers --
 §1.10 (1) "send revati-v4.pdf" is 18 bytes: checksum 66ab, the same; the sum never reads the text

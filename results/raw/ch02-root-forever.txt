@@ -1,0 +1,6 @@
+# pouch-lab$ sudo cargo build --release; sudo ip tuntap add dev pouch1 mode tun user $USER
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+# sudo cargo build --release
+sudo: 'cargo': command not found
+# sudo ip tuntap add dev pouch1 mode tun user $USER, then as yourself:
+opened TUN device pouch1

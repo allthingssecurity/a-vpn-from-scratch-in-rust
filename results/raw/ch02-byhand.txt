@@ -1,0 +1,54 @@
+# python3 code/ch02-tun/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§2.1 an address: 4 numbers × 8 bits = 32 bits; /24 is the first 3 × 8 = 24 bits
+§2.1 /24: 32 - 24 = 8 bits free
+§2.1 10.9.0.2: first three numbers 10.9.0, on 10.9.0.0/24: yes
+§2.1 10.9.0.255: first three numbers 10.9.0, on 10.9.0.0/24: yes
+§2.1 10.9.1.2: first three numbers 10.9.1, on 10.9.0.0/24: no
+§2.1 free bits double the houses: 1 bit 2, 2 bits 4, 8 bits 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 = 256
+§2.1 default is 0.0.0.0/0: 32 bits free, every address matches; for 10.9.0.2, /24 beats /0 because 24 > 0
+§2.3 84 = 20 + 8 + 56: 84
+§2.3 byte 0 45: version 4, header 5 × 4 = 20 bytes
+§2.3 bytes 2-3 00 54 = 5 × 16 + 4 = 84
+§2.3 byte 8 40 = 4 × 16 = 64 hops; byte 9 01 = 1, ICMP; addresses 0a = 10
+§2.3 byte 20 08 = 8: echo request (a reply is 0)
+§2.3 ping's pattern starts at byte 20 + 8 + 16 = 44, value 0x10 = 16
+§2.3 pattern 0x10 = 16 to 0x37 = 3 × 16 + 7 = 55: 55 - 16 + 1 = 40 bytes; data 16 + 40 = 56
+§2.3 header check: the ten numbers add to 1fffe; fffe + 1 = ffff; flipped 0000
+§2.3 (the same by recipe: checksum over all 20 bytes = 0000)
+§2.3 IPv6: first byte 0x60, first half-byte 6; IPv4 0x45: 4
+§2.4 Linux flags: IFF_TUN 0x0001 + IFF_NO_PI 0x1000 = 0x1001
+§2.4 packet information: type 08 00 = 2048 (IPv4), 86 dd = 34525 (IPv6)
+§2.4 macOS AF_INET 2 = 00 00 00 02
+§2.4 macOS AF_INET6 30 = 1 × 16 + 14 = 00 00 00 1e
+§2.4 Linux AF_INET6 10 = 00 00 00 0a
+§2.4 0x45 >> 4 = 4; a utun read of the ping: 4 + 84 = 88 bytes
+§2.5 on the cable: 20 + 8 + 84 = 112 bytes
+§2.6 Ekta's bytes: 0x70 = 7 × 16 = 112; c0 = 12 × 16 = 192; 0x5c = 5 × 16 + 12 = 92 = 8 + 84
+§2.6 Ira's TUN, pouch0, out: .901787 - .901787 = 0 µs = 0.000 ms
+§2.6 Ira's cable, eth0, out: .901825 - .901787 = 38 µs = 0.038 ms
+§2.6 Raghav's cable, eth0, in: .901826 - .901787 = 39 µs = 0.039 ms
+§2.6 Raghav's TUN, pouch0, in: .901846 - .901787 = 59 µs = 0.059 ms
+§2.6 Raghav's TUN, the reply out: .901851 - .901787 = 64 µs = 0.064 ms
+§2.6 Raghav's cable, reply out: .901875 - .901787 = 88 µs = 0.088 ms
+§2.6 Ira's cable, reply in: .901876 - .901787 = 89 µs = 0.089 ms
+§2.6 Ira's TUN, the reply in: .902397 - .901787 = 610 µs = 0.610 ms
+§2.6 steps: 38, 1, 20, 5, 24, 1, 521 µs
+§2.6 pouch's share, out and in on both sides: 38 + 20 + 24 + 521 = 603 µs of 610
+§2.6 the cable and the systems: 610 - 603 = 7 µs; 521 / 38 = 13.7
+§2.7 0x4d = 4 × 16 + 13 = 77, the letter M
+§2.7 byte 44 is ping data byte 44 - 28 = 16 ('#16')
+§2.8 with packet information: 4 + 84 = 88 bytes; on the cable 20 + 8 + 88 = 116
+§2.9 through a TUN taking 1500: 1500 + 28 = 1528 on the cable, more than 1500
+§2.9 ping -s 1472: 20 + 8 + 1472 = 1500 bytes inside
+§2.9 1500 - 20 - 8 = 1472: the biggest inner card that fits
+§2.9 through a TUN taking 1472: first piece 1468 = 20 + 1448, second 52 = 20 + 32
+§2.9 1448 = 181 × 8; 1448 + 32 = 1480 = 8 + 1472
+§2.9 first piece on the cable: 1468 + 28 = 1496
+§2.10 run 1: tunnel 0.083 - plain 0.008 = 0.075 ms; tunnel / plain = 10.4
+§2.10 run 2: tunnel 0.093 - plain 0.023 = 0.070 ms; tunnel / plain = 4.0
+§2.10 run 3: tunnel 0.131 - plain 0.023 = 0.108 ms; tunnel / plain = 5.7
+-- answers --
+§2.13 1. an IPv6 packet: macOS 00 00 00 1e; Linux packet information 00 00 86 dd
+§2.13 2. TUN taking 1400: biggest card on the cable 1400 + 28 = 1428
+§2.13 3. ping -s 100: inside 20 + 8 + 100 = 128; on the cable 156

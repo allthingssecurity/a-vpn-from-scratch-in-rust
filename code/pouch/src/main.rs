@@ -1,19 +1,27 @@
 //! The `pouch` command. Each chapter adds subcommands. Chapter 1: send a
 //! card, listen for cards, carry a card inside a card, and time a round
 //! trip. Plain UDP from the standard library; nothing is hidden.
+//! Chapter 2: open a network card made of software (a TUN device), print
+//! what the system posts into it, carry its packets to a peer over UDP,
+//! and Manav's tamperer on the path.
 
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, ToSocketAddrs, UdpSocket};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use pouch::packet;
+use pouch::tun::{self, Tun};
 
 const USAGE: &str = "usage:
   pouch --version
   pouch send      --to IP:PORT [--from-port P] TEXT
   pouch carry     --to IP:PORT [--from-port P] [--inner FROM>TO] TEXT
   pouch listen    --on IP:PORT [--count N] [--answer] [--quiet]
-  pouch roundtrip --to IP:PORT [--from-port P] [--count N]";
+  pouch roundtrip --to IP:PORT [--from-port P] [--count N]
+  pouch tun       [--name NAME] [--count N] [--packet-info]
+  pouch tunnel    --peer IP:PORT [--on IP:PORT] [--name NAME] [--quiet]
+                  [--packet-info]
+  pouch tamper    --on IP:PORT --to IP:PORT [--set BYTE=HEX]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
 const IRA_PORT: u16 = 7700;
@@ -42,6 +50,9 @@ fn main() -> ExitCode {
         Some("carry") => send(&args[1..], true),
         Some("listen") => listen(&args[1..]),
         Some("roundtrip") => roundtrip(&args[1..]),
+        Some("tun") => show(&args[1..]),
+        Some("tunnel") => tunnel(&args[1..]),
+        Some("tamper") => tamper(&args[1..]),
         Some(other) => Err(format!("unknown command '{other}'\n{USAGE}")),
         None => Err(format!("no command given\n{USAGE}")),
     };
@@ -256,4 +267,177 @@ fn roundtrip(args: &[String]) -> Result<(), String> {
         times[times.len() - 1]
     );
     Ok(())
+}
+
+/// Open a TUN device and print every packet the system posts into it:
+/// a line read from its header, then its bytes. `--packet-info` is
+/// Raghav's quick fix on Linux (no IFF_NO_PI); it changes only the flags.
+fn show(args: &[String]) -> Result<(), String> {
+    let o = opts(args, &["--name", "--count"])?;
+    let pi = o.flags.iter().any(|f| f == "--packet-info");
+    let count: u64 = o.number("--count", 0)?;
+    let dev = Tun::open(o.get("--name").unwrap_or(""), pi)?;
+    println!("opened TUN device {}", dev.name());
+    let mut buf = [0u8; 65536];
+    let mut seen = 0;
+    while count == 0 || seen < count {
+        let n = dev.read(&mut buf).map_err(|e| format!("read: {e}"))?;
+        seen += 1;
+        let raw = &buf[..n];
+        let packet = bare(raw);
+        println!("read {n} bytes: {}", packet::describe(packet));
+        if let Some(af) = pouch::tun_macos::family_of(raw)
+            && cfg!(target_os = "macos")
+        {
+            println!("  bytes 0-3: utun's family header, {af} (2 is IPv4)");
+        }
+        for line in packet::hex_lines(raw) {
+            println!("  {line}");
+        }
+    }
+    Ok(())
+}
+
+/// The packet inside what a TUN device gave us: after the 4-byte family
+/// header on a Mac, all of it on Linux.
+fn bare(raw: &[u8]) -> &[u8] {
+    raw.get(tun::HEADER_LEN..).unwrap_or(&[])
+}
+
+/// The naked tunnel: every packet the system posts into the TUN goes to
+/// `--peer` as the payload of one UDP card, and every card that arrives
+/// goes into the TUN, whoever sent it. Nothing is sealed or checked.
+fn tunnel(args: &[String]) -> Result<(), String> {
+    let o = opts(args, &["--name", "--peer", "--on"])?;
+    let peer = o.addr("--peer")?;
+    let pi = o.flags.iter().any(|f| f == "--packet-info");
+    let quiet = o.flags.iter().any(|f| f == "--quiet");
+    let sock = match o.get("--on") {
+        Some(_) => {
+            let on = o.addr("--on")?;
+            UdpSocket::bind(on).map_err(|e| format!("bind {on}: {e}"))?
+        }
+        None => sender(peer, IRA_PORT)?,
+    };
+    let me = sock.local_addr().map_err(|e| e.to_string())?;
+    let name = who(me.port());
+    let dev = Tun::open(o.get("--name").unwrap_or(""), pi)?;
+    println!(
+        "{name}: opened TUN device {}; its packets go to {peer} from {me}",
+        dev.name()
+    );
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            if let Err(e) = outward(&dev, &sock, peer, name, quiet) {
+                eprintln!("pouch: error: {e}");
+                std::process::exit(1);
+            }
+        });
+        inward(&dev, &sock, name, quiet)
+    })
+}
+
+/// TUN to UDP: what the system routed into our card leaves as a payload.
+fn outward(
+    dev: &Tun,
+    sock: &UdpSocket,
+    peer: SocketAddr,
+    name: &str,
+    quiet: bool,
+) -> Result<(), String> {
+    let me = sock.local_addr().map_err(|e| e.to_string())?;
+    let mut buf = [0u8; 65536];
+    loop {
+        let n = dev.read(&mut buf).map_err(|e| format!("read: {e}"))?;
+        let packet = bare(&buf[..n]);
+        if packet.is_empty() {
+            continue;
+        }
+        // A card the network will not take (too big, say) is reported
+        // and dropped, the way any router drops what it cannot send.
+        if let Err(e) = sock.send_to(packet, peer) {
+            println!("{name}: could not send {} bytes: {e}", packet.len());
+            continue;
+        }
+        if quiet {
+            continue;
+        }
+        let wire = packet::IPV4_HEADER + packet::UDP_HEADER + packet.len();
+        println!(
+            "{name}: the TUN gave {} bytes: {}",
+            packet.len(),
+            packet::describe(packet)
+        );
+        println!(
+            "Ekta saw: {me} to {peer}, {wire} bytes on the wire, first \
+             byte {:#04x}, and every byte after it",
+            packet[0]
+        );
+    }
+}
+
+/// UDP to TUN: whatever arrives goes into the system, from anyone.
+fn inward(
+    dev: &Tun,
+    sock: &UdpSocket,
+    name: &str,
+    quiet: bool,
+) -> Result<(), String> {
+    let got = match name {
+        "Raghav" => "Raghav's box got".to_string(),
+        _ => format!("{name} got"),
+    };
+    let mut buf = [0u8; 65536];
+    loop {
+        let (n, from) = sock.recv_from(&mut buf).map_err(|e| e.to_string())?;
+        let packet = &buf[..n];
+        let wrote = dev.write(packet);
+        if quiet && wrote.is_ok() {
+            continue;
+        }
+        println!("{got}: {n} bytes from {from}: {}", packet::describe(packet));
+        match wrote {
+            Ok(_) => println!("  wrote them into {}", dev.name()),
+            Err(e) => println!("  {} refused them: {e}", dev.name()),
+        }
+    }
+}
+
+/// Manav's tamperer: a relay on the path. Every card it gets goes on to
+/// `--to`; with `--set BYTE=HEX` it first changes that byte of the packet
+/// inside and redoes the packet's sums, as anyone on the path could.
+fn tamper(args: &[String]) -> Result<(), String> {
+    let o = opts(args, &["--on", "--to", "--set"])?;
+    let on = o.addr("--on")?;
+    let to = o.addr("--to")?;
+    let set = match o.get("--set") {
+        None => None,
+        Some(v) => {
+            let bad = || format!("--set: '{v}' is not BYTE=HEX (44=4d)");
+            let (at, value) = v.split_once('=').ok_or_else(bad)?;
+            let at: usize = at.parse().map_err(|_| bad())?;
+            let value = u8::from_str_radix(value, 16).map_err(|_| bad())?;
+            Some((at, value))
+        }
+    };
+    let sock = UdpSocket::bind(on).map_err(|e| format!("bind {on}: {e}"))?;
+    println!("Manav: on the path at {on}, passing every card on to {to}");
+    let mut buf = [0u8; 65536];
+    loop {
+        let (n, from) = sock.recv_from(&mut buf).map_err(|e| e.to_string())?;
+        let card = &mut buf[..n];
+        match set {
+            Some((at, value)) if at < n => {
+                let old = card[at];
+                card[at] = value;
+                packet::redo_sums(card);
+                println!(
+                    "Manav: {n} bytes from {from}: byte {at} was {old:#04x}, \
+                     now {value:#04x}; sums redone; passed on to {to}"
+                );
+            }
+            _ => println!("Manav: {n} bytes from {from}, passed on to {to}"),
+        }
+        sock.send_to(card, to).map_err(|e| e.to_string())?;
+    }
 }

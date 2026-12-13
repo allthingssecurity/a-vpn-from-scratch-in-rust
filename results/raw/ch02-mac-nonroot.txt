@@ -1,0 +1,4 @@
+# cargo run -q --release -- tun
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+pouch: error: connect(utun control): Operation not permitted (os error 1); making a network card needs the administrator: run it with sudo
+(exit status 2)

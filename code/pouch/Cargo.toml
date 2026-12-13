@@ -11,3 +11,4 @@ publish = false
 # libc (the TUN device), and from chapter 15 the vendored bedrock and veil
 # (../vendor). code/tools/pouch-check.sh enforces it.
 [dependencies]
+libc = "0.2"

@@ -1,0 +1,4 @@
+# grep -E 'define[[:space:]]+AF_INET6?[[:space:]]' $(xcrun --show-sdk-path)/usr/include/sys/socket.h
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+#define AF_INET         2               /* internetwork: UDP, TCP, etc. */
+#define AF_INET6        30              /* IPv6 */

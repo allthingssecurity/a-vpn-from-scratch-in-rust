@@ -1,0 +1,8 @@
+# pouch-lab$ sudo ip netns exec ira ping -c 50 -i 0.05 192.0.2.2, then 10.9.0.2 (three runs each, pouch --quiet)
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+run 1, plain 192.0.2.2:  50 replies, median 0.008 ms, fastest 0.005 ms, slowest 0.041 ms
+run 1, tunnel 10.9.0.2:  50 replies, median 0.083 ms, fastest 0.060 ms, slowest 0.167 ms
+run 2, plain 192.0.2.2:  50 replies, median 0.023 ms, fastest 0.005 ms, slowest 0.043 ms
+run 2, tunnel 10.9.0.2:  50 replies, median 0.093 ms, fastest 0.057 ms, slowest 0.208 ms
+run 3, plain 192.0.2.2:  50 replies, median 0.023 ms, fastest 0.004 ms, slowest 0.042 ms
+run 3, tunnel 10.9.0.2:  50 replies, median 0.131 ms, fastest 0.048 ms, slowest 0.332 ms

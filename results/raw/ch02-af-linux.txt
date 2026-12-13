@@ -1,0 +1,6 @@
+# pouch-lab$ grep -E 'define[[:space:]]+(AF|PF)_INET6?[[:space:]]' /usr/include/*/bits/socket.h
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, 2026-12-13
+#define PF_INET		2	/* IP protocol family.  */
+#define PF_INET6	10	/* IP version 6.  */
+#define AF_INET		PF_INET
+#define AF_INET6	PF_INET6

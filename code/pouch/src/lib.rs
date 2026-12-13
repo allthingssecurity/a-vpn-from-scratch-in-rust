@@ -17,6 +17,18 @@
 /// hand, so one UDP card can carry another.
 pub mod packet;
 
+/// Chapter 2: a network card made of software. Linux's `/dev/net/tun`.
+pub mod tun_linux;
+
+/// Chapter 2: the same on macOS, a utun, with its 4-byte family header.
+pub mod tun_macos;
+
+/// The TUN device for the system pouch is built on.
+#[cfg(target_os = "linux")]
+pub use tun_linux as tun;
+#[cfg(target_os = "macos")]
+pub use tun_macos as tun;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

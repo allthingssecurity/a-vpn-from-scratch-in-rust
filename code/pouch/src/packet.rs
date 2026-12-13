@@ -173,6 +173,81 @@ pub fn hex_lines(bytes: &[u8]) -> Vec<String> {
         .collect()
 }
 
+/// The protocol number for ICMP, the "are you there?" cards (RFC 792).
+pub const PROTO_ICMP: u8 = 1;
+
+/// One line about a packet the system handed us, read from its header:
+/// the version, the addresses, the size and what it carries. Chapter 2's
+/// TUN device gives whole packets, IPv4 or IPv6, and this is how pouch
+/// prints them. It never fails: a packet it cannot read says why.
+pub fn describe(p: &[u8]) -> String {
+    match p.first().map(|b| b >> 4) {
+        Some(4) if p.len() >= IPV4_HEADER => {
+            let ip = |at: usize| {
+                Ipv4Addr::new(p[at], p[at + 1], p[at + 2], p[at + 3])
+            };
+            let ihl = usize::from(p[0] & 0x0f) * 4;
+            // Bytes 6-7: where this piece starts in a card that was cut,
+            // in steps of 8 bytes (RFC 791, 3.1). Not 0: a later piece.
+            let at = usize::from(u16::from_be_bytes([p[6], p[7]]) & 0x1fff) * 8;
+            let what = match (p[9], p.get(ihl)) {
+                _ if at > 0 => {
+                    format!("a piece from byte {at} of a cut packet")
+                }
+                (PROTO_ICMP, Some(8)) => "ICMP echo request (ping)".into(),
+                (PROTO_ICMP, Some(0)) => "ICMP echo reply".into(),
+                (PROTO_ICMP, Some(t)) => format!("ICMP type {t}"),
+                (PROTO_UDP, _) if p.len() >= ihl + 4 => {
+                    let port =
+                        |at: usize| u16::from_be_bytes([p[at], p[at + 1]]);
+                    format!("UDP port {} to {}", port(ihl), port(ihl + 2))
+                }
+                (n, _) => format!("protocol {n}"),
+            };
+            format!(
+                "IPv4 {} to {}, {} bytes, hops left {}, {what}",
+                ip(12),
+                ip(16),
+                p.len(),
+                p[8]
+            )
+        }
+        Some(6) if p.len() >= 40 => {
+            let ip = |at: usize| {
+                let b: [u8; 16] = p[at..at + 16].try_into().expect("16 bytes");
+                std::net::Ipv6Addr::from(b)
+            };
+            let what = match (p[6], p.get(40)) {
+                (58, Some(t)) => format!("ICMPv6 type {t}"),
+                (n, _) => format!("next header {n}"),
+            };
+            format!("IPv6 {} to {}, {} bytes, {what}", ip(8), ip(24), p.len())
+        }
+        Some(v) => {
+            format!("not an IP packet: first byte {:#04x}, version {v}", p[0])
+        }
+        None => "an empty packet".into(),
+    }
+}
+
+/// Redo an IPv4 packet's sums after changing a byte, as anyone on the path
+/// can: the header's checksum (bytes 10-11) and, for ICMP, the ICMP
+/// checksum, which is the same recipe over the ICMP part (RFC 792).
+pub fn redo_sums(p: &mut [u8]) {
+    if p.len() < IPV4_HEADER || p[0] >> 4 != 4 {
+        return;
+    }
+    let ihl = usize::from(p[0] & 0x0f) * 4;
+    p[10..12].copy_from_slice(&[0, 0]);
+    let sum = checksum(&p[..ihl]);
+    p[10..12].copy_from_slice(&sum.to_be_bytes());
+    if p[9] == PROTO_ICMP && p.len() >= ihl + 4 {
+        p[ihl + 2..ihl + 4].copy_from_slice(&[0, 0]);
+        let sum = checksum(&p[ihl..]);
+        p[ihl + 2..ihl + 4].copy_from_slice(&sum.to_be_bytes());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -239,6 +314,50 @@ mod tests {
             parse(&card[..card.len() - 1]),
             Err(ParseError::BadLength { .. })
         ));
+    }
+
+    // Chapter 2: the ping the VM's TUN gave us (results/raw/ch02-vm-show.txt
+    // has the run; these are the probe's bytes, the same shape).
+    const PING: [u8; 84] = {
+        let mut p = [0u8; 84];
+        let head = [
+            0x45, 0x00, 0x00, 0x54, 0x97, 0x3a, 0x40, 0x00, 0x40, 0x01, 0x8f,
+            0x5c, 0x0a, 0x08, 0x00, 0x01, 0x0a, 0x08, 0x00, 0x02, 0x08, 0x00,
+            0x04, 0x6c, 0x3f, 0xb0, 0x00, 0x01, 0x2d, 0x23, 0x1e, 0x6b, 0x00,
+            0x00, 0x00, 0x00, 0x9f, 0x81, 0x0a, 0x00, 0x00, 0x00, 0x00, 0x00,
+        ];
+        let mut i = 0;
+        while i < 84 {
+            p[i] = if i < head.len() {
+                head[i]
+            } else {
+                (i - 28) as u8
+            };
+            i += 1;
+        }
+        p
+    };
+
+    #[test]
+    fn a_real_ping_is_described() {
+        assert_eq!(
+            describe(&PING),
+            "IPv4 10.8.0.1 to 10.8.0.2, 84 bytes, hops left 64, \
+             ICMP echo request (ping)"
+        );
+        assert_eq!(checksum(&PING[..20]), 0);
+        assert_eq!(checksum(&PING[20..]), 0);
+        assert!(describe(&[0, 0, 8, 0, 0x45]).starts_with("not an IP"));
+    }
+
+    #[test]
+    fn a_changed_byte_with_its_sums_redone_adds_up() {
+        let mut p = PING;
+        p[44] = 0x4d;
+        assert_ne!(checksum(&p[20..]), 0);
+        redo_sums(&mut p);
+        assert_eq!(checksum(&p[..20]), 0);
+        assert_eq!(checksum(&p[20..]), 0);
     }
 
     #[test]

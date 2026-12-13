@@ -5,7 +5,7 @@ carry a hand-built inner card (20 bytes of IPv4 header, 8 of UDP header, then th
 text) inside a UDP card, and time round trips. Nothing is hidden or sealed.
 
 - `byhand.py`: every number the chapter works by hand, in its order
-  (from `code/`, `python3 ch01-station-wifi/byhand.py --answers` adds the Your turn answers).
+  (`python3 code/ch01-station-wifi/byhand.py --answers` adds the Your turn answers).
 - `run.sh`: reruns every output the chapter quotes into `results/raw/ch01-*.txt`
   (the Mac and the lab VM `pouch-lab`; no sudo on the Mac). The chapter does not
   ask you to run it.
@@ -21,8 +21,6 @@ cargo run -q --release -- listen --on 0.0.0.0:7701                   # in the VM
 sudo tcpdump -n -X -i lima0 udp port 7701                             # in the VM, Ekta's view
 cargo run -q --release -- carry --to 192.168.64.2:7701 send revati-v3.pdf
 cargo run -q --release -- carry --to 192.168.64.2:7701 --from-port 7702 print 500 of revati-v3
-cargo run -q --release -- listen --on 127.0.0.1:7701 --answer --quiet  # Mac, terminal 1
-cargo run -q --release -- roundtrip --to 127.0.0.1:7701 --count 200
 cargo run -q --release -- listen --on 0.0.0.0:7701 --answer --quiet  # in the VM
 cargo run -q --release -- roundtrip --to 192.168.64.2:7701 --count 200
 sudo tcpdump -n -i eth0 -c 1 udp port 53     # in the VM; then, in a second VM terminal:
