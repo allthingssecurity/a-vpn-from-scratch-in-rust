@@ -1,0 +1,8 @@
+# The family's rules: who may start a connection to which device.
+# Left of ->: people (the owners) or devices; right: devices.
+group family = press-pc raghav-laptop ira-laptop revati-laptop
+raghav -> family kusum-pc
+ira    -> family kusum-pc
+kusum  -> press-pc
+revati -> press-pc ira-laptop
+sudha  -> press-pc tcp/8081

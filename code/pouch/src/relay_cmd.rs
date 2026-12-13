@@ -342,19 +342,32 @@ pub struct RelayPlan {
 /// The relay client inside `pouch up`.
 pub struct Link {
     /// Each peer's key and its stand-in address on this machine.
-    pub stand_ins: Vec<([u8; 32], SocketAddr)>,
+    /// Chapter 14: behind a lock, so a member who joins later gets one.
+    pub stand_ins: Mutex<Vec<([u8; 32], SocketAddr)>>,
     pub at: SocketAddr,
+    by_key: Arc<Mutex<HashMap<[u8; 32], UdpSocket>>>,
+    writer: Arc<Mutex<TcpStream>>,
+    ip: IpAddr,
+    home: SocketAddr,
+    local: SocketAddr,
+    who: &'static str,
+    start: Instant,
+    /// Chapter 14: to connect again after a move.
+    plan: RelayPlan,
+    me: KeyPair,
 }
 
 impl Link {
     /// "relay:KEY..." for a stand-in address, for the log.
     pub fn label(&self, a: SocketAddr) -> Option<String> {
-        let k = self.stand_ins.iter().find(|s| s.1 == a)?;
+        let s = self.stand_ins.lock().unwrap();
+        let k = s.iter().find(|s| s.1 == a)?;
         Some(format!("relay:{}", short_key(&k.0)))
     }
 
     pub fn stand_in(&self, key: &[u8; 32]) -> Option<SocketAddr> {
-        self.stand_ins.iter().find(|s| s.0 == *key).map(|s| s.1)
+        let s = self.stand_ins.lock().unwrap();
+        s.iter().find(|s| s.0 == *key).map(|s| s.1)
     }
 
     /// Connect and prove our key; a stand-in for every peer; one thread
@@ -376,11 +389,6 @@ impl Link {
             ip => ip,
         };
         let home = SocketAddr::new(ip, tunnel.port());
-        let watcher = if who == "Raghav" {
-            "Ganpat kaka saw"
-        } else {
-            "Ekta saw"
-        };
         stamp(
             start,
             &format!(
@@ -392,51 +400,49 @@ impl Link {
         );
         let writer =
             Arc::new(Mutex::new(c.try_clone().map_err(|e| e.to_string())?));
-        let mut stand_ins = vec![];
-        let mut socks = vec![];
+        let link = Link {
+            stand_ins: Mutex::new(vec![]),
+            at: plan.at,
+            by_key: Arc::new(Mutex::new(HashMap::new())),
+            writer,
+            ip,
+            home,
+            local,
+            who,
+            start,
+            plan: plan.clone(),
+            me: me.clone(),
+        };
         for key in peers {
-            let s = UdpSocket::bind(SocketAddr::new(ip, 0))
-                .map_err(|e| format!("stand-in: {e}"))?;
-            stand_ins.push((*key, s.local_addr().map_err(|e| e.to_string())?));
-            socks.push((*key, s));
+            link.add(key)?;
         }
-        let mut by_key = HashMap::new();
-        for (key, s) in socks {
-            let back = s.try_clone().map_err(|e| e.to_string())?;
-            by_key.insert(key, back);
-            let w = Arc::clone(&writer);
-            let at = plan.at;
-            std::thread::spawn(move || {
-                let mut buf = vec![0u8; 65536];
-                let mut sent = 0u64;
-                while let Ok((n, from)) = s.recv_from(&mut buf) {
-                    if from != home {
-                        continue; // only our own tunnel posts here
-                    }
-                    let f = frame(SEND, &[&key, &buf[..n]]);
-                    if w.lock().unwrap().write_all(&f).is_err() {
-                        stamp(start, &format!("{who}: the relay is gone"));
-                        return;
-                    }
-                    sent += 1;
-                    if sent <= 2 {
-                        stamp(
-                            start,
-                            &format!(
-                                "{watcher}: {local} to {at}, TCP; in the stream a \
-                             frame of {} bytes: length {:02x} {:02x}, type 6, \
-                             the key {}, then {n} bytes of letter, {}",
-                                f.len(),
-                                f[0],
-                                f[1],
-                                short_key(&key),
-                                kind(&buf[..n])
-                            ),
-                        );
-                    }
-                }
-            });
-        }
+        link.read(c);
+        Ok(link)
+    }
+
+    /// Chapter 14: after a move the old connection leads nowhere: open
+    /// a new one, prove our key again, and send and read on it.
+    pub fn reconnect(&self) -> Result<(), String> {
+        let c = connect(self.plan.at, &self.me, &self.plan.key)?;
+        let local = c.local_addr().map_err(|e| e.to_string())?;
+        *self.writer.lock().unwrap() =
+            c.try_clone().map_err(|e| e.to_string())?;
+        stamp(
+            self.start,
+            &format!(
+                "{}: connected to Tanvi's relay {} again, from {local}",
+                self.who, self.at
+            ),
+        );
+        self.read(c);
+        Ok(())
+    }
+
+    /// The thread that reads FROM frames and posts each letter to the
+    /// tunnel from its sender's stand-in.
+    fn read(&self, c: TcpStream) {
+        let (by_key, home) = (Arc::clone(&self.by_key), self.home);
+        let (who, start) = (self.who, self.start);
         let mut reader = c;
         std::thread::spawn(move || {
             loop {
@@ -450,7 +456,7 @@ impl Link {
                 let Ok((src, letter)) = split_key(&p) else {
                     continue;
                 };
-                match by_key.get(&src) {
+                match by_key.lock().unwrap().get(&src) {
                     Some(s) if k == FROM => {
                         let _ = s.send_to(letter, home);
                     }
@@ -465,10 +471,58 @@ impl Link {
                 }
             }
         });
-        Ok(Link {
-            stand_ins,
-            at: plan.at,
-        })
+    }
+
+    /// A stand-in for one more peer, and its thread (letters out).
+    pub fn add(&self, key: &[u8; 32]) -> Result<SocketAddr, String> {
+        if let Some(a) = self.stand_in(key) {
+            return Ok(a);
+        }
+        let s = UdpSocket::bind(SocketAddr::new(self.ip, 0))
+            .map_err(|e| format!("stand-in: {e}"))?;
+        let addr = s.local_addr().map_err(|e| e.to_string())?;
+        self.stand_ins.lock().unwrap().push((*key, addr));
+        let back = s.try_clone().map_err(|e| e.to_string())?;
+        self.by_key.lock().unwrap().insert(*key, back);
+        let w = Arc::clone(&self.writer);
+        let (at, home, local, who, start, key) =
+            (self.at, self.home, self.local, self.who, self.start, *key);
+        let watcher = if who == "Raghav" {
+            "Ganpat kaka saw"
+        } else {
+            "Ekta saw"
+        };
+        std::thread::spawn(move || {
+            let mut buf = vec![0u8; 65536];
+            let mut sent = 0u64;
+            while let Ok((n, from)) = s.recv_from(&mut buf) {
+                if from != home {
+                    continue; // only our own tunnel posts here
+                }
+                let f = frame(SEND, &[&key, &buf[..n]]);
+                if w.lock().unwrap().write_all(&f).is_err() {
+                    stamp(start, &format!("{who}: the relay is gone"));
+                    return;
+                }
+                sent += 1;
+                if sent <= 2 {
+                    stamp(
+                        start,
+                        &format!(
+                            "{watcher}: {local} to {at}, TCP; in the stream a \
+                             frame of {} bytes: length {:02x} {:02x}, type 6, \
+                             the key {}, then {n} bytes of letter, {}",
+                            f.len(),
+                            f[0],
+                            f[1],
+                            short_key(&key),
+                            kind(&buf[..n])
+                        ),
+                    );
+                }
+            }
+        });
+        Ok(addr)
     }
 }
 

@@ -25,7 +25,11 @@
 //! Chapter 13: `relay-server`, Tanvi's relay over TCP, `relay-claim`,
 //! Manav claiming a key he does not hold, and `up --relay` (relay.rs,
 //! relay_cmd.rs).
+//! Chapter 14: `coord-server`, the family register on Tanvi's machine;
+//! `join`, `invite`, `members`, `approve`, `conf --wg`, and `up --coord`
+//! (coord.rs, coord_cmd.rs).
 
+mod coord_cmd;
 mod handshake_cmd;
 mod punch_cmd;
 mod relay_cmd;
@@ -79,7 +83,18 @@ const USAGE: &str = "usage:
   pouch relay-server --on IP:PORT --key FILE [--as NAME]
                   [--quick-fix-no-check]
   pouch relay-claim --relay IP:PORT --relay-key B64 --claim B64
-                  [--as NAME] [--for SECONDS]";
+                  [--as NAME] [--for SECONDS]
+  pouch coord-server --on IP:PORT --key FILE --rules FILE
+                  --admin-invite NAME,OWNER[,ADDR] [--stun IP:PORT]...
+                  [--relay IP:PORT --relay-key B64] [--save FILE]
+                  [--bad-add NAME,OWNER,ADDR,B64]
+  pouch join      CODE --key FILE --save FILE [--kind kernel]
+  pouch invite    NAME OWNER --coord FILE --key FILE
+  pouch members   --coord FILE --key FILE
+  pouch approve   NAME --coord FILE --key FILE [--expect KEY-START]
+  pouch conf      --wg --coord FILE --key FILE --port N [--endpoint A]...
+  pouch up        --on [::]:PORT --coord FILE --key FILE
+                  [--quick-fix-no-approval] [--for SECONDS]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
 const IRA_PORT: u16 = 7700;
@@ -115,7 +130,15 @@ fn main() -> ExitCode {
         Some("pubkey") => handshake_cmd::pubkey(),
         Some("handshake") => handshake_cmd::handshake(&args[1..]),
         Some("up") => up_cmd::up(&args[1..]),
+        Some("conf") if args.iter().any(|a| a == "--wg") => {
+            coord_cmd::conf_wg(&args[1..])
+        }
         Some("conf") => up_cmd::conf(&args[1..]),
+        Some("coord-server") => coord_cmd::server(&args[1..]),
+        Some("join") => coord_cmd::join(&args[1..]),
+        Some("invite") => coord_cmd::invite(&args[1..]),
+        Some("members") => coord_cmd::members(&args[1..]),
+        Some("approve") => coord_cmd::approve(&args[1..]),
         Some("stun-server") => stun_cmd::server(&args[1..]),
         Some("stun") => stun_cmd::client(&args[1..]),
         Some("meet-server") => punch_cmd::meet_server(&args[1..]),

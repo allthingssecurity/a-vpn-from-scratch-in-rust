@@ -1,0 +1,36 @@
+# python3 code/ch14-mesh/byhand.py --answers (Python 3.9.6)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§14.1 typed by hand, everyone to everyone: 6 devices × 5 others = 30 keys and addresses
+§14.2 an invitation: 4 + 2 + 32 + 32 + 16 = 86 bytes
+§14.2 in base64: 86 bytes make 28 groups of 3 (84 bytes) with 2 left over, which take a group of 4 too: 29 groups of 4 characters = 116 characters
+§14.2 f  w  A  A = 31 48 0 0 = 011111 110000 000000 000000; by 8: 01111111 00000000 00000000 = 7f 00 00
+§14.2 A  R  4  Z = 0 17 56 25 = 000000 010001 111000 011001; by 8: 00000001 00011110 00011001 = 01 1e 19
+§14.2 fwAAAR4Z = 7f 00 00 01 1e 19: 7f = 7 × 16 + 15 = 127, so 127.0.0.1; 1e = 30, 19 = 25, port 30 × 256 + 25 = 7705
+§14.2 iLU= = the token's last 2 bytes (88 b5) and one =; 116 characters, 86 bytes
+§14.2 addresses taken: 10.9.0.1, 10.9.0.2, 10.9.0.3, 10.9.0.4; the next free one: 10.9.0.5
+§14.3 HELLO: 2 + 1 + 32 + 32 = 67 bytes; FRESH: 2 + 1 + 32 = 35 bytes
+§14.3 'pull 0 0' is 8 bytes; sealed, 8 + 16 = 24; in its frame, 2 + 1 + 24 = 27 bytes
+§14.4 what a tag covers for sudha-phone: 11 + 1 + 5 + 1 + 4 + 32 = 54 bytes, into a 32-byte tag
+§14.4 approving ira-laptop: 1 trusted before it, 2 × 1 = 2 tags
+§14.4 approving kusum-pc: 2 trusted before it, 2 × 2 = 4 tags
+§14.4 approving revati-laptop: 3 trusted before it, 2 × 3 = 6 tags
+§14.4 approving sudha-phone: 4 trusted before it, 2 × 4 = 8 tags
+§14.4 approving raghav-laptop: 5 trusted before it, 2 × 5 = 10 tags
+§14.4 in all: 2 + 4 + 6 + 8 + 10 = 30 = 6 × 5
+§14.5 pairs among 6 devices: 6 × 5 = 30, each pair counted from both ends, so 30 ÷ 2 = 15; the rules leave 10; 5 pairs are never even told about each other
+§14.5 Sudha's phone is told about 1 of the 5 others
+§14.6 the press knocks at Sudha's phone: 2 × 15 = 30 knocks, 30 × 28 = 840 bytes of STUN
+§14.6 a knock on the wire: 28 + 8 + 20 = 56 bytes over IPv4, 28 + 8 + 40 = 76 over IPv6
+§14.7 the table's rows: 3 + 1 + 2 + 2 + 2 = 10 pairs
+§14.7 the ten pairs (figure 14.2): 4 IPv6 + 2 IPv4 + 2 relayed + 2 no way = 10
+§14.7 the photos: 3 + 2.5 + 2 = 7.5 MiB = 3,145,728 + 2,621,440 + 2,097,152 = 7,864,320 bytes
+§14.7 photo per letter: 1,420 - 20 - 32 = 1,368 bytes; 7,864,320 ÷ 1,368 = 5,748.77, so 5,749 letters
+§14.7 a full letter over IPv6: 1,420 + 32 + 8 + 40 = 1,500 bytes
+§14.7 0 ms the phone; 1,500 × 8 = 12,000 bits; 12,000 ÷ 20,000,000 = 0.0006 s, 0.60 ms to send at 20 Mbit/s
+§14.7 then 2 ms of glass across Nashik: 0.60 + 2 = 2.60 ms at Ganpat kaka's IPv6 wall
+§14.7 12,000 ÷ 100,000,000 = 0.12 ms on the home line: 2.60 + 0.12 = 2.72 ms at the press's PC
+§14.11 per member: a name, an owner, an address, a 32-byte key, its candidates, online or not; for 6 members, 6 lines and 30 tags
+-- answers --
+§14.13 1. with an IPv6 address: 16 + 2 + 32 + 32 + 16 = 98 bytes = 32 × 3 + 2: 33 groups, 132 characters
+§14.13 2. a seventh device: 2 × 6 = 12 new tags; in all 7 × 6 = 42
+§14.13 3. 86,400 ÷ 25 = 3,456 empty letters a day per peer, × 60 bytes × 4 peers = 829,440 bytes

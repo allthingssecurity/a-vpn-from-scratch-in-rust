@@ -1,0 +1,49 @@
+# pouch-lab$ sudo sh ch14-mesh/netns.sh manav no-approval
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, wireguard-tools 1.0.20250521-1ubuntu1, 2026-12-13
+tanvi# pouch coord-server --on 192.0.2.50:8443 --key tanvi-coord.key --rules ch14-mesh/rules.txt --admin-invite press-pc,raghav,10.9.0.2 --bad-add revati-tablet,revati,10.9.0.7,7S85B8PsnCcNGZonzDCVd9L1gnXZrNNKIYz2ejGecHk=
+--- the press joins; Raghav invites Ira; both approved
+press# pouch approve ira-laptop --coord press-pc.coord --key press-pc.key --expect ZBX2d2EE
+press-pc: ira-laptop (ira), 10.9.0.1, asks to join with the key ZBX2d2EE2Q5Yjb7FPXBmhL1l2Bb53Hok5SNQNKERLhA=
+press-pc: approved ira-laptop; 2 approval tags made
+press-pc# pouch up --on [::]:51820 --coord press-pc.coord --key press-pc.key --name pouch0 
+ira-laptop# pouch up --on [::]:51820 --coord ira-laptop.coord --key ira-laptop.key --name pouch0 --quick-fix-no-approval
+revati-tablet# pouch up --on [::]:51820 --coord revati-tablet.coord --key revati-tablet.key --name pouch0 --quick-fix-no-approval
+--- Manav's laptop, as revati-tablet, pings Ira's laptop
+revati-tablet  -> ira-laptop     3 of 4 back, average 0.199 ms
+revati-tablet  -> ira-laptop     4 of 4 back, average 0.547 ms
+--- Ira's pouch
+   0.002 s  ira-laptop: the coordination server 192.0.2.50:8443 answered under its key UCFmHCR0...: it is Tanvi's; I am ira-laptop (ira), 10.9.0.1
+   0.003 s  ira-laptop: my outside address, as 192.0.2.50:3478 saw it: 203.0.113.20:51820
+   0.004 s  ira-laptop: my outside address, as 192.0.2.51:3478 saw it: 203.0.113.20:51820
+   0.004 s  ira-laptop: my candidates: in=172.16.5.10:51820 out=203.0.113.20:51820
+   0.005 s  ira-laptop: connected to Tanvi's relay 192.0.2.50:443 over TCP from 172.16.5.10:55892; it checked our key ZBX2d2EE...
+   0.005 s  ira-laptop: opened TUN device pouch0; letters go from [::]:51820 (pouch 0.14.0)
+   0.005 s  ira-laptop: new in the register (version 8): revati-tablet (revati), 10.9.0.7, key 7S85B8Ps...; quick fix: added with no approval check; it may start any, we may start none
+   0.005 s  ira-laptop: new in the register (version 8): press-pc (raghav), 10.9.0.2, key Z4apB93b...; the admin's approval fits; it may start any, we may start any
+   0.005 s  ira-laptop: knocking at press-pc: IPv4 198.51.100.7:51820
+   0.007 s  Ekta saw: a TCP connection to 192.0.2.50:8443, frames whose contents are sealed
+   0.013 s  ira-laptop: the register (version 9) says revati-tablet is now at in=172.16.5.30:51820 out=203.0.113.20:36140
+   0.013 s  ira-laptop: knocking at revati-tablet: inside 172.16.5.30:51820, then IPv4 203.0.113.20:36140
+   0.017 s  ira-laptop got: the answer to a knock at 198.51.100.7:51820 (IPv4), from 198.51.100.7:51820: press-pc is reached directly there
+   0.017 s  ira-laptop got: the answer to a knock at 172.16.5.30:51820 (inside), from 172.16.5.30:51820: revati-tablet is reached directly there
+   4.012 s  ira-laptop: press-pc: direct, IPv4 198.51.100.7:51820
+   4.022 s  ira-laptop: revati-tablet: direct, inside 172.16.5.30:51820
+   6.027 s  ira-laptop got: letter 1 from 172.16.5.30:51820, clock 400000006b1de01000000000 (2026-12-13 00:00:06 UTC), newer; sent letter 2; new keys 0x2a476451 wait in the next slot until a letter opens under them
+   6.027 s  ira-laptop got: the first letter under the new keys 0x2a476451: next becomes current, current becomes previous; now we may send under them
+   6.027 s  ira-laptop got: 32 bytes from 172.16.5.30:51820, counter 0: the empty letter
+   6.029 s  ira-laptop: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+   6.334 s  ira-laptop got: 128 bytes from 172.16.5.30:51820 under index 0x2a476451, counter 1: IPv4 10.9.0.7 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo request (ping)
+   6.334 s  ira-laptop: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.7, 84 bytes, hops left 64, ICMP echo reply; for revati-tablet, sealed under index 0x6edd489f with counter 0, 128 bytes, to 172.16.5.30:51820
+   6.639 s  ira-laptop: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.7, 84 bytes, hops left 64, ICMP echo reply; for revati-tablet, sealed under index 0x6edd489f with counter 1, 128 bytes, to 172.16.5.30:51820
+--- Tanvi's coordination server's log
+   0.000 s  Tanvi's coordination server: listening on TCP 192.0.2.50:8443, key UCFmHCR0... (pouch 0.14.0); it holds public keys only
+   0.000 s  Tanvi's coordination server: the first invitation, for the admin's device press-pc: wAACMiD7UCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMpdxSW0ZzTM5u9faXCaVpg=
+   0.000 s  Tanvi's coordination server: Manav's test, a coordinator that lies: it lists revati-tablet (revati), 10.9.0.7, key 7S85B8Ps..., as approved, with no tag from the admin
+   0.509 s  Tanvi's coordination server: press-pc (raghav) joined with an invitation from 198.51.100.7:53510: key Z4apB93b..., mesh address 10.9.0.2; the admin's device
+   0.511 s  Tanvi's coordination server: the admin asked for an invitation for ira-laptop (ira)
+   0.517 s  Tanvi's coordination server: ira-laptop (ira) joined with an invitation from 203.0.113.20:35448: key ZBX2d2EE..., mesh address 10.9.0.1; waiting for the admin's approval
+   0.519 s  Tanvi's coordination server: the admin approved ira-laptop: 2 tags kept (the server cannot make one)
+   0.520 s  Tanvi's coordination server: press-pc went offline
+   0.521 s  Tanvi saw: press-pc reports from 198.51.100.7:53542: v6=[2001:db8:402::10]:51820 in=192.168.1.10:51820 out=198.51.100.7:51820
+   0.535 s  Tanvi saw: ira-laptop reports from 203.0.113.20:35456: in=172.16.5.10:51820 out=203.0.113.20:51820
+   0.544 s  Tanvi saw: revati-tablet reports from 203.0.113.20:58518: in=172.16.5.30:51820 out=203.0.113.20:36140

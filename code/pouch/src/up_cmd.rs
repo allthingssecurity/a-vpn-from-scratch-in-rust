@@ -51,6 +51,15 @@
 //!                             quick fix: never try direct (relay_cmd.rs)
 //! Chapter 12: a peer's PersistentKeepalive (config file): an empty
 //! letter after that many seconds with no sealed letter either way.
+//!   [--coord FILE --key FILE] [--quick-fix-no-approval]
+//!                             chapter 14: no peers typed at all: the
+//!                             family register (coord_cmd.rs) gives the
+//!                             peers, their AllowedIPs and the rules;
+//!                             each peer is knocked at, IPv6 first, and
+//!                             relayed when no knock is answered; the
+//!                             register is pulled again whenever it
+//!                             changes (Raghav's quick fix: accept a
+//!                             member without the admin's approval)
 //!
 //! Every line of the log starts with the seconds since pouch started.
 //! Learning code: not audited, never for real secrets.
@@ -62,6 +71,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use pouch::config::Config;
 use pouch::cookie::{self, Checker, Jar, Limiter, Load};
+use pouch::coord::{self, Candidates, Ports, View};
 use pouch::keys::{Random, unbase64};
 use pouch::messages;
 use pouch::noise::{Initiator, KeyPair};
@@ -74,9 +84,10 @@ use pouch::timers::{Action, Clocks, Keys, Slot, Slots, Timers};
 use pouch::transport::{self, TRANSPORT};
 use pouch::tun::{self, Tun};
 
+use crate::coord_cmd::{self, State, Talk};
 use crate::handshake_cmd::{ekta, hexs, read_key, short};
 use crate::punch_cmd::{self, Plan};
-use crate::relay_cmd::{Link, RelayPlan};
+use crate::relay_cmd::{Link, RelayPlan, short_key};
 
 /// The biggest packet the TUN takes (chapter 9): 1,500 on the cable,
 /// minus 40 of IPv6 header (the bigger of the two), 8 of UDP and the
@@ -122,6 +133,8 @@ struct Tally {
     no_route: u64,
     wrong_source: u64,
     moves: u64,
+    // chapter 14: packets the rules did not allow
+    filtered: u64,
 }
 
 /// Our letter 1, waiting for its letter 2.
@@ -142,6 +155,9 @@ struct Peer {
     pending: Option<Pending>,
     newest_clock: [u8; 12],
     jar: Jar,
+    /// Chapter 14: what this peer may start toward us, and we toward
+    /// it (None: no rules, every packet passes, as before).
+    filter: Option<(Ports, Ports)>,
 }
 
 /// Everything the three threads share, behind one lock.
@@ -158,6 +174,8 @@ struct Live {
     shown: (u64, u64, u64, u64, u64),
     /// Chapter 13: trying the direct way again, while relayed.
     retry: Option<Retry>,
+    /// Chapter 14: the register's side of things.
+    mesh: Option<Mesh>,
 }
 
 /// A peer as the command line or the config file gives it.
@@ -197,6 +215,9 @@ struct Opts {
     plan: Plan,
     /// Chapter 13: Tanvi's relay, for when no knock gets through.
     relay: Option<RelayPlan>,
+    /// Chapter 14: the family register's file (`pouch join --save`).
+    coord: Option<String>,
+    quick_no_approval: bool,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -213,6 +234,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     let mut plan = Plan::new();
     let (mut relay_at, mut relay_key, mut always) = (None, None, false);
     let mut retry = 20u64;
+    let (mut coord, mut quick_no_approval) = (None, false);
     let addr = |s: &str| -> Result<SocketAddr, String> {
         s.parse().map_err(|_| format!("'{s}' is not IP:PORT"))
     };
@@ -262,6 +284,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             "--retry-direct" => {
                 retry = val()?.parse().map_err(|_| "--retry-direct S")?
             }
+            "--coord" => coord = Some(val()?.clone()),
+            "--quick-fix-no-approval" => quick_no_approval = true,
             other => return Err(format!("up: unknown '{other}'")),
         }
     }
@@ -288,6 +312,10 @@ fn parse(args: &[String]) -> Result<Opts, String> {
                 peers.collect(),
                 c.fwmark,
             )
+        }
+        None if coord.is_some() => {
+            // chapter 14: the register gives the peers, once we are up
+            (key.ok_or("--key FILE is needed")?, vec![], None)
         }
         None => {
             // chapters 6 to 8: one peer, and it owns every address
@@ -339,6 +367,8 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         workers,
         plan,
         relay,
+        coord,
+        quick_no_approval,
     })
 }
 
@@ -353,6 +383,9 @@ struct Ctx<'a> {
     got: &'static str,
     /// Chapter 13: the relay client, and each peer's stand-in.
     link: Option<&'a Link>,
+    /// Chapter 14: on [::], the addresses our letters really leave
+    /// from (IPv6, inside IPv4), for the watchers' lines.
+    mine: Mutex<(Option<SocketAddr>, Option<SocketAddr>)>,
 }
 
 impl Ctx<'_> {
@@ -383,7 +416,10 @@ impl Ctx<'_> {
     /// own "Ekta saw" line for them is left out.
     fn say(&self, line: impl AsRef<str>) {
         let mut line = line.as_ref().to_string();
-        for (_, a) in self.link.map_or(&[][..], |l| &l.stand_ins[..]) {
+        let ins = self
+            .link
+            .map_or(vec![], |l| l.stand_ins.lock().unwrap().clone());
+        for (_, a) in &ins {
             let s = a.to_string();
             if line.contains(&s) {
                 if line.starts_with("Ekta saw") {
@@ -399,6 +435,15 @@ impl Ctx<'_> {
 
     fn got(&self) -> &'static str {
         self.got
+    }
+
+    /// Where a letter to `to` leaves from, as Ekta sees it.
+    fn from(&self, to: SocketAddr) -> SocketAddr {
+        let (v6, v4) = *self.mine.lock().unwrap();
+        match (to.is_ipv6(), v6, v4) {
+            (true, Some(a), _) | (false, _, Some(a)) => a,
+            _ => self.o.on,
+        }
     }
 }
 
@@ -442,10 +487,17 @@ fn names(o: &Opts) -> (&'static str, Vec<&'static str>) {
 
 /// `pouch up ...`: Ira's side with --peer, Raghav's without.
 pub fn up(args: &[String]) -> Result<(), String> {
-    let o = parse(args)?;
-    let (me, peer_names) = names(&o);
+    let mut o = parse(args)?;
     let sock =
         UdpSocket::bind(o.on).map_err(|e| format!("bind {}: {e}", o.on))?;
+    let start = Instant::now();
+    // Chapter 14: the register first: who we are, the family's servers,
+    // our own candidates reported, and the peers we may see.
+    let begun = match o.coord.clone() {
+        Some(path) => Some(mesh_begin(&mut o, &sock, &path, start)?),
+        None => None,
+    };
+    let (me, peer_names) = names(&o);
     if let Some(mark) = o.fwmark {
         set_mark(&sock, mark)?;
     }
@@ -454,7 +506,6 @@ pub fn up(args: &[String]) -> Result<(), String> {
         Ok(s) => Some(s.parse().map_err(|_| format!("POUCH_NOW: '{s}'"))?),
         Err(_) => None,
     };
-    let start = Instant::now();
     // Chapter 13: connect to Tanvi's relay first, so letters can come
     // through it from the start.
     let link = match &o.relay {
@@ -472,6 +523,10 @@ pub fn up(args: &[String]) -> Result<(), String> {
         base,
         me,
         link: link.as_ref(),
+        mine: Mutex::new(match &begun {
+            Some((_, _, c, _)) => (c.v6, c.inside),
+            None => (None, None),
+        }),
         got: if me == "Raghav" {
             "Raghav's box got"
         } else {
@@ -625,9 +680,11 @@ pub fn up(args: &[String]) -> Result<(), String> {
             pending: None,
             newest_clock: [0; 12],
             jar: Jar::new(&p.key),
+            filter: None,
         });
     }
     let live = Mutex::new(Live {
+        mesh: None,
         retry,
         peers,
         table,
@@ -669,10 +726,27 @@ pub fn up(args: &[String]) -> Result<(), String> {
         eprintln!("pouch: error: {e}");
         std::process::exit(1);
     }
+    // Chapter 14: the peers come from the register, through the same
+    // path as every later change.
+    let talk = match begun {
+        Some((talk, view, mine, st)) => {
+            live.lock().unwrap().mesh = Some(Mesh {
+                me: mine,
+                admin: st.admin_key,
+                ..Mesh::default()
+            });
+            apply(&cx, &live, view)?;
+            Some((talk, st))
+        }
+        None => None,
+    };
     std::thread::scope(|s| {
         s.spawn(|| outward(&cx, &dev, &live).unwrap_or_else(fail));
         s.spawn(|| inward(&cx, &dev, &live).unwrap_or_else(fail));
         s.spawn(|| clock(&cx, &live).unwrap_or_else(fail));
+        if let Some((t, st)) = talk {
+            s.spawn(|| coord_loop(&cx, &live, t, st));
+        }
         if let Some(secs) = o.run_for {
             std::thread::sleep(Duration::from_secs(secs));
             finish(&cx, &live.lock().unwrap());
@@ -729,6 +803,15 @@ fn finish(cx: &Ctx, l: &Live) {
              address; {} letters that opened but whose inside source is not \
              that peer's; {} endpoint moves",
             t.no_route, t.wrong_source, t.moves
+        ));
+    }
+    if let Some(m) = &l.mesh {
+        for (i, mp) in m.peers.iter().enumerate() {
+            cx.say(format!("{who}: {}: {}", l.peers[i].name, mp.how));
+        }
+        cx.say(format!(
+            "{who}: {} packets dropped by the rules",
+            t.filtered
         ));
     }
     for p in &l.peers {
@@ -822,7 +905,7 @@ fn send_hello(
         c.rekey_timeout
     ));
     if cx.o.log || l.tally.hellos == 1 {
-        cx.say(ekta(cx.o.on, peer, &msg));
+        cx.say(ekta(cx.from(peer), peer, &msg));
     }
     Ok(())
 }
@@ -865,7 +948,7 @@ fn send_empty(
         cx.me,
         msg.len()
     ));
-    cx.say(ekta(cx.o.on, peer, &msg));
+    cx.say(ekta(cx.from(peer), peer, &msg));
     Ok(())
 }
 
@@ -883,6 +966,7 @@ fn clock(cx: &Ctx, live: &Mutex<Live>) -> Result<(), String> {
             tick(cx, &mut l, i, now)?;
         }
         retry_tick(cx, &mut l, now);
+        mesh_tick(cx, &mut l, now);
     }
 }
 
@@ -1102,11 +1186,21 @@ fn recv_batch(
     bufs: &mut [Vec<u8>],
     got: &mut [(usize, SocketAddr)],
 ) -> std::io::Result<usize> {
+    // Chapter 14: a socket on [::] gets IPv4 letters too, from
+    // "IPv4-mapped" addresses (::ffff:192.0.2.50); they are written back
+    // as the plain IPv4 addresses the rest of pouch compares with.
+    let canon =
+        |a: SocketAddr| SocketAddr::new(a.ip().to_canonical(), a.port());
     #[cfg(target_os = "linux")]
     if bufs.len() > 1 {
-        return tun::recv_many(sock, bufs, got);
+        let n = tun::recv_many(sock, bufs, got)?;
+        for g in &mut got[..n] {
+            g.1 = canon(g.1);
+        }
+        return Ok(n);
     }
-    got[0] = sock.recv_from(&mut bufs[0])?;
+    let (n, from) = sock.recv_from(&mut bufs[0])?;
+    got[0] = (n, canon(from));
     Ok(1)
 }
 
@@ -1308,12 +1402,19 @@ fn inward(cx: &Ctx, dev: &Tun, live: &Mutex<Live>) -> Result<(), String> {
             let job = match msg.first() {
                 Some(&TRANSPORT) => find_keys(cx, live, msg, from),
                 _ if direct_again(cx, live, msg, from) => None,
+                _ if mesh_heard(cx, live, msg, from) => None,
                 _ if punch_cmd::late_knock(
                     cx.sock,
                     msg,
                     from,
                     cx.me,
-                    &|s| cx.say(s),
+                    // chapter 14: dozens of knocks a minute; answered
+                    // quietly
+                    &|s| {
+                        if cx.o.coord.is_none() {
+                            cx.say(s)
+                        }
+                    },
                 ) =>
                 {
                     None
@@ -1556,6 +1657,23 @@ fn judge(
                 "{me} refused counter {c_} from {name} ({from}): it opened, \
                  but its inside source {} belongs to {owner}, not {name}",
                 src.map_or("?".into(), |a| a.to_string())
+            ));
+        }
+        return Ok(None);
+    }
+    // Chapter 14, the rules: may this peer start this packet, or is it an
+    // answer to what we may start toward it?
+    if let Some((i_, o_)) = l.peers[i].filter
+        && !packet.is_empty()
+        && !coord::filter_allows(i_, o_, packet)
+    {
+        l.tally.filtered += 1;
+        if l.tally.filtered <= SHOW || cx.o.log {
+            cx.say(format!(
+                "{me} dropped counter {c_} from {name}: {}: the rules let \
+                 {name} start only {}",
+                packet::describe(packet),
+                i_.text()
             ));
         }
         return Ok(None);
@@ -1983,4 +2101,537 @@ pub fn conf(args: &[String]) -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+// ------------------------------------------------------------ chapter 14
+
+/// Knocks per run, and the gap between them: chapter 12's habit.
+const KNOCKS: u32 = 15;
+const KNOCK_EVERY: u64 = 200;
+/// How long to keep listening after the last knock.
+const LINGER: u64 = 1000;
+/// How often a device looks at its own addresses (has it moved?).
+const LOOK_EVERY: u64 = 2000;
+/// A persistent keepalive for every mesh peer, so each gate keeps the
+/// line a knock opened (chapter 12's 25 seconds).
+const MESH_KEEPALIVE: u64 = 25;
+
+/// One run of knocks at one peer's candidates, best first.
+struct KnockRun {
+    started: u64,
+    sent: u32,
+    cands: Vec<(&'static str, SocketAddr)>,
+    /// Each knock's transaction ID and the candidate it went to.
+    ids: Vec<([u8; 12], usize)>,
+    best: Option<usize>,
+}
+
+/// What the register says about one peer, and how we reach it.
+struct MeshPeer {
+    view: coord::Peer,
+    knock: Option<KnockRun>,
+    how: String,
+}
+
+/// Chapter 14's shared state: my candidates, my peers' entries, and the
+/// little habits that keep them fresh.
+#[derive(Default)]
+struct Mesh {
+    me: Candidates,
+    admin: [u8; 32],
+    version: u64,
+    /// Parallel to `Live::peers`.
+    peers: Vec<MeshPeer>,
+    /// Members the register listed without a fitting approval, said once.
+    refused: Vec<[u8; 32]>,
+    /// STUN asks after a move: their IDs, and the answers so far.
+    asks: Vec<([u8; 12], SocketAddr)>,
+    seen: Vec<SocketAddr>,
+    asked_at: u64,
+    moved: Option<Candidates>,
+    next_look: u64,
+    stun: Vec<SocketAddr>,
+    /// Candidates to report, and "open the talk again" after a move.
+    report: Option<Candidates>,
+    reconnect: bool,
+    /// After a move the relay's TCP connection is gone too.
+    relink: bool,
+    /// After a move, knock at everyone once the register has our new
+    /// line: then the others knock back at the same moment (chapter 12).
+    knock_after_report: bool,
+}
+
+fn line(start: Instant, s: &str) {
+    println!("{:8.3} s  {s}", start.elapsed().as_secs_f64());
+}
+
+/// My candidates: my own IPv6 address, my inside IPv4 address, and what
+/// two STUN servers saw (both the same port: an ordinary gate).
+fn my_candidates(
+    sock: &UdpSocket,
+    stun: &[SocketAddr],
+    me: &str,
+    start: Instant,
+) -> Candidates {
+    let port = sock.local_addr().map_or(51820, |a| a.port());
+    let mut c = Candidates::default();
+    let mut rng = match Random::from_env(port as u64 ^ 0x14) {
+        Ok(r) => r,
+        Err(_) => Random::Os,
+    };
+    let say = |s: String| line(start, &s);
+    let mut seen = vec![];
+    for s in stun.iter().filter(|s| s.is_ipv4()) {
+        if c.inside.is_none() {
+            c.inside =
+                coord_cmd::local_toward(*s).map(|ip| SocketAddr::new(ip, port));
+        }
+        if let Ok(a) = punch_cmd::ask(sock, *s, &mut rng, me, &say) {
+            seen.push(a);
+        }
+    }
+    c.outside = seen.first().copied();
+    c.strict = seen.len() == 2 && seen[0] != seen[1];
+    if let Some(s6) = stun.iter().find(|s| s.is_ipv6()) {
+        c.v6 = coord_cmd::local_toward(*s6).map(|ip| SocketAddr::new(ip, port));
+    }
+    c
+}
+
+/// Before the tunnel: open the talk, learn the servers, ask STUN, report
+/// where we are, and pull the view our peers come from.
+fn mesh_begin(
+    o: &mut Opts,
+    sock: &UdpSocket,
+    path: &str,
+    start: Instant,
+) -> Result<(Talk, View, Candidates, State), String> {
+    let st = State::load(path)?;
+    let me: &'static str = Box::leak(st.name.clone().into());
+    let mut rng = coord_cmd::rng_for(me)?;
+    let mut t = Talk::open(st.coord, &st.coord_key, &o.key, &mut rng)?;
+    let first = View::parse(&t.ask("pull 0 0")?)?;
+    line(
+        start,
+        &format!(
+            "{me}: the coordination server {} answered under its key {}: \
+             it is Tanvi's; I am {} ({}), {}",
+            st.coord,
+            short_key(&st.coord_key),
+            st.name,
+            st.owner,
+            st.addr
+        ),
+    );
+    sock.set_read_timeout(Some(Duration::from_millis(500)))
+        .map_err(|e| e.to_string())?;
+    let mine = my_candidates(sock, &first.stun, me, start);
+    line(start, &format!("{me}: my candidates: {}", mine.text()));
+    t.ask(&format!("report {}", mine.text()))?;
+    let view = View::parse(&t.ask("pull 0 0")?)?;
+    o.who = Some(me.into());
+    if let Some((at, key)) = view.relay {
+        o.relay = Some(RelayPlan {
+            at,
+            key,
+            always: false,
+            retry: u64::MAX / 4,
+        });
+    }
+    Ok((t, view, mine, st))
+}
+
+/// A new view of the register: check each member's approval, add the
+/// new ones, and knock at any whose candidates changed.
+fn apply(cx: &Ctx, live: &Mutex<Live>, view: View) -> Result<(), String> {
+    let mut g = live.lock().unwrap();
+    let l = &mut *g;
+    let Some(m) = l.mesh.as_mut() else {
+        return Ok(());
+    };
+    m.version = view.version;
+    m.stun = view.stun.clone();
+    let me = cx.me;
+    let now = cx.now();
+    for p in view.peers {
+        let known = l.peers.iter().position(|x| x.key == p.m.key);
+        let m = l.mesh.as_mut().expect("mesh");
+        if let Some(i) = known {
+            let mp = &mut m.peers[i];
+            let moved = mp.view.cands != p.cands;
+            mp.view = p;
+            if moved && mp.view.online {
+                cx.say(format!(
+                    "{me}: the register (version {}) says {} is now at {}",
+                    view.version,
+                    mp.view.m.name,
+                    mp.view.cands.text()
+                ));
+                start_knock(cx, l, i, now);
+            }
+            continue;
+        }
+        let fits = p.tag.is_some_and(|t| {
+            coord::approved(&cx.o.key.private, &m.admin, &p.m, &t)
+        });
+        if !fits && !cx.o.quick_no_approval {
+            if !m.refused.contains(&p.m.key) {
+                m.refused.push(p.m.key);
+                cx.say(format!(
+                    "{me}: the register lists {} ({}), {}, key {}, but no \
+                     approval from the admin fits it: not added",
+                    p.m.name,
+                    p.m.owner,
+                    p.m.addr,
+                    short_key(&p.m.key)
+                ));
+            }
+            continue;
+        }
+        cx.say(format!(
+            "{me}: new in the register (version {}): {} ({}), {}, key {}; \
+             {}; it may start {}, we may start {}",
+            view.version,
+            p.m.name,
+            p.m.owner,
+            p.m.addr,
+            short_key(&p.m.key),
+            if fits {
+                "the admin's approval fits"
+            } else {
+                "quick fix: added with no approval check"
+            },
+            p.start_in.text(),
+            p.start_out.text()
+        ));
+        let name: &'static str = Box::leak(p.m.name.clone().into());
+        let i = l.peers.len();
+        l.table
+            .insert(routing::Prefix::parse(&coord::host(p.m.addr))?, i);
+        let mut timers = Timers::default();
+        timers.persistent = MESH_KEEPALIVE * 1000 / cx.o.divided;
+        l.peers.push(Peer {
+            name,
+            key: p.m.key,
+            endpoint: None,
+            slots: Slots::default(),
+            timers,
+            pending: None,
+            newest_clock: [0; 12],
+            jar: Jar::new(&p.m.key),
+            filter: Some((p.start_in, p.start_out)),
+        });
+        if let Some(link) = cx.link {
+            link.add(&p.m.key)?;
+        }
+        let online = p.online;
+        l.mesh.as_mut().expect("mesh").peers.push(MeshPeer {
+            view: p,
+            knock: None,
+            how: "not reached yet".into(),
+        });
+        if online {
+            start_knock(cx, l, i, now);
+        }
+    }
+    Ok(())
+}
+
+/// Why no knock got through, in words, from what the register says.
+fn why_not(me: &Candidates, them: &Candidates, name: &str) -> String {
+    let mut w = vec![];
+    if me.strict {
+        w.push("my gate writes a new port for every destination".to_string());
+    }
+    if them.strict {
+        w.push(format!(
+            "{name}'s gate writes a new port for every destination"
+        ));
+    }
+    match (me.v6.is_some(), them.v6.is_some()) {
+        (false, false) => w.push("neither side has IPv6".into()),
+        (false, true) => w.push("I have no IPv6".into()),
+        (true, false) => w.push(format!("{name} has no IPv6")),
+        (true, true) => w.push("the IPv6 knocks got no answer".into()),
+    }
+    w.join("; ")
+}
+
+/// Begin knocking at peer `i`, or, for a member that cannot knock (the
+/// kernel's WireGuard), pick its best candidate at once.
+fn start_knock(cx: &Ctx, l: &mut Live, i: usize, now: u64) {
+    let me = cx.me;
+    let m = l.mesh.as_mut().expect("mesh");
+    let mp = &mut m.peers[i];
+    let cands = m.me.order(&mp.view.cands);
+    let name = l.peers[i].name;
+    if mp.view.m.kind == "kernel" {
+        match cands.first() {
+            Some((word, a)) => {
+                mp.how = format!("direct, {word} {a} (it does not knock)");
+                l.peers[i].endpoint = Some(*a);
+            }
+            None => {
+                mp.how = "no way: the kernel's WireGuard does not knock or \
+                          use the relay, and we share no IPv6 or gate"
+                    .into()
+            }
+        }
+        cx.say(format!("{me}: {name}: {}", mp.how));
+        return;
+    }
+    if cands.is_empty() {
+        return;
+    }
+    cx.say(format!(
+        "{me}: knocking at {name}: {}",
+        cands
+            .iter()
+            .map(|(w, a)| format!("{w} {a}"))
+            .collect::<Vec<_>>()
+            .join(", then ")
+    ));
+    mp.knock = Some(KnockRun {
+        started: now,
+        sent: 0,
+        cands,
+        ids: vec![],
+        best: None,
+    });
+}
+
+/// The clock thread's share: the next knocks, the end of a run (direct,
+/// or the relay), and a look at our own addresses.
+fn mesh_tick(cx: &Ctx, l: &mut Live, now: u64) {
+    let me = cx.me;
+    let Some(m) = l.mesh.as_mut() else { return };
+    let mut sends = vec![];
+    let mut done = vec![];
+    for (i, mp) in m.peers.iter_mut().enumerate() {
+        let Some(k) = mp.knock.as_mut() else { continue };
+        if k.sent < KNOCKS && now >= k.started + k.sent as u64 * KNOCK_EVERY {
+            k.sent += 1;
+            for (c, (_, a)) in k.cands.iter().enumerate() {
+                let mut id = [0u8; 12];
+                l.rng.fill(&mut id);
+                k.ids.push((id, c));
+                sends.push((stun::request(&id), *a));
+            }
+        }
+        if now >= k.started + KNOCKS as u64 * KNOCK_EVERY + LINGER {
+            done.push(i);
+        }
+    }
+    for (msg, to) in sends {
+        let _ = cx.sock.send_to(&msg, to);
+    }
+    for i in done {
+        let m = l.mesh.as_mut().expect("mesh");
+        let mp = &mut m.peers[i];
+        let k = mp.knock.take().expect("a run");
+        let name = l.peers[i].name;
+        if k.best.is_some() {
+            cx.say(format!("{me}: {name}: {}", mp.how));
+            continue;
+        }
+        let why = why_not(&m.me, &mp.view.cands, name);
+        match cx.link.and_then(|link| link.stand_in(&l.peers[i].key)) {
+            Some(a) => {
+                mp.how = format!("relayed through Tanvi's relay ({why})");
+                l.peers[i].endpoint = Some(a);
+            }
+            None => mp.how = format!("no way ({why}), and no relay"),
+        }
+        cx.say(format!(
+            "{me}: {name}: {} knocks, none answered: {}",
+            k.sent, mp.how
+        ));
+    }
+    look(cx, l, now);
+}
+
+/// Every 2 s: has this machine moved? Then ask STUN again, and when the
+/// answers are in, report the new candidates and knock again at everyone.
+fn look(cx: &Ctx, l: &mut Live, now: u64) {
+    let me = cx.me;
+    let Some(m) = l.mesh.as_mut() else { return };
+    if let Some(new) = m.moved.as_mut() {
+        let enough = m.seen.len() >= m.asks.len().min(2);
+        if !enough && now < m.asked_at + 1500 {
+            return;
+        }
+        new.outside = m.seen.first().copied();
+        new.strict = m.seen.len() == 2 && m.seen[0] != m.seen[1];
+        let new = m.moved.take().expect("moved");
+        m.asks.clear();
+        cx.say(format!(
+            "{me}: I moved: my candidates are now {}; telling the register \
+             and knocking at everyone again",
+            new.text()
+        ));
+        *cx.mine.lock().unwrap() = (new.v6, new.inside);
+        m.me = new.clone();
+        m.report = Some(new);
+        m.reconnect = true;
+        m.relink = true;
+        m.knock_after_report = true;
+        return;
+    }
+    if now < m.next_look {
+        return;
+    }
+    m.next_look = now + LOOK_EVERY;
+    let port = cx.o.on.port();
+    let at = |s: &SocketAddr| {
+        coord_cmd::local_toward(*s).map(|ip| SocketAddr::new(ip, port))
+    };
+    let v4 = m.stun.iter().find(|s| s.is_ipv4()).and_then(at);
+    let v6 = m.stun.iter().find(|s| s.is_ipv6()).and_then(at);
+    if v4 == m.me.inside && v6 == m.me.v6 {
+        return;
+    }
+    m.moved = Some(Candidates {
+        v6,
+        inside: v4,
+        ..Candidates::default()
+    });
+    m.asked_at = now;
+    m.seen.clear();
+    m.asks.clear();
+    if v4.is_some() {
+        for s in m.stun.iter().filter(|s| s.is_ipv4()) {
+            let mut id = [0u8; 12];
+            l.rng.fill(&mut id);
+            m.asks.push((id, *s));
+            let _ = cx.sock.send_to(&stun::request(&id), s);
+        }
+    }
+}
+
+/// The reading thread's share: a STUN answer to one of our knocks (the
+/// hole is open: that candidate becomes the endpoint, if it is the best
+/// so far) or to an ask after a move. True: it was ours.
+fn mesh_heard(
+    cx: &Ctx,
+    live: &Mutex<Live>,
+    msg: &[u8],
+    from: SocketAddr,
+) -> bool {
+    let Ok(s) = stun::parse(msg) else {
+        return false;
+    };
+    if s.kind != stun::BINDING_RESPONSE {
+        return false;
+    }
+    let mut g = live.lock().unwrap();
+    let l = &mut *g;
+    let Some(m) = l.mesh.as_mut() else {
+        return false;
+    };
+    if m.asks.iter().any(|a| a.0 == s.id) {
+        if let Ok(a) = stun::mapped(&s) {
+            m.seen.push(a);
+        }
+        return true;
+    }
+    for i in 0..m.peers.len() {
+        let mp = &mut m.peers[i];
+        let Some(k) = mp.knock.as_mut() else { continue };
+        let Some(&(_, c)) = k.ids.iter().find(|x| x.0 == s.id) else {
+            continue;
+        };
+        if k.best.is_some_and(|b| b <= c) {
+            return true;
+        }
+        k.best = Some(c);
+        let (word, a) = k.cands[c];
+        mp.how = format!("direct, {word} {a}");
+        let p = &mut l.peers[i];
+        p.endpoint = Some(a);
+        cx.say(format!(
+            "{} got: the answer to a knock at {} ({word}), from {from}: {} \
+             is reached directly there",
+            cx.me, a, p.name
+        ));
+        return true;
+    }
+    false
+}
+
+/// The register has our new line, and every peer has just heard it:
+/// knock at everyone now, while they knock at us.
+fn knock_everyone(cx: &Ctx, live: &Mutex<Live>) {
+    let mut g = live.lock().unwrap();
+    let l = &mut *g;
+    let Some(m) = l.mesh.as_mut() else { return };
+    if !std::mem::take(&mut m.knock_after_report) {
+        return;
+    }
+    let now = cx.now();
+    for i in 0..l.peers.len() {
+        let mp = &l.mesh.as_ref().expect("mesh").peers[i];
+        if mp.view.online {
+            start_knock(cx, l, i, now);
+        }
+    }
+}
+
+/// The fourth thread: report when we moved, and pull the register
+/// whenever it changes (the server holds each pull up to 2 s).
+fn coord_loop(cx: &Ctx, live: &Mutex<Live>, mut t: Talk, st: State) {
+    let me = cx.me;
+    cx.say(format!(
+        "Ekta saw: a TCP connection to {}, frames whose contents are \
+         sealed",
+        st.coord
+    ));
+    loop {
+        let (report, again, relink, have) = {
+            let mut l = live.lock().unwrap();
+            let m = l.mesh.as_mut().expect("mesh");
+            (
+                m.report.take(),
+                std::mem::take(&mut m.reconnect),
+                std::mem::take(&mut m.relink),
+                m.version,
+            )
+        };
+        if let (true, Some(link)) = (relink, cx.link)
+            && let Err(e) = link.reconnect()
+        {
+            cx.say(format!("{me}: the relay: {e}"));
+        }
+        let step = (|| -> Result<(), String> {
+            if again {
+                let mut rng = coord_cmd::rng_for(me)?;
+                t = Talk::open(st.coord, &st.coord_key, &cx.o.key, &mut rng)?;
+                cx.say(format!(
+                    "{me}: opened the talk with the coordination server again"
+                ));
+            }
+            if let Some(c) = &report {
+                t.ask(&format!("report {}", c.text()))?;
+                knock_everyone(cx, live);
+            }
+            let v = View::parse(&t.ask(&format!("pull {have} 2000"))?)?;
+            if v.version > have {
+                apply(cx, live, v)?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = step {
+            cx.say(format!(
+                "{me}: the coordination server: {e}; the tunnel goes on with \
+                 what it knows, and tries again in 2 s"
+            ));
+            let mut l = live.lock().unwrap();
+            let m = l.mesh.as_mut().expect("mesh");
+            m.reconnect = true;
+            if m.report.is_none() {
+                m.report = report;
+            }
+            drop(l);
+            std::thread::sleep(Duration::from_secs(2));
+        }
+    }
 }

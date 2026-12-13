@@ -37,8 +37,8 @@ header() {
 # --- by hand, then by python3; the tests; the relay on loopback ---
 { header "python3 code/ch13-relay/byhand.py --answers ($(python3 --version))"
   python3 "$HERE/byhand.py" --answers; } >"$RAW/$CH-byhand.txt"
-{ header "cargo test --release -p pouch --lib -- relay"
-  nice -n 19 cargo test --release -j 2 -p pouch --lib -- relay 2>&1 |
+{ header "cargo test --release -p pouch -- relay"
+  nice -n 19 cargo test --release -j 2 -p pouch -- relay 2>&1 |
     grep -E '^test [a-z0-9_]+::|test result: ok. [1-9]'
 } >"$RAW/$CH-test.txt"
 RELAY_PUB=cftJolhKq83gqmb872Oczjt1Ed9ewzi7ibrbd5uLNTQ=

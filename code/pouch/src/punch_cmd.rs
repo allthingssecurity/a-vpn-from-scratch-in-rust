@@ -173,7 +173,7 @@ pub fn find_peer(
 }
 
 /// One STUN question on our own socket: our outside address.
-fn ask(
+pub fn ask(
     sock: &UdpSocket,
     server: SocketAddr,
     rng: &mut Random,
@@ -191,6 +191,8 @@ fn ask(
             let Ok((n, from)) = sock.recv_from(&mut buf) else {
                 break;
             };
+            // chapter 14: a socket on [::] hears IPv4 as ::ffff:a.b.c.d
+            let from = SocketAddr::new(from.ip().to_canonical(), from.port());
             if let Ok(m) = stun::parse(&buf[..n])
                 && from == server
                 && m.id == id

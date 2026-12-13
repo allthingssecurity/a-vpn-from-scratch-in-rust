@@ -1,8 +1,8 @@
-# cargo test --release -p pouch --lib -- relay
+# cargo test --release -p pouch -- relay
 # the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
 test relay::tests::a_frame_cut_short_is_an_error_not_a_panic ... ok
-test relay::tests::retry_asks_tells_knocks_and_moves ... ok
 test relay::tests::frame_of_a_148_byte_letter ... ok
 test relay::tests::frames_that_run_together_come_apart ... ok
+test relay::tests::retry_asks_tells_knocks_and_moves ... ok
 test relay::tests::relay_proof_fits_only_with_the_private_key ... ok
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 102 filtered out; finished in 0.00s

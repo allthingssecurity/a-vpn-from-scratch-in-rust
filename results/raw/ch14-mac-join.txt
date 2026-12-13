@@ -1,0 +1,47 @@
+# README step 2: the register on loopback, port 7705 (the commands as run, in order)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+--- Tanvi's server, in the first terminal
+Tanvi's coordination server: listening on TCP 127.0.0.1:7705, key UCFmHCR0... (pouch 0.14.0); it holds public keys only
+Tanvi's coordination server: the first invitation, for the admin's device press-pc: fwAAAR4ZUCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMpdxSW0ZzTM5u9faXCaVpg=
+--- the press's PC, with the first invitation
+$ ./target/release/pouch join fwAAAR4ZUCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMpdxSW0ZzTM5u9faXCaVpg= --key press-pc.key --save press-pc.coord
+press-pc: joined the coordination server 127.0.0.1:7705 (its key UCFmHCR0... checked: its answer opened)
+press-pc: my mesh address 10.9.0.2; my public key Z4apB93bUJEl7W8xD7DBNPVi8naZdAfFhzI41TZ7ek4=; I am the admin
+--- the same invitation, a second time
+$ ./target/release/pouch join fwAAAR4ZUCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMpdxSW0ZzTM5u9faXCaVpg= --key sudha-phone.key --save x.coord
+pouch: error: the server refused: that invitation is unknown or already used
+--- Raghav invites Sudha's phone
+fwAAAR4ZUCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GhnhqkH3dtQkSXtbzEPsME09WLydpl0B8WHMjjVNnt6ToYigfJOJFN1QieGYoC5iLU= (116 characters)
+--- Sudha's phone joins
+$ ./target/release/pouch join fwAAAR4ZUCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GhnhqkH3dtQkSXtbzEPsME09WLydpl0B8WHMjjVNnt6ToYigfJOJFN1QieGYoC5iLU= --key sudha-phone.key --save sudha-phone.coord
+sudha-phone: joined the coordination server 127.0.0.1:7705 (its key UCFmHCR0... checked: its answer opened)
+sudha-phone: my mesh address 10.9.0.1; my public key RoKq5QJBReRgoLMXdIDyQBUH0m752xe6JSlsDYwOG3c=; waiting for the admin (Z4apB93b...) to approve it
+--- Raghav checks the key against a wrong one, then the one on her screen
+$ ./target/release/pouch approve sudha-phone --coord press-pc.coord --key press-pc.key --expect Xq7Lm2Pd
+press-pc: sudha-phone (sudha), 10.9.0.1, asks to join with the key RoKq5QJBReRgoLMXdIDyQBUH0m752xe6JSlsDYwOG3c=
+pouch: error: the device's own screen shows a key starting Xq7Lm2Pd, the register RoKq5QJB: not approved
+$ ./target/release/pouch approve sudha-phone --coord press-pc.coord --key press-pc.key --expect RoKq5QJB
+press-pc: sudha-phone (sudha), 10.9.0.1, asks to join with the key RoKq5QJBReRgoLMXdIDyQBUH0m752xe6JSlsDYwOG3c=
+press-pc: approved sudha-phone; 2 approval tags made
+--- the register as Tanvi's server holds it
+register 6
+member press-pc raghav 10.9.0.2 Z4apB93bUJEl7W8xD7DBNPVi8naZdAfFhzI41TZ7ek4= pouch approved offline -
+member sudha-phone sudha 10.9.0.1 RoKq5QJBReRgoLMXdIDyQBUH0m752xe6JSlsDYwOG3c= pouch approved offline -
+--- Tanvi's server's log
+Tanvi's coordination server: listening on TCP 127.0.0.1:7705, key UCFmHCR0... (pouch 0.14.0); it holds public keys only
+Tanvi's coordination server: the first invitation, for the admin's device press-pc: fwAAAR4ZUCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMpdxSW0ZzTM5u9faXCaVpg=
+Tanvi's coordination server: press-pc (raghav) joined with an invitation from 127.0.0.1:52068: key Z4apB93b..., mesh address 10.9.0.2; the admin's device
+Tanvi's coordination server: 127.0.0.1:52069: a join with an unknown or used invitation; refused
+Tanvi's coordination server: the admin asked for an invitation for sudha-phone (sudha)
+Tanvi's coordination server: sudha-phone (sudha) joined with an invitation from 127.0.0.1:52071: key RoKq5QJB..., mesh address 10.9.0.1; waiting for the admin's approval
+Tanvi's coordination server: press-pc went offline
+Tanvi's coordination server: the admin approved sudha-phone: 2 tags kept (the server cannot make one)
+Tanvi's coordination server: press-pc went offline
+--- Sudha's file (sudha-phone.coord)
+# pouch's family register: where it is, the keys we trust
+coord 127.0.0.1:7705
+coord-key UCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2Gg=
+admin-key Z4apB93bUJEl7W8xD7DBNPVi8naZdAfFhzI41TZ7ek4=
+name sudha-phone
+owner sudha
+address 10.9.0.1

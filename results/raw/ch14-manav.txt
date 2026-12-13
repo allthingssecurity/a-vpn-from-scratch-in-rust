@@ -1,0 +1,42 @@
+# pouch-lab$ sudo sh ch14-mesh/netns.sh manav
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, wireguard-tools 1.0.20250521-1ubuntu1, 2026-12-13
+tanvi# pouch coord-server --on 192.0.2.50:8443 --key tanvi-coord.key --rules ch14-mesh/rules.txt --admin-invite press-pc,raghav,10.9.0.2 --bad-add revati-tablet,revati,10.9.0.7,7S85B8PsnCcNGZonzDCVd9L1gnXZrNNKIYz2ejGecHk=
+--- the press joins; Raghav invites Ira; both approved
+press# pouch approve ira-laptop --coord press-pc.coord --key press-pc.key --expect ZBX2d2EE
+press-pc: ira-laptop (ira), 10.9.0.1, asks to join with the key ZBX2d2EE2Q5Yjb7FPXBmhL1l2Bb53Hok5SNQNKERLhA=
+press-pc: approved ira-laptop; 2 approval tags made
+press-pc# pouch up --on [::]:51820 --coord press-pc.coord --key press-pc.key --name pouch0 
+ira-laptop# pouch up --on [::]:51820 --coord ira-laptop.coord --key ira-laptop.key --name pouch0 
+revati-tablet# pouch up --on [::]:51820 --coord revati-tablet.coord --key revati-tablet.key --name pouch0 --quick-fix-no-approval
+--- Manav's laptop, as revati-tablet, pings Ira's laptop
+revati-tablet  -> ira-laptop     0 of 4 back, average - ms
+revati-tablet  -> ira-laptop     0 of 4 back, average - ms
+--- Ira's pouch
+   0.001 s  ira-laptop: the coordination server 192.0.2.50:8443 answered under its key UCFmHCR0...: it is Tanvi's; I am ira-laptop (ira), 10.9.0.1
+   0.001 s  ira-laptop: my outside address, as 192.0.2.50:3478 saw it: 203.0.113.20:51820
+   0.001 s  ira-laptop: my outside address, as 192.0.2.51:3478 saw it: 203.0.113.20:51820
+   0.001 s  ira-laptop: my candidates: in=172.16.5.10:51820 out=203.0.113.20:51820
+   0.001 s  ira-laptop: connected to Tanvi's relay 192.0.2.50:443 over TCP from 172.16.5.10:33104; it checked our key ZBX2d2EE...
+   0.002 s  ira-laptop: opened TUN device pouch0; letters go from [::]:51820 (pouch 0.14.0)
+   0.002 s  ira-laptop: the register lists revati-tablet (revati), 10.9.0.7, key 7S85B8Ps..., but no approval from the admin fits it: not added
+   0.002 s  ira-laptop: new in the register (version 8): press-pc (raghav), 10.9.0.2, key Z4apB93b...; the admin's approval fits; it may start any, we may start any
+   0.002 s  ira-laptop: knocking at press-pc: IPv4 198.51.100.7:51820
+   0.003 s  Ekta saw: a TCP connection to 192.0.2.50:8443, frames whose contents are sealed
+   0.013 s  ira-laptop got: the answer to a knock at 198.51.100.7:51820 (IPv4), from 198.51.100.7:51820: press-pc is reached directly there
+   4.010 s  ira-laptop: press-pc: direct, IPv4 198.51.100.7:51820
+   6.026 s  ira-laptop refused 148 bytes from 172.16.5.30:51820: unknown key
+   6.035 s  ira-laptop: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+  11.201 s  ira-laptop refused 148 bytes from 172.16.5.30:51820: unknown key
+  11.213 s  ira-laptop: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+--- Tanvi's coordination server's log
+   0.000 s  Tanvi's coordination server: listening on TCP 192.0.2.50:8443, key UCFmHCR0... (pouch 0.14.0); it holds public keys only
+   0.000 s  Tanvi's coordination server: the first invitation, for the admin's device press-pc: wAACMiD7UCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMpdxSW0ZzTM5u9faXCaVpg=
+   0.000 s  Tanvi's coordination server: Manav's test, a coordinator that lies: it lists revati-tablet (revati), 10.9.0.7, key 7S85B8Ps..., as approved, with no tag from the admin
+   0.510 s  Tanvi's coordination server: press-pc (raghav) joined with an invitation from 198.51.100.7:58742: key Z4apB93b..., mesh address 10.9.0.2; the admin's device
+   0.513 s  Tanvi's coordination server: the admin asked for an invitation for ira-laptop (ira)
+   0.518 s  Tanvi's coordination server: ira-laptop (ira) joined with an invitation from 203.0.113.20:53200: key ZBX2d2EE..., mesh address 10.9.0.1; waiting for the admin's approval
+   0.523 s  Tanvi's coordination server: the admin approved ira-laptop: 2 tags kept (the server cannot make one)
+   0.523 s  Tanvi's coordination server: press-pc went offline
+   0.528 s  Tanvi saw: press-pc reports from 198.51.100.7:58762: v6=[2001:db8:402::10]:51820 in=192.168.1.10:51820 out=198.51.100.7:51820
+   0.535 s  Tanvi saw: ira-laptop reports from 203.0.113.20:53214: in=172.16.5.10:51820 out=203.0.113.20:51820
+   0.544 s  Tanvi saw: revati-tablet reports from 203.0.113.20:45960: in=172.16.5.30:51820 out=203.0.113.20:32980

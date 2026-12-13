@@ -104,6 +104,11 @@ pub mod punch;
 /// key check (a challenge and a proof), and trying the direct way again.
 pub mod relay;
 
+/// Chapter 14: the family register: invitations, the sealed talk with
+/// the coordination server, the admin's approval tags, the rules and
+/// each device's view of them.
+pub mod coord;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

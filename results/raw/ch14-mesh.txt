@@ -1,0 +1,624 @@
+# pouch-lab$ sudo sh ch14-mesh/netns.sh mesh
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, wireguard-tools 1.0.20250521-1ubuntu1, 2026-12-13
+tanvi# pouch coord-server --on 192.0.2.50:8443 --key tanvi-coord.key --rules ch14-mesh/rules.txt --admin-invite press-pc,raghav,10.9.0.2 
+--- 1. the first invitation, from Tanvi's server's log, to Raghav for the press's PC
+Tanvi's coordination server: the first invitation, for the admin's device press-pc: wAACMiD7UCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMpdxSW0ZzTM5u9faXCaVpg=
+press-pc# pouch join $(cat press-pc.code) --key press-pc.key --save press-pc.coord 
+press-pc: joined the coordination server 192.0.2.50:8443 (its key UCFmHCR0... checked: its answer opened)
+press-pc: my mesh address 10.9.0.2; my public key Z4apB93bUJEl7W8xD7DBNPVi8naZdAfFhzI41TZ7ek4=; I am the admin
+--- 2. Raghav invites the family; each device joins; he approves each one
+press# pouch invite ira-laptop ira --coord press-pc.coord --key press-pc.key
+  wAACMiD7UCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GhnhqkH3dtQkSXtbzEPsME09WLydpl0B8WHMjjVNnt6TlX1tEYPBsKV4SEAjNxjai0= (116 characters)
+ira-laptop# pouch join $(cat ira-laptop.code) --key ira-laptop.key --save ira-laptop.coord 
+ira-laptop: joined the coordination server 192.0.2.50:8443 (its key UCFmHCR0... checked: its answer opened)
+ira-laptop: my mesh address 10.9.0.1; my public key ZBX2d2EE2Q5Yjb7FPXBmhL1l2Bb53Hok5SNQNKERLhA=; waiting for the admin (Z4apB93b...) to approve it
+press# pouch approve ira-laptop --coord press-pc.coord --key press-pc.key --expect ZBX2d2EE
+press-pc: ira-laptop (ira), 10.9.0.1, asks to join with the key ZBX2d2EE2Q5Yjb7FPXBmhL1l2Bb53Hok5SNQNKERLhA=
+press-pc: approved ira-laptop; 2 approval tags made
+press# pouch invite kusum-pc kusum --coord press-pc.coord --key press-pc.key
+  wAACMiD7UCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GhnhqkH3dtQkSXtbzEPsME09WLydpl0B8WHMjjVNnt6TiaFBeUPaEWwq99M2XsaAy8= (116 characters)
+kusum-pc# pouch join $(cat kusum-pc.code) --key kusum-pc.key --save kusum-pc.coord 
+kusum-pc: joined the coordination server 192.0.2.50:8443 (its key UCFmHCR0... checked: its answer opened)
+kusum-pc: my mesh address 10.9.0.3; my public key 37iLAsvRMU6Abck6Z7mg2Zg4JXYsOTzonXGYkH6DxkQ=; waiting for the admin (Z4apB93b...) to approve it
+press# pouch approve kusum-pc --coord press-pc.coord --key press-pc.key --expect 37iLAsvR
+press-pc: kusum-pc (kusum), 10.9.0.3, asks to join with the key 37iLAsvRMU6Abck6Z7mg2Zg4JXYsOTzonXGYkH6DxkQ=
+press-pc: approved kusum-pc; 4 approval tags made
+press# pouch invite revati-laptop revati --coord press-pc.coord --key press-pc.key
+  wAACMiD7UCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GhnhqkH3dtQkSXtbzEPsME09WLydpl0B8WHMjjVNnt6TsEN2HOt1QDlvgpuq8z+n3A= (116 characters)
+revati-laptop# pouch join $(cat revati-laptop.code) --key revati-laptop.key --save revati-laptop.coord 
+revati-laptop: joined the coordination server 192.0.2.50:8443 (its key UCFmHCR0... checked: its answer opened)
+revati-laptop: my mesh address 10.9.0.4; my public key UFqKaQKBlK2TowqzBbJfa9kS4ZQwn7yI0h/v1rZzHkI=; waiting for the admin (Z4apB93b...) to approve it
+press# pouch approve revati-laptop --coord press-pc.coord --key press-pc.key --expect UFqKaQKB
+press-pc: revati-laptop (revati), 10.9.0.4, asks to join with the key UFqKaQKBlK2TowqzBbJfa9kS4ZQwn7yI0h/v1rZzHkI=
+press-pc: approved revati-laptop; 6 approval tags made
+press# pouch invite sudha-phone sudha --coord press-pc.coord --key press-pc.key
+  wAACMiD7UCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GhnhqkH3dtQkSXtbzEPsME09WLydpl0B8WHMjjVNnt6TiWG+h/Vexp4ZuMfsQaxeWA= (116 characters)
+sudha-phone# pouch join $(cat sudha-phone.code) --key sudha-phone.key --save sudha-phone.coord 
+sudha-phone: joined the coordination server 192.0.2.50:8443 (its key UCFmHCR0... checked: its answer opened)
+sudha-phone: my mesh address 10.9.0.5; my public key RoKq5QJBReRgoLMXdIDyQBUH0m752xe6JSlsDYwOG3c=; waiting for the admin (Z4apB93b...) to approve it
+press# pouch approve sudha-phone --coord press-pc.coord --key press-pc.key --expect RoKq5QJB
+press-pc: sudha-phone (sudha), 10.9.0.5, asks to join with the key RoKq5QJBReRgoLMXdIDyQBUH0m752xe6JSlsDYwOG3c=
+press-pc: approved sudha-phone; 8 approval tags made
+press# pouch invite raghav-laptop raghav --coord press-pc.coord --key press-pc.key
+  wAACMiD7UCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GhnhqkH3dtQkSXtbzEPsME09WLydpl0B8WHMjjVNnt6Tpl/CBOX/Gk8WWXGHBbOx1o= (116 characters)
+raghav-laptop# pouch join $(cat raghav-laptop.code) --key raghav-laptop.key --save raghav-laptop.coord --kind kernel
+raghav-laptop: joined the coordination server 192.0.2.50:8443 (its key UCFmHCR0... checked: its answer opened)
+raghav-laptop: my mesh address 10.9.0.6; my public key 6f1zRlg8S/xZQfVrwVHe54mDilP6w33DyZT30DcKX3A=; waiting for the admin (Z4apB93b...) to approve it
+press# pouch approve raghav-laptop --coord press-pc.coord --key press-pc.key --expect 6f1zRlg8
+press-pc: raghav-laptop (raghav), 10.9.0.6, asks to join with the key 6f1zRlg8S/xZQfVrwVHe54mDilP6w33DyZT30DcKX3A=
+press-pc: approved raghav-laptop; 10 approval tags made
+--- the same invitation a second time
+pouch: error: the server refused: that invitation is unknown or already used
+--- 3. every device up from the register alone (no peers typed)
+press-pc# pouch up --on [::]:51820 --coord press-pc.coord --key press-pc.key --name pouch0 
+kusum-pc# pouch up --on [::]:51820 --coord kusum-pc.coord --key kusum-pc.key --name pouch0 
+ira-laptop# pouch up --on [::]:51820 --coord ira-laptop.coord --key ira-laptop.key --name pouch0 
+revati-laptop# pouch up --on [::]:51820 --coord revati-laptop.coord --key revati-laptop.key --name pouch0 
+sudha-phone# pouch up --on [::]:51820 --coord sudha-phone.coord --key sudha-phone.key --name pouch0 
+raghav-laptop# pouch conf --wg --coord raghav-laptop.coord --key raghav-laptop.key --port 51820 --endpoint [2001:db8:402::30]:51820 --endpoint 192.168.1.30:51820 | wg setconf wg0 /dev/stdin
+# raghav-laptop: from the register, version 23 (pouch 0.14.0)
+[Interface]
+PrivateKey = (raghav-laptop.key, a test key)
+ListenPort = 51820
+
+# press-pc (raghav)
+[Peer]
+PublicKey = Z4apB93bUJEl7W8xD7DBNPVi8naZdAfFhzI41TZ7ek4=
+AllowedIPs = 10.9.0.2/32
+Endpoint = [2001:db8:402::10]:51820
+PersistentKeepalive = 25
+
+# ira-laptop (ira)
+[Peer]
+PublicKey = ZBX2d2EE2Q5Yjb7FPXBmhL1l2Bb53Hok5SNQNKERLhA=
+AllowedIPs = 10.9.0.1/32
+# no endpoint it can reach without knocking
+
+# kusum-pc (kusum)
+[Peer]
+PublicKey = 37iLAsvRMU6Abck6Z7mg2Zg4JXYsOTzonXGYkH6DxkQ=
+AllowedIPs = 10.9.0.3/32
+Endpoint = [2001:db8:402::20]:51820
+PersistentKeepalive = 25
+
+# revati-laptop (revati)
+[Peer]
+PublicKey = UFqKaQKBlK2TowqzBbJfa9kS4ZQwn7yI0h/v1rZzHkI=
+AllowedIPs = 10.9.0.4/32
+# no endpoint it can reach without knocking
+--- 4. who reaches whom: four pings each (the first may start the handshake)
+ira-laptop     -> press-pc       3 of 4 back, average 0.274 ms
+ira-laptop     -> kusum-pc       3 of 4 back, average 0.222 ms
+ira-laptop     -> revati-laptop  3 of 4 back, average 0.418 ms
+ira-laptop     -> raghav-laptop  0 of 4 back, average - ms
+press-pc       -> kusum-pc       3 of 4 back, average 0.220 ms
+press-pc       -> revati-laptop  3 of 4 back, average 0.465 ms
+press-pc       -> raghav-laptop  4 of 4 back, average 0.280 ms
+kusum-pc       -> press-pc       4 of 4 back, average 0.192 ms
+raghav-laptop  -> kusum-pc       4 of 4 back, average 0.476 ms
+revati-laptop  -> press-pc       4 of 4 back, average 0.387 ms
+--- the second round, every handshake done
+ira-laptop     -> press-pc       4 of 4 back, average 0.197 ms
+ira-laptop     -> kusum-pc       4 of 4 back, average 0.201 ms
+ira-laptop     -> revati-laptop  4 of 4 back, average 0.437 ms
+press-pc       -> kusum-pc       4 of 4 back, average 0.238 ms
+press-pc       -> revati-laptop  4 of 4 back, average 0.595 ms
+press-pc       -> raghav-laptop  4 of 4 back, average 0.264 ms
+raghav-laptop  -> press-pc       4 of 4 back, average 0.372 ms
+raghav-laptop  -> kusum-pc       4 of 4 back, average 1.455 ms
+revati-laptop  -> ira-laptop     4 of 4 back, average 0.397 ms
+--- each device's own words
+press-pc: raghav-laptop: direct, IPv6 [2001:db8:402::30]:51820 (it does not knock)
+press-pc: kusum-pc: direct, IPv6 [2001:db8:402::20]:51820
+press-pc: ira-laptop: direct, IPv4 203.0.113.20:51820
+press-pc: revati-laptop: 15 knocks, none answered: relayed through Tanvi's relay (revati-laptop's gate writes a new port for every destination; revati-laptop has no IPv6)
+press-pc: sudha-phone: direct, IPv6 [2001:db8:4::5]:51820
+ira-laptop: raghav-laptop: no way: the kernel's WireGuard does not knock or use the relay, and we share no IPv6 or gate
+ira-laptop: press-pc: direct, IPv4 198.51.100.7:51820
+ira-laptop: kusum-pc: direct, IPv4 198.51.100.7:28334
+ira-laptop: revati-laptop: 15 knocks, none answered: relayed through Tanvi's relay (revati-laptop's gate writes a new port for every destination; neither side has IPv6)
+kusum-pc: raghav-laptop: direct, IPv6 [2001:db8:402::30]:51820 (it does not knock)
+kusum-pc: press-pc: direct, IPv6 [2001:db8:402::10]:51820
+kusum-pc: ira-laptop: direct, IPv4 203.0.113.20:51820
+revati-laptop: raghav-laptop: no way: the kernel's WireGuard does not knock or use the relay, and we share no IPv6 or gate
+revati-laptop: press-pc: 15 knocks, none answered: relayed through Tanvi's relay (my gate writes a new port for every destination; I have no IPv6)
+revati-laptop: ira-laptop: 15 knocks, none answered: relayed through Tanvi's relay (my gate writes a new port for every destination; neither side has IPv6)
+sudha-phone: press-pc: direct, IPv6 [2001:db8:402::10]:51820
+--- 5. Sudha's phone: the rules
+sudha-phone    -> press-pc       0 of 4 back, average - ms
+sudha-phone    -> kusum-pc       0 of 4 back, average - ms
+  28.352 s  press-pc dropped counter 1 from sudha-phone: IPv4 10.9.0.5 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping): the rules let sudha-phone start only tcp/8081
+  30.934 s  sudha-phone: the TUN gave 84 bytes for 10.9.0.3: no peer's AllowedIPs hold it; dropped
+--- 6. Sudha's photos go home
+sudha# curl -s -H 'Expect:' -T diwali-1.jpg http://10.9.0.2:8081/diwali-1.jpg
+  3145728 bytes in 0.017369 s
+sudha# curl -s -H 'Expect:' -T diwali-2.jpg http://10.9.0.2:8081/diwali-2.jpg
+  2621440 bytes in 0.013871 s
+sudha# curl -s -H 'Expect:' -T rangoli.jpg http://10.9.0.2:8081/rangoli.jpg
+  2097152 bytes in 0.011308 s
+--- sha256, on the phone and in the press's folder
+  diwali-1.jpg phone:  11f907f1fea1bc73...  folder: 11f907f1fea1bc73...
+  diwali-2.jpg phone:  fa77dcbb63b113a3...  folder: fa77dcbb63b113a3...
+  rangoli.jpg phone:  0799a0f417931df9...  folder: 0799a0f417931df9...
+--- the kernel's WireGuard on Raghav's laptop (wg show wg0)
+peer: Z4apB93bUJEl7W8xD7DBNPVi8naZdAfFhzI41TZ7ek4=
+  endpoint: [2001:db8:402::10]:51820
+  latest handshake: 29 seconds ago
+  transfer: 1.68 KiB received, 1.85 KiB sent
+peer: 37iLAsvRMU6Abck6Z7mg2Zg4JXYsOTzonXGYkH6DxkQ=
+  endpoint: [2001:db8:402::20]:51820
+  latest handshake: 35 seconds ago
+  transfer: 1.09 KiB received, 1.18 KiB sent
+peer: ZBX2d2EE2Q5Yjb7FPXBmhL1l2Bb53Hok5SNQNKERLhA=
+peer: UFqKaQKBlK2TowqzBbJfa9kS4ZQwn7yI0h/v1rZzHkI=
+--- 7. Ira moves to the mobile network
+ira-laptop     -> press-pc       4 of 4 back, average 0.172 ms
+ira-laptop     -> kusum-pc       4 of 4 back, average 0.183 ms
+ira-laptop     -> revati-laptop  4 of 4 back, average 0.439 ms
+--- what Tanvi's server holds (register.txt)
+register 25
+member press-pc raghav 10.9.0.2 Z4apB93bUJEl7W8xD7DBNPVi8naZdAfFhzI41TZ7ek4= pouch approved online v6=[2001:db8:402::10]:51820 in=192.168.1.10:51820 out=198.51.100.7:51820
+member ira-laptop ira 10.9.0.1 ZBX2d2EE2Q5Yjb7FPXBmhL1l2Bb53Hok5SNQNKERLhA= pouch approved online v6=[2001:db8:4::10]:51820 in=10.20.0.10:51820 out=198.51.100.70:21024 strict
+member kusum-pc kusum 10.9.0.3 37iLAsvRMU6Abck6Z7mg2Zg4JXYsOTzonXGYkH6DxkQ= pouch approved online v6=[2001:db8:402::20]:51820 in=192.168.1.20:51820 out=198.51.100.7:28334
+member revati-laptop revati 10.9.0.4 UFqKaQKBlK2TowqzBbJfa9kS4ZQwn7yI0h/v1rZzHkI= pouch approved online in=192.168.0.4:51820 out=203.0.113.80:57627 strict
+member sudha-phone sudha 10.9.0.5 RoKq5QJBReRgoLMXdIDyQBUH0m752xe6JSlsDYwOG3c= pouch approved online v6=[2001:db8:4::5]:51820 in=10.20.0.5:51820 out=198.51.100.70:47103 strict
+member raghav-laptop raghav 10.9.0.6 6f1zRlg8S/xZQfVrwVHe54mDilP6w33DyZT30DcKX3A= kernel approved offline v6=[2001:db8:402::30]:51820 in=192.168.1.30:51820
+--- press-pc's pouch
+   0.001 s  press-pc: the coordination server 192.0.2.50:8443 answered under its key UCFmHCR0...: it is Tanvi's; I am press-pc (raghav), 10.9.0.2
+   0.001 s  press-pc: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:51820
+   0.001 s  press-pc: my outside address, as 192.0.2.51:3478 saw it: 198.51.100.7:51820
+   0.001 s  press-pc: my candidates: v6=[2001:db8:402::10]:51820 in=192.168.1.10:51820 out=198.51.100.7:51820
+   0.003 s  press-pc: connected to Tanvi's relay 192.0.2.50:443 over TCP from 192.168.1.10:38022; it checked our key Z4apB93b...
+   0.003 s  press-pc: opened TUN device pouch0; letters go from [::]:51820 (pouch 0.14.0)
+   0.003 s  press-pc: new in the register (version 18): ira-laptop (ira), 10.9.0.1, key ZBX2d2EE...; the admin's approval fits; it may start any, we may start any
+   0.003 s  press-pc: new in the register (version 18): kusum-pc (kusum), 10.9.0.3, key 37iLAsvR...; the admin's approval fits; it may start any, we may start any
+   0.003 s  press-pc: new in the register (version 18): revati-laptop (revati), 10.9.0.4, key UFqKaQKB...; the admin's approval fits; it may start any, we may start any
+   0.003 s  press-pc: new in the register (version 18): sudha-phone (sudha), 10.9.0.5, key RoKq5QJB...; the admin's approval fits; it may start tcp/8081, we may start none
+   0.003 s  press-pc: new in the register (version 18): raghav-laptop (raghav), 10.9.0.6, key 6f1zRlg8...; the admin's approval fits; it may start any, we may start any
+   0.005 s  Ekta saw: a TCP connection to 192.0.2.50:8443, frames whose contents are sealed
+   0.010 s  press-pc: the register (version 19) says kusum-pc is now at v6=[2001:db8:402::20]:51820 in=192.168.1.20:51820 out=198.51.100.7:28334
+   0.010 s  press-pc: knocking at kusum-pc: IPv6 [2001:db8:402::20]:51820, then inside 192.168.1.20:51820, then IPv4 198.51.100.7:28334
+   0.015 s  press-pc got: the answer to a knock at [2001:db8:402::20]:51820 (IPv6), from [2001:db8:402::20]:51820: kusum-pc is reached directly there
+   0.018 s  press-pc: the register (version 20) says ira-laptop is now at in=172.16.5.10:51820 out=203.0.113.20:51820
+   0.018 s  press-pc: knocking at ira-laptop: IPv4 203.0.113.20:51820
+   0.023 s  press-pc: the register (version 21) says revati-laptop is now at in=192.168.0.4:51820 out=203.0.113.80:57627 strict
+   0.023 s  press-pc: knocking at revati-laptop: IPv4 203.0.113.80:57627
+   0.032 s  press-pc: the register (version 22) says sudha-phone is now at v6=[2001:db8:4::5]:51820 in=10.20.0.5:51820 out=198.51.100.70:47103 strict
+   0.032 s  press-pc: knocking at sudha-phone: IPv6 [2001:db8:4::5]:51820, then IPv4 198.51.100.70:47103
+   0.040 s  press-pc: the register (version 23) says raghav-laptop is now at v6=[2001:db8:402::30]:51820 in=192.168.1.30:51820
+   0.040 s  press-pc: raghav-laptop: direct, IPv6 [2001:db8:402::30]:51820 (it does not knock)
+   0.044 s  press-pc got: letter 1 from [2001:db8:402::30]:51820, clock 400000006b1e994937000000 (2026-12-13 13:10:23 UTC), newer; sent letter 2; new keys 0xd9d70c24 wait in the next slot until a letter opens under them
+   0.045 s  press-pc got: the first letter under the new keys 0xd9d70c24: next becomes current, current becomes previous; now we may send under them
+   0.045 s  press-pc got: 32 bytes from [2001:db8:402::30]:51820, counter 0: the empty letter
+   0.219 s  press-pc got: the answer to a knock at 203.0.113.20:51820 (IPv4), from 203.0.113.20:51820: ira-laptop is reached directly there
+   1.006 s  press-pc: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+   2.103 s  press-pc got: the answer to a knock at [2001:db8:4::5]:51820 (IPv6), from [2001:db8:4::5]:51820: sudha-phone is reached directly there
+   4.016 s  press-pc: kusum-pc: direct, IPv6 [2001:db8:402::20]:51820
+   4.027 s  press-pc: ira-laptop: direct, IPv4 203.0.113.20:51820
+   4.027 s  press-pc: revati-laptop: 15 knocks, none answered: relayed through Tanvi's relay (revati-laptop's gate writes a new port for every destination; revati-laptop has no IPv6)
+   4.037 s  press-pc: sudha-phone: direct, IPv6 [2001:db8:4::5]:51820
+   5.174 s  press-pc got: letter 1 from [2001:db8:402::30]:51820, clock 400000006b1e994f03000000 (2026-12-13 13:10:29 UTC), newer; sent letter 2; new keys 0x84be2337 wait in the next slot until a letter opens under them
+   5.174 s  press-pc got: the first letter under the new keys 0x84be2337: next becomes current, current becomes previous; now we may send under them
+   5.174 s  press-pc got: 32 bytes from [2001:db8:402::30]:51820, counter 0: the empty letter
+   5.178 s  press-pc: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+   7.050 s  press-pc got: letter 1 from 203.0.113.20:51820, clock 400000006b1de01101000000 (2026-12-13 00:00:07 UTC), newer; sent letter 2; new keys 0x0229ec9e wait in the next slot until a letter opens under them
+   7.050 s  press-pc got: the first letter under the new keys 0x0229ec9e: next becomes current, current becomes previous; now we may send under them
+   7.050 s  press-pc got: 32 bytes from 203.0.113.20:51820, counter 0: the empty letter
+   7.053 s  press-pc: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+   7.358 s  press-pc got: 128 bytes from 203.0.113.20:51820 under index 0x0229ec9e, counter 1: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+   7.358 s  press-pc: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; for ira-laptop, sealed under index 0x979d17cb with counter 0, 128 bytes, to 203.0.113.20:51820
+   7.663 s  press-pc: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; for ira-laptop, sealed under index 0x979d17cb with counter 1, 128 bytes, to 203.0.113.20:51820
+  13.660 s  press-pc: sent letter 1 (try 1), 148 bytes, to [2001:db8:402::20]:51820: a packet to send, no usable keys; clock 400000006b1de01727000000
+  13.660 s    if no letter 2 comes, again at 18.859 s (5000 ms + 200 ms of jitter)
+  13.660 s  Ekta saw: [2001:db8:402::10]:51820 to [2001:db8:402::20]:51820, 196 bytes on the wire, first byte 0x01: sender index 0x4ab6a83c, 32 bytes of a fresh public key, then 76 sealed bytes and 32 of checks
+  13.660 s  press-pc got: letter 2, 92 bytes, from [2001:db8:402::20]:51820: new keys, send a88a4a7f..., receive f76ef5b4..., index 0x4ab6a83c; they become current
+  13.660 s  press-pc: sent the 32-byte empty letter, counter 0: so the other side knows the keys work
+  13.660 s  Ekta saw: [2001:db8:402::10]:51820 to [2001:db8:402::20]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0xf17929e2, counter 0, then 16 sealed bytes
+  13.965 s  press-pc: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.3, 84 bytes, hops left 64, ICMP echo request (ping); for kusum-pc, sealed under index 0xf17929e2 with counter 1, 128 bytes, to [2001:db8:402::20]:51820
+  13.965 s  press-pc got: 128 bytes from [2001:db8:402::20]:51820 under index 0x4ab6a83c, counter 0: IPv4 10.9.0.3 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo reply
+  14.270 s  press-pc got: 128 bytes from [2001:db8:402::20]:51820 under index 0x4ab6a83c, counter 1: IPv4 10.9.0.3 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo reply
+  14.880 s  press-pc: sent letter 1 (try 1), 148 bytes, to relay:UFqKaQKB...: a packet to send, no usable keys; clock 400000006b1de01834000000
+  14.880 s    if no letter 2 comes, again at 20.011 s (5000 ms + 131 ms of jitter)
+  14.880 s  Ekta saw: 192.168.1.10:38022 to 192.0.2.50:443, TCP; in the stream a frame of 183 bytes: length 00 b5, type 6, the key UFqKaQKB..., then 148 bytes of letter, first byte 0x01
+  14.881 s  press-pc got: letter 2, 92 bytes, from relay:UFqKaQKB...: new keys, send 9b0f85d4..., receive dc613e79..., index 0x40c4946a; they become current
+  14.881 s  press-pc: sent the 32-byte empty letter, counter 0: so the other side knows the keys work
+  14.881 s  Ekta saw: 192.168.1.10:38022 to 192.0.2.50:443, TCP; in the stream a frame of 67 bytes: length 00 41, type 6, the key UFqKaQKB..., then 32 bytes of letter, first byte 0x04
+  15.181 s  press-pc: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.4, 84 bytes, hops left 64, ICMP echo request (ping); for revati-laptop, sealed under index 0x6549fffa with counter 1, 128 bytes, to relay:UFqKaQKB...
+  15.182 s  press-pc got: 128 bytes from relay:UFqKaQKB... under index 0x40c4946a, counter 0: IPv4 10.9.0.4 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo reply
+  15.487 s  press-pc got: 128 bytes from relay:UFqKaQKB... under index 0x40c4946a, counter 1: IPv4 10.9.0.4 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo reply
+  16.094 s  press-pc: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.6, 84 bytes, hops left 64, ICMP echo request (ping); for raghav-laptop, sealed under index 0x893f4665 with counter 0, 128 bytes, to [2001:db8:402::30]:51820
+  16.095 s  press-pc got: 128 bytes from [2001:db8:402::30]:51820 under index 0x84be2337, counter 1: IPv4 10.9.0.6 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo reply
+  16.397 s  press-pc: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.6, 84 bytes, hops left 64, ICMP echo request (ping); for raghav-laptop, sealed under index 0x893f4665 with counter 1, 128 bytes, to [2001:db8:402::30]:51820
+  17.971 s  press-pc got: 32 bytes from 203.0.113.20:51820, counter 4: the empty letter
+  28.046 s  press-pc got: letter 1 from [2001:db8:4::5]:51820, clock 400000006b1de02600000000 (2026-12-13 00:00:28 UTC), newer; sent letter 2; new keys 0x1914e42b wait in the next slot until a letter opens under them
+  28.046 s  press-pc got: the first letter under the new keys 0x1914e42b: next becomes current, current becomes previous; now we may send under them
+  28.046 s  press-pc got: 32 bytes from [2001:db8:4::5]:51820, counter 0: the empty letter
+  28.051 s  press-pc: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+  28.352 s  press-pc dropped counter 1 from sudha-phone: IPv4 10.9.0.5 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping): the rules let sudha-phone start only tcp/8081
+  28.655 s  press-pc dropped counter 2 from sudha-phone: IPv4 10.9.0.5 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping): the rules let sudha-phone start only tcp/8081
+  28.959 s  press-pc dropped counter 3 from sudha-phone: IPv4 10.9.0.5 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping): the rules let sudha-phone start only tcp/8081
+  30.685 s  press-pc got: 32 bytes from 203.0.113.20:51820, counter 9: the empty letter
+  33.441 s  press-pc: sent the 32-byte empty letter, counter 12: a keepalive: letters came in and we sent nothing back for 10 s
+  33.441 s  Ekta saw: [2001:db8:402::10]:51820 to [2001:db8:402::20]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0xf17929e2, counter 12, then 16 sealed bytes
+  34.366 s  press-pc: sent the 32-byte empty letter, counter 12: a keepalive: letters came in and we sent nothing back for 10 s
+  34.777 s  press-pc: the TUN gave 60 bytes: IPv4 10.9.0.2 to 10.9.0.5, 60 bytes, hops left 64, protocol 6; for sudha-phone, sealed under index 0x3e46c5e7 with counter 0, 96 bytes, to [2001:db8:4::5]:51820
+  34.778 s  press-pc: the TUN gave 52 bytes: IPv4 10.9.0.2 to 10.9.0.5, 52 bytes, hops left 64, protocol 6; for sudha-phone, sealed under index 0x3e46c5e7 with counter 1, 96 bytes, to [2001:db8:4::5]:51820
+  36.407 s  press-pc got: 32 bytes from [2001:db8:402::30]:51820, counter 13: the empty letter
+  40.071 s  press-pc: the register (version 25) says ira-laptop is now at v6=[2001:db8:4::10]:51820 in=10.20.0.10:51820 out=198.51.100.70:21024 strict
+  40.071 s  press-pc: knocking at ira-laptop: IPv6 [2001:db8:4::10]:51820, then IPv4 198.51.100.70:21024
+  40.273 s  press-pc got: the answer to a knock at [2001:db8:4::10]:51820 (IPv6), from [2001:db8:4::10]:51820: ira-laptop is reached directly there
+  43.441 s  press-pc: sent the 32-byte empty letter, counter 13: a keepalive: letters came in and we sent nothing back for 10 s
+  43.441 s  Ekta saw: [2001:db8:402::10]:51820 to [2001:db8:402::20]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0xf17929e2, counter 13, then 16 sealed bytes
+  44.072 s  press-pc: ira-laptop: direct, IPv6 [2001:db8:4::10]:51820
+  44.368 s  press-pc: sent the 32-byte empty letter, counter 13: a keepalive: letters came in and we sent nothing back for 10 s
+  44.960 s  press-pc got: 32 bytes from [2001:db8:4::5]:51820, counter 5768: the empty letter
+  53.958 s  press-pc got: 32 bytes from [2001:db8:4::10]:51820, counter 14: the empty letter
+  54.964 s  press-pc got: 32 bytes from [2001:db8:4::5]:51820, counter 5769: the empty letter
+  61.408 s  press-pc: sent the 32-byte empty letter, counter 12: a persistent keepalive: no letter either way for 25 s
+  61.408 s  Ekta saw: [2001:db8:402::10]:51820 to [2001:db8:402::30]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0x893f4665, counter 12, then 16 sealed bytes
+  68.444 s  press-pc got: 32 bytes from [2001:db8:402::20]:51820, counter 11: the empty letter
+  69.369 s  press-pc: sent the 32-byte empty letter, counter 14: a persistent keepalive: no letter either way for 25 s
+  69.369 s  press-pc got: 32 bytes from relay:UFqKaQKB..., counter 11: the empty letter
+  75.005 s  press-pc: tally: 5824 letters opened (12 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 1281 sent, 8 keepalives, 2 packets held back; 2 letters 1 sent, 6 handshakes done
+  75.005 s  press-pc: letters 1 in: 4 with a fitting mac1 (0 without); 0 cookie replies sent (0 could not be sent); 0 with a fitting mac2; 0 over the per-address limit; 4 opened with an X25519, 0 of them refused inside
+  75.005 s  press-pc: 0 packets from the TUN with no peer for their address; 0 letters that opened but whose inside source is not that peer's; 0 endpoint moves
+  75.005 s  press-pc: ira-laptop: direct, IPv6 [2001:db8:4::10]:51820
+  75.005 s  press-pc: kusum-pc: direct, IPv6 [2001:db8:402::20]:51820
+  75.005 s  press-pc: revati-laptop: relayed through Tanvi's relay (revati-laptop's gate writes a new port for every destination; revati-laptop has no IPv6)
+  75.005 s  press-pc: sudha-phone: direct, IPv6 [2001:db8:4::5]:51820
+  75.005 s  press-pc: raghav-laptop: direct, IPv6 [2001:db8:402::30]:51820 (it does not knock)
+  75.005 s  press-pc: 3 packets dropped by the rules
+  75.005 s  press-pc: peer ira-laptop: endpoint [2001:db8:4::10]:51820
+  75.005 s  press-pc: peer kusum-pc: endpoint [2001:db8:402::20]:51820
+  75.005 s  press-pc: peer revati-laptop: endpoint relay:UFqKaQKB...
+  75.005 s  press-pc: peer sudha-phone: endpoint [2001:db8:4::5]:51820
+  75.005 s  press-pc: peer raghav-laptop: endpoint [2001:db8:402::30]:51820
+  75.005 s  press-pc: keys still held at 75.0 s: 6; index 0x0229ec9e, made at 7.0 s; index 0x4ab6a83c, made at 13.7 s; index 0x40c4946a, made at 14.9 s; index 0x1914e42b, made at 28.0 s; index 0xd9d70c24, made at 0.0 s; index 0x84be2337, made at 5.2 s
+--- ira-laptop's pouch
+   0.000 s  ira-laptop: the coordination server 192.0.2.50:8443 answered under its key UCFmHCR0...: it is Tanvi's; I am ira-laptop (ira), 10.9.0.1
+   0.000 s  ira-laptop: my outside address, as 192.0.2.50:3478 saw it: 203.0.113.20:51820
+   0.000 s  ira-laptop: my outside address, as 192.0.2.51:3478 saw it: 203.0.113.20:51820
+   0.000 s  ira-laptop: my candidates: in=172.16.5.10:51820 out=203.0.113.20:51820
+   0.001 s  ira-laptop: connected to Tanvi's relay 192.0.2.50:443 over TCP from 172.16.5.10:51866; it checked our key ZBX2d2EE...
+   0.001 s  ira-laptop: opened TUN device pouch0; letters go from [::]:51820 (pouch 0.14.0)
+   0.001 s  ira-laptop: new in the register (version 20): press-pc (raghav), 10.9.0.2, key Z4apB93b...; the admin's approval fits; it may start any, we may start any
+   0.001 s  ira-laptop: knocking at press-pc: IPv4 198.51.100.7:51820
+   0.001 s  ira-laptop: new in the register (version 20): kusum-pc (kusum), 10.9.0.3, key 37iLAsvR...; the admin's approval fits; it may start none, we may start any
+   0.001 s  ira-laptop: knocking at kusum-pc: IPv4 198.51.100.7:28334
+   0.001 s  ira-laptop: new in the register (version 20): revati-laptop (revati), 10.9.0.4, key UFqKaQKB...; the admin's approval fits; it may start any, we may start any
+   0.001 s  ira-laptop: new in the register (version 20): raghav-laptop (raghav), 10.9.0.6, key 6f1zRlg8...; the admin's approval fits; it may start any, we may start any
+   0.002 s  Ekta saw: a TCP connection to 192.0.2.50:8443, frames whose contents are sealed
+   0.006 s  ira-laptop: the register (version 21) says revati-laptop is now at in=192.168.0.4:51820 out=203.0.113.80:57627 strict
+   0.006 s  ira-laptop: knocking at revati-laptop: IPv4 203.0.113.80:57627
+   0.012 s  ira-laptop got: the answer to a knock at 198.51.100.7:51820 (IPv4), from 198.51.100.7:51820: press-pc is reached directly there
+   0.012 s  ira-laptop got: the answer to a knock at 198.51.100.7:28334 (IPv4), from 198.51.100.7:28334: kusum-pc is reached directly there
+   0.023 s  ira-laptop: the register (version 23) says raghav-laptop is now at v6=[2001:db8:402::30]:51820 in=192.168.1.30:51820
+   0.023 s  ira-laptop: raghav-laptop: no way: the kernel's WireGuard does not knock or use the relay, and we share no IPv6 or gate
+   4.010 s  ira-laptop: press-pc: direct, IPv4 198.51.100.7:51820
+   4.010 s  ira-laptop: kusum-pc: direct, IPv4 198.51.100.7:28334
+   4.010 s  ira-laptop: revati-laptop: 15 knocks, none answered: relayed through Tanvi's relay (revati-laptop's gate writes a new port for every destination; neither side has IPv6)
+   7.033 s  ira-laptop: sent letter 1 (try 1), 148 bytes, to 198.51.100.7:51820: a packet to send, no usable keys; clock 400000006b1de01101000000
+   7.033 s    if no letter 2 comes, again at 12.057 s (5000 ms + 25 ms of jitter)
+   7.033 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 176 bytes on the wire, first byte 0x01: sender index 0x979d17cb, 32 bytes of a fresh public key, then 76 sealed bytes and 32 of checks
+   7.033 s  ira-laptop got: letter 2, 92 bytes, from 198.51.100.7:51820: new keys, send e9f46a98..., receive 0957a33e..., index 0x979d17cb; they become current
+   7.033 s  ira-laptop: sent the 32-byte empty letter, counter 0: so the other side knows the keys work
+   7.033 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x0229ec9e, counter 0, then 16 sealed bytes
+   7.341 s  ira-laptop: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping); for press-pc, sealed under index 0x0229ec9e with counter 1, 128 bytes, to 198.51.100.7:51820
+   7.341 s  ira-laptop got: 128 bytes from 198.51.100.7:51820 under index 0x979d17cb, counter 0: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+   7.646 s  ira-laptop got: 128 bytes from 198.51.100.7:51820 under index 0x979d17cb, counter 1: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+   8.256 s  ira-laptop: sent letter 1 (try 1), 148 bytes, to 198.51.100.7:28334: a packet to send, no usable keys; clock 400000006b1de0120f000000
+   8.256 s    if no letter 2 comes, again at 13.363 s (5000 ms + 107 ms of jitter)
+   8.257 s  ira-laptop got: letter 2, 92 bytes, from 198.51.100.7:28334: new keys, send 400274cd..., receive 64f0ce76..., index 0x594beca3; they become current
+   8.257 s  ira-laptop: sent the 32-byte empty letter, counter 0: so the other side knows the keys work
+   8.257 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:28334, 60 bytes on the wire, first byte 0x04: receiver index 0xc013e856, counter 0, then 16 sealed bytes
+   8.564 s  ira-laptop: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.3, 84 bytes, hops left 64, ICMP echo request (ping); for kusum-pc, sealed under index 0xc013e856 with counter 1, 128 bytes, to 198.51.100.7:28334
+   8.565 s  ira-laptop got: 128 bytes from 198.51.100.7:28334 under index 0x594beca3, counter 0: IPv4 10.9.0.3 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+   8.868 s  ira-laptop got: 128 bytes from 198.51.100.7:28334 under index 0x594beca3, counter 1: IPv4 10.9.0.3 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+   9.480 s  ira-laptop: sent letter 1 (try 1), 148 bytes, to relay:UFqKaQKB...: a packet to send, no usable keys; clock 400000006b1de0131c000000
+   9.480 s    if no letter 2 comes, again at 14.758 s (5000 ms + 278 ms of jitter)
+   9.481 s  Ekta saw: 172.16.5.10:51866 to 192.0.2.50:443, TCP; in the stream a frame of 183 bytes: length 00 b5, type 6, the key UFqKaQKB..., then 148 bytes of letter, first byte 0x01
+   9.481 s  ira-laptop got: letter 2, 92 bytes, from relay:UFqKaQKB...: new keys, send 9f5fb3bc..., receive 5846fed4..., index 0xfa1391cb; they become current
+   9.481 s  ira-laptop: sent the 32-byte empty letter, counter 0: so the other side knows the keys work
+   9.481 s  Ekta saw: 172.16.5.10:51866 to 192.0.2.50:443, TCP; in the stream a frame of 67 bytes: length 00 41, type 6, the key UFqKaQKB..., then 32 bytes of letter, first byte 0x04
+   9.788 s  ira-laptop: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.4, 84 bytes, hops left 64, ICMP echo request (ping); for revati-laptop, sealed under index 0xcd059462 with counter 1, 128 bytes, to relay:UFqKaQKB...
+   9.789 s  ira-laptop got: 128 bytes from relay:UFqKaQKB... under index 0xfa1391cb, counter 0: IPv4 10.9.0.4 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  10.092 s  ira-laptop got: 128 bytes from relay:UFqKaQKB... under index 0xfa1391cb, counter 1: IPv4 10.9.0.4 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  17.954 s  ira-laptop: sent the 32-byte empty letter, counter 4: a keepalive: letters came in and we sent nothing back for 10 s
+  17.954 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x0229ec9e, counter 4, then 16 sealed bytes
+  19.177 s  ira-laptop: sent the 32-byte empty letter, counter 4: a keepalive: letters came in and we sent nothing back for 10 s
+  19.177 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:28334, 60 bytes on the wire, first byte 0x04: receiver index 0xc013e856, counter 4, then 16 sealed bytes
+  20.402 s  ira-laptop: sent the 32-byte empty letter, counter 4: a keepalive: letters came in and we sent nothing back for 10 s
+  30.668 s  ira-laptop: sent the 32-byte empty letter, counter 9: a keepalive: letters came in and we sent nothing back for 10 s
+  30.668 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x0229ec9e, counter 9, then 16 sealed bytes
+  31.590 s  ira-laptop: sent the 32-byte empty letter, counter 9: a keepalive: letters came in and we sent nothing back for 10 s
+  31.590 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:28334, 60 bytes on the wire, first byte 0x04: receiver index 0xc013e856, counter 9, then 16 sealed bytes
+  36.103 s  ira-laptop: I moved: my candidates are now v6=[2001:db8:4::10]:51820 in=10.20.0.10:51820 out=198.51.100.70:21024 strict; telling the register and knocking at everyone again
+  38.052 s  ira-laptop: the coordination server: coordination server: Resource temporarily unavailable (os error 11); the tunnel goes on with what it knows, and tries again in 2 s
+  40.053 s  ira-laptop: connected to Tanvi's relay 192.0.2.50:443 again, from 10.20.0.10:50742
+  40.053 s  ira-laptop: opened the talk with the coordination server again
+  40.054 s  ira-laptop: knocking at press-pc: IPv6 [2001:db8:402::10]:51820, then IPv4 198.51.100.7:51820
+  40.054 s  ira-laptop: knocking at kusum-pc: IPv6 [2001:db8:402::20]:51820, then IPv4 198.51.100.7:28334
+  40.054 s  ira-laptop: knocking at revati-laptop: IPv4 203.0.113.80:57627
+  40.054 s  ira-laptop got: the answer to a knock at [2001:db8:402::20]:51820 (IPv6), from [2001:db8:402::20]:51820: kusum-pc is reached directly there
+  40.054 s  ira-laptop got: the answer to a knock at [2001:db8:402::10]:51820 (IPv6), from [2001:db8:402::10]:51820: press-pc is reached directly there
+  43.071 s  ira-laptop: sent letter 1 (try 1), 148 bytes, to relay:UFqKaQKB...: we sent letters and heard nothing for 15 s; clock 400000006b1de03504000000
+  43.071 s    if no letter 2 comes, again at 48.252 s (5000 ms + 182 ms of jitter)
+  43.072 s  ira-laptop got: letter 2, 92 bytes, from relay:UFqKaQKB...: new keys, send b8e6529d..., receive 96dfdddf..., index 0xec0e5a81; they become current, and 0xfa1391cb becomes previous
+  43.072 s  ira-laptop: sent the 32-byte empty letter, counter 0: so the other side knows the keys work
+  44.055 s  ira-laptop: press-pc: direct, IPv6 [2001:db8:402::10]:51820
+  44.055 s  ira-laptop: kusum-pc: direct, IPv6 [2001:db8:402::20]:51820
+  44.055 s  ira-laptop: revati-laptop: 15 knocks, none answered: relayed through Tanvi's relay (my gate writes a new port for every destination; revati-laptop's gate writes a new port for every destination; revati-laptop has no IPv6)
+  44.856 s  ira-laptop: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.4, 84 bytes, hops left 64, ICMP echo request (ping); for revati-laptop, sealed under index 0x860f166b with counter 1, 128 bytes, to relay:UFqKaQKB...
+  44.856 s  ira-laptop got: 128 bytes from relay:UFqKaQKB... under index 0xec0e5a81, counter 0: IPv4 10.9.0.4 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  45.159 s  ira-laptop got: 128 bytes from relay:UFqKaQKB... under index 0xec0e5a81, counter 1: IPv4 10.9.0.4 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  53.940 s  ira-laptop: sent the 32-byte empty letter, counter 14: a keepalive: letters came in and we sent nothing back for 10 s
+  53.940 s  Ekta saw: [2001:db8:4::10]:51820 to [2001:db8:402::10]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0x0229ec9e, counter 14, then 16 sealed bytes
+  54.851 s  ira-laptop: sent the 32-byte empty letter, counter 14: a keepalive: letters came in and we sent nothing back for 10 s
+  54.851 s  Ekta saw: [2001:db8:4::10]:51820 to [2001:db8:402::20]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0xc013e856, counter 14, then 16 sealed bytes
+  55.771 s  ira-laptop: sent the 32-byte empty letter, counter 5: a keepalive: letters came in and we sent nothing back for 10 s
+  65.779 s  ira-laptop: sent the 32-byte empty letter, counter 6: a keepalive: letters came in and we sent nothing back for 10 s
+  75.001 s  ira-laptop: tally: 37 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 50 sent, 13 keepalives, 7 packets held back; 4 letters 1 sent, 4 handshakes done
+  75.001 s  ira-laptop: 0 packets from the TUN with no peer for their address; 0 letters that opened but whose inside source is not that peer's; 0 endpoint moves
+  75.001 s  ira-laptop: press-pc: direct, IPv6 [2001:db8:402::10]:51820
+  75.001 s  ira-laptop: kusum-pc: direct, IPv6 [2001:db8:402::20]:51820
+  75.001 s  ira-laptop: revati-laptop: relayed through Tanvi's relay (my gate writes a new port for every destination; revati-laptop's gate writes a new port for every destination; revati-laptop has no IPv6)
+  75.001 s  ira-laptop: raghav-laptop: no way: the kernel's WireGuard does not knock or use the relay, and we share no IPv6 or gate
+  75.001 s  ira-laptop: 0 packets dropped by the rules
+  75.001 s  ira-laptop: peer press-pc: endpoint [2001:db8:402::10]:51820
+  75.001 s  ira-laptop: peer kusum-pc: endpoint [2001:db8:402::20]:51820
+  75.001 s  ira-laptop: peer revati-laptop: endpoint relay:UFqKaQKB...
+  75.001 s  ira-laptop: peer raghav-laptop: endpoint not known
+  75.001 s  ira-laptop: keys still held at 75.0 s: 4; index 0x979d17cb, made at 7.0 s; index 0x594beca3, made at 8.3 s; index 0xfa1391cb, made at 9.5 s; index 0xec0e5a81, made at 43.1 s
+--- kusum-pc's pouch
+   0.002 s  kusum-pc: the coordination server 192.0.2.50:8443 answered under its key UCFmHCR0...: it is Tanvi's; I am kusum-pc (kusum), 10.9.0.3
+   0.002 s  kusum-pc: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:28334
+   0.002 s  kusum-pc: my outside address, as 192.0.2.51:3478 saw it: 198.51.100.7:28334
+   0.002 s  kusum-pc: my candidates: v6=[2001:db8:402::20]:51820 in=192.168.1.20:51820 out=198.51.100.7:28334
+   0.005 s  kusum-pc: connected to Tanvi's relay 192.0.2.50:443 over TCP from 192.168.1.20:48068; it checked our key 37iLAsvR...
+   0.005 s  kusum-pc: opened TUN device pouch0; letters go from [::]:51820 (pouch 0.14.0)
+   0.005 s  kusum-pc: new in the register (version 19): press-pc (raghav), 10.9.0.2, key Z4apB93b...; the admin's approval fits; it may start any, we may start any
+   0.005 s  kusum-pc: knocking at press-pc: IPv6 [2001:db8:402::10]:51820, then inside 192.168.1.10:51820, then IPv4 198.51.100.7:51820
+   0.005 s  kusum-pc: new in the register (version 19): ira-laptop (ira), 10.9.0.1, key ZBX2d2EE...; the admin's approval fits; it may start any, we may start none
+   0.005 s  kusum-pc: new in the register (version 19): raghav-laptop (raghav), 10.9.0.6, key 6f1zRlg8...; the admin's approval fits; it may start any, we may start none
+   0.005 s  Ekta saw: a TCP connection to 192.0.2.50:8443, frames whose contents are sealed
+   0.010 s  kusum-pc: the register (version 20) says ira-laptop is now at in=172.16.5.10:51820 out=203.0.113.20:51820
+   0.010 s  kusum-pc: knocking at ira-laptop: IPv4 203.0.113.20:51820
+   0.015 s  kusum-pc got: the answer to a knock at [2001:db8:402::10]:51820 (IPv6), from [2001:db8:402::10]:51820: press-pc is reached directly there
+   0.032 s  kusum-pc: the register (version 23) says raghav-laptop is now at v6=[2001:db8:402::30]:51820 in=192.168.1.30:51820
+   0.032 s  kusum-pc: raghav-laptop: direct, IPv6 [2001:db8:402::30]:51820 (it does not knock)
+   0.037 s  kusum-pc got: letter 1 from [2001:db8:402::30]:51820, clock 400000006b1e994937000000 (2026-12-13 13:10:23 UTC), newer; sent letter 2; new keys 0x1fe74f27 wait in the next slot until a letter opens under them
+   0.037 s  kusum-pc got: the first letter under the new keys 0x1fe74f27: next becomes current, current becomes previous; now we may send under them
+   0.037 s  kusum-pc got: 32 bytes from [2001:db8:402::30]:51820, counter 0: the empty letter
+   0.211 s  kusum-pc got: the answer to a knock at 203.0.113.20:51820 (IPv4), from 203.0.113.20:51820: ira-laptop is reached directly there
+   1.008 s  kusum-pc: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+   4.009 s  kusum-pc: press-pc: direct, IPv6 [2001:db8:402::10]:51820
+   4.019 s  kusum-pc: ira-laptop: direct, IPv4 203.0.113.20:51820
+   8.266 s  kusum-pc got: letter 1 from 203.0.113.20:51820, clock 400000006b1de0120f000000 (2026-12-13 00:00:08 UTC), newer; sent letter 2; new keys 0xc013e856 wait in the next slot until a letter opens under them
+   8.266 s  kusum-pc got: the first letter under the new keys 0xc013e856: next becomes current, current becomes previous; now we may send under them
+   8.266 s  kusum-pc got: 32 bytes from 203.0.113.20:51820, counter 0: the empty letter
+   8.271 s  kusum-pc: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+   8.574 s  kusum-pc got: 128 bytes from 203.0.113.20:51820 under index 0xc013e856, counter 1: IPv4 10.9.0.1 to 10.9.0.3, 84 bytes, hops left 64, ICMP echo request (ping)
+   8.574 s  kusum-pc: the TUN gave 84 bytes: IPv4 10.9.0.3 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; for ira-laptop, sealed under index 0x594beca3 with counter 0, 128 bytes, to 203.0.113.20:51820
+   8.878 s  kusum-pc: the TUN gave 84 bytes: IPv4 10.9.0.3 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; for ira-laptop, sealed under index 0x594beca3 with counter 1, 128 bytes, to 203.0.113.20:51820
+  13.653 s  kusum-pc got: letter 1 from [2001:db8:402::10]:51820, clock 400000006b1de01727000000 (2026-12-13 00:00:13 UTC), newer; sent letter 2; new keys 0xf17929e2 wait in the next slot until a letter opens under them
+  13.653 s  kusum-pc got: the first letter under the new keys 0xf17929e2: next becomes current, current becomes previous; now we may send under them
+  13.653 s  kusum-pc got: 32 bytes from [2001:db8:402::10]:51820, counter 0: the empty letter
+  13.653 s  kusum-pc: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+  13.957 s  kusum-pc got: 128 bytes from [2001:db8:402::10]:51820 under index 0xf17929e2, counter 1: IPv4 10.9.0.2 to 10.9.0.3, 84 bytes, hops left 64, ICMP echo request (ping)
+  13.958 s  kusum-pc: the TUN gave 84 bytes: IPv4 10.9.0.3 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo reply; for press-pc, sealed under index 0x4ab6a83c with counter 0, 128 bytes, to [2001:db8:402::10]:51820
+  14.262 s  kusum-pc: the TUN gave 84 bytes: IPv4 10.9.0.3 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo reply; for press-pc, sealed under index 0x4ab6a83c with counter 1, 128 bytes, to [2001:db8:402::10]:51820
+  17.923 s  kusum-pc got: 128 bytes from [2001:db8:402::30]:51820 under index 0x1fe74f27, counter 1: IPv4 10.9.0.6 to 10.9.0.3, 84 bytes, hops left 64, ICMP echo request (ping)
+  17.923 s  kusum-pc: the TUN gave 84 bytes: IPv4 10.9.0.3 to 10.9.0.6, 84 bytes, hops left 64, ICMP echo reply; for raghav-laptop, sealed under index 0x1fea8c18 with counter 0, 128 bytes, to [2001:db8:402::30]:51820
+  18.223 s  kusum-pc: the TUN gave 84 bytes: IPv4 10.9.0.3 to 10.9.0.6, 84 bytes, hops left 64, ICMP echo reply; for raghav-laptop, sealed under index 0x1fea8c18 with counter 1, 128 bytes, to [2001:db8:402::30]:51820
+  19.186 s  kusum-pc got: 32 bytes from 203.0.113.20:51820, counter 4: the empty letter
+  31.600 s  kusum-pc got: 32 bytes from 203.0.113.20:51820, counter 9: the empty letter
+  33.434 s  kusum-pc got: 32 bytes from [2001:db8:402::10]:51820, counter 12: the empty letter
+  37.422 s  kusum-pc got: 32 bytes from [2001:db8:402::30]:51820, counter 9: the empty letter
+  40.063 s  kusum-pc: the register (version 25) says ira-laptop is now at v6=[2001:db8:4::10]:51820 in=10.20.0.10:51820 out=198.51.100.70:21024 strict
+  40.063 s  kusum-pc: knocking at ira-laptop: IPv6 [2001:db8:4::10]:51820, then IPv4 198.51.100.70:21024
+  40.266 s  kusum-pc got: the answer to a knock at [2001:db8:4::10]:51820 (IPv6), from [2001:db8:4::10]:51820: ira-laptop is reached directly there
+  43.434 s  kusum-pc got: 32 bytes from [2001:db8:402::10]:51820, counter 13: the empty letter
+  44.064 s  kusum-pc: ira-laptop: direct, IPv6 [2001:db8:4::10]:51820
+  54.861 s  kusum-pc got: 32 bytes from [2001:db8:4::10]:51820, counter 14: the empty letter
+  62.433 s  kusum-pc: sent the 32-byte empty letter, counter 8: a persistent keepalive: no letter either way for 25 s
+  62.433 s  Ekta saw: [2001:db8:402::20]:51820 to [2001:db8:402::30]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0x1fea8c18, counter 8, then 16 sealed bytes
+  68.437 s  kusum-pc: sent the 32-byte empty letter, counter 11: a persistent keepalive: no letter either way for 25 s
+  68.437 s  Ekta saw: [2001:db8:402::20]:51820 to [2001:db8:402::10]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0x4ab6a83c, counter 11, then 16 sealed bytes
+  75.005 s  kusum-pc: tally: 39 letters opened (9 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 32 sent, 2 keepalives, 0 packets held back; 0 letters 1 sent, 3 handshakes done
+  75.005 s  kusum-pc: letters 1 in: 3 with a fitting mac1 (0 without); 0 cookie replies sent (0 could not be sent); 0 with a fitting mac2; 0 over the per-address limit; 3 opened with an X25519, 0 of them refused inside
+  75.005 s  kusum-pc: 0 packets from the TUN with no peer for their address; 0 letters that opened but whose inside source is not that peer's; 0 endpoint moves
+  75.005 s  kusum-pc: press-pc: direct, IPv6 [2001:db8:402::10]:51820
+  75.005 s  kusum-pc: ira-laptop: direct, IPv6 [2001:db8:4::10]:51820
+  75.005 s  kusum-pc: raghav-laptop: direct, IPv6 [2001:db8:402::30]:51820 (it does not knock)
+  75.005 s  kusum-pc: 0 packets dropped by the rules
+  75.005 s  kusum-pc: peer press-pc: endpoint [2001:db8:402::10]:51820
+  75.005 s  kusum-pc: peer ira-laptop: endpoint [2001:db8:4::10]:51820
+  75.005 s  kusum-pc: peer raghav-laptop: endpoint [2001:db8:402::30]:51820
+  75.005 s  kusum-pc: keys still held at 75.0 s: 3; index 0xf17929e2, made at 13.7 s; index 0xc013e856, made at 8.3 s; index 0x1fe74f27, made at 0.0 s
+--- revati-laptop's pouch
+   0.000 s  revati-laptop: the coordination server 192.0.2.50:8443 answered under its key UCFmHCR0...: it is Tanvi's; I am revati-laptop (revati), 10.9.0.4
+   0.000 s  revati-laptop: my outside address, as 192.0.2.50:3478 saw it: 203.0.113.80:57627
+   0.000 s  revati-laptop: my outside address, as 192.0.2.51:3478 saw it: 203.0.113.80:23462
+   0.000 s  revati-laptop: my candidates: in=192.168.0.4:51820 out=203.0.113.80:57627 strict
+   0.001 s  revati-laptop: connected to Tanvi's relay 192.0.2.50:443 over TCP from 192.168.0.4:47546; it checked our key UFqKaQKB...
+   0.001 s  revati-laptop: opened TUN device pouch0; letters go from [::]:51820 (pouch 0.14.0)
+   0.001 s  revati-laptop: new in the register (version 21): press-pc (raghav), 10.9.0.2, key Z4apB93b...; the admin's approval fits; it may start any, we may start any
+   0.001 s  revati-laptop: knocking at press-pc: IPv4 198.51.100.7:51820
+   0.001 s  revati-laptop: new in the register (version 21): ira-laptop (ira), 10.9.0.1, key ZBX2d2EE...; the admin's approval fits; it may start any, we may start any
+   0.001 s  revati-laptop: knocking at ira-laptop: IPv4 203.0.113.20:51820
+   0.002 s  revati-laptop: new in the register (version 21): raghav-laptop (raghav), 10.9.0.6, key 6f1zRlg8...; the admin's approval fits; it may start any, we may start none
+   0.002 s  Ekta saw: a TCP connection to 192.0.2.50:8443, frames whose contents are sealed
+   0.018 s  revati-laptop: the register (version 23) says raghav-laptop is now at v6=[2001:db8:402::30]:51820 in=192.168.1.30:51820
+   0.018 s  revati-laptop: raghav-laptop: no way: the kernel's WireGuard does not knock or use the relay, and we share no IPv6 or gate
+   4.005 s  revati-laptop: press-pc: 15 knocks, none answered: relayed through Tanvi's relay (my gate writes a new port for every destination; I have no IPv6)
+   4.005 s  revati-laptop: ira-laptop: 15 knocks, none answered: relayed through Tanvi's relay (my gate writes a new port for every destination; neither side has IPv6)
+   9.476 s  revati-laptop got: letter 1 from relay:ZBX2d2EE..., clock 400000006b1de0131c000000 (2026-12-13 00:00:09 UTC), newer; sent letter 2; new keys 0xcd059462 wait in the next slot until a letter opens under them
+   9.476 s  Ekta saw: 192.168.0.4:47546 to 192.0.2.50:443, TCP; in the stream a frame of 127 bytes: length 00 7d, type 6, the key ZBX2d2EE..., then 92 bytes of letter, first byte 0x02
+   9.476 s  revati-laptop got: the first letter under the new keys 0xcd059462: next becomes current, current becomes previous; now we may send under them
+   9.476 s  revati-laptop got: 32 bytes from relay:ZBX2d2EE..., counter 0: the empty letter
+   9.481 s  revati-laptop: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+   9.783 s  revati-laptop got: 128 bytes from relay:ZBX2d2EE... under index 0xcd059462, counter 1: IPv4 10.9.0.1 to 10.9.0.4, 84 bytes, hops left 64, ICMP echo request (ping)
+   9.783 s  revati-laptop: the TUN gave 84 bytes: IPv4 10.9.0.4 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; for ira-laptop, sealed under index 0xfa1391cb with counter 0, 128 bytes, to relay:ZBX2d2EE...
+   9.784 s  Ekta saw: 192.168.0.4:47546 to 192.0.2.50:443, TCP; in the stream a frame of 163 bytes: length 00 a1, type 6, the key ZBX2d2EE..., then 128 bytes of letter, first byte 0x04
+  10.087 s  revati-laptop: the TUN gave 84 bytes: IPv4 10.9.0.4 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; for ira-laptop, sealed under index 0xfa1391cb with counter 1, 128 bytes, to relay:ZBX2d2EE...
+  14.858 s  revati-laptop got: letter 1 from relay:Z4apB93b..., clock 400000006b1de01834000000 (2026-12-13 00:00:14 UTC), newer; sent letter 2; new keys 0x6549fffa wait in the next slot until a letter opens under them
+  14.858 s  Ekta saw: 192.168.0.4:47546 to 192.0.2.50:443, TCP; in the stream a frame of 127 bytes: length 00 7d, type 6, the key Z4apB93b..., then 92 bytes of letter, first byte 0x02
+  14.859 s  revati-laptop got: the first letter under the new keys 0x6549fffa: next becomes current, current becomes previous; now we may send under them
+  14.859 s  revati-laptop got: 32 bytes from relay:Z4apB93b..., counter 0: the empty letter
+  14.860 s  revati-laptop: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+  15.159 s  revati-laptop got: 128 bytes from relay:Z4apB93b... under index 0x6549fffa, counter 1: IPv4 10.9.0.2 to 10.9.0.4, 84 bytes, hops left 64, ICMP echo request (ping)
+  15.159 s  revati-laptop: the TUN gave 84 bytes: IPv4 10.9.0.4 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo reply; for press-pc, sealed under index 0x40c4946a with counter 0, 128 bytes, to relay:Z4apB93b...
+  15.159 s  Ekta saw: 192.168.0.4:47546 to 192.0.2.50:443, TCP; in the stream a frame of 163 bytes: length 00 a1, type 6, the key Z4apB93b..., then 128 bytes of letter, first byte 0x04
+  15.464 s  revati-laptop: the TUN gave 84 bytes: IPv4 10.9.0.4 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo reply; for press-pc, sealed under index 0x40c4946a with counter 1, 128 bytes, to relay:Z4apB93b...
+  20.397 s  revati-laptop got: 32 bytes from relay:ZBX2d2EE..., counter 4: the empty letter
+  34.344 s  revati-laptop got: 32 bytes from relay:Z4apB93b..., counter 12: the empty letter
+  38.018 s  revati-laptop: sent the 32-byte empty letter, counter 11: a keepalive: letters came in and we sent nothing back for 10 s
+  40.049 s  revati-laptop: the register (version 25) says ira-laptop is now at v6=[2001:db8:4::10]:51820 in=10.20.0.10:51820 out=198.51.100.70:21024 strict
+  40.049 s  revati-laptop: knocking at ira-laptop: IPv4 198.51.100.70:21024
+  43.066 s  revati-laptop got: letter 1 from relay:ZBX2d2EE..., clock 400000006b1de03504000000 (2026-12-13 00:00:43 UTC), newer; sent letter 2; new keys 0x860f166b wait in the next slot until a letter opens under them
+  43.066 s  revati-laptop got: the first letter under the new keys 0x860f166b: next becomes current, current becomes previous; now we may send under them
+  43.067 s  revati-laptop got: 32 bytes from relay:ZBX2d2EE..., counter 0: the empty letter
+  43.078 s  revati-laptop: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+  44.050 s  revati-laptop: ira-laptop: 15 knocks, none answered: relayed through Tanvi's relay (my gate writes a new port for every destination; ira-laptop's gate writes a new port for every destination; I have no IPv6)
+  44.346 s  revati-laptop got: 32 bytes from relay:Z4apB93b..., counter 13: the empty letter
+  44.851 s  revati-laptop got: 128 bytes from relay:ZBX2d2EE... under index 0x860f166b, counter 1: IPv4 10.9.0.1 to 10.9.0.4, 84 bytes, hops left 64, ICMP echo request (ping)
+  44.851 s  revati-laptop: the TUN gave 84 bytes: IPv4 10.9.0.4 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; for ira-laptop, sealed under index 0xec0e5a81 with counter 0, 128 bytes, to relay:ZBX2d2EE...
+  45.153 s  revati-laptop: the TUN gave 84 bytes: IPv4 10.9.0.4 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; for ira-laptop, sealed under index 0xec0e5a81 with counter 1, 128 bytes, to relay:ZBX2d2EE...
+  55.766 s  revati-laptop got: 32 bytes from relay:ZBX2d2EE..., counter 5: the empty letter
+  65.774 s  revati-laptop got: 32 bytes from relay:ZBX2d2EE..., counter 6: the empty letter
+  69.347 s  revati-laptop: sent the 32-byte empty letter, counter 11: a persistent keepalive: no letter either way for 25 s
+  69.347 s  revati-laptop got: 32 bytes from relay:Z4apB93b..., counter 14: the empty letter
+  75.002 s  revati-laptop: tally: 35 letters opened (9 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 28 sent, 2 keepalives, 0 packets held back; 0 letters 1 sent, 3 handshakes done
+  75.002 s  revati-laptop: letters 1 in: 3 with a fitting mac1 (0 without); 0 cookie replies sent (0 could not be sent); 0 with a fitting mac2; 0 over the per-address limit; 3 opened with an X25519, 0 of them refused inside
+  75.002 s  revati-laptop: 0 packets from the TUN with no peer for their address; 0 letters that opened but whose inside source is not that peer's; 0 endpoint moves
+  75.002 s  revati-laptop: press-pc: relayed through Tanvi's relay (my gate writes a new port for every destination; I have no IPv6)
+  75.002 s  revati-laptop: ira-laptop: relayed through Tanvi's relay (my gate writes a new port for every destination; ira-laptop's gate writes a new port for every destination; I have no IPv6)
+  75.002 s  revati-laptop: raghav-laptop: no way: the kernel's WireGuard does not knock or use the relay, and we share no IPv6 or gate
+  75.002 s  revati-laptop: 0 packets dropped by the rules
+  75.002 s  revati-laptop: peer press-pc: endpoint relay:Z4apB93b...
+  75.002 s  revati-laptop: peer ira-laptop: endpoint relay:ZBX2d2EE...
+  75.002 s  revati-laptop: peer raghav-laptop: endpoint not known
+  75.002 s  revati-laptop: keys still held at 75.0 s: 3; index 0x6549fffa, made at 14.9 s; index 0xcd059462, made at 9.5 s; index 0x860f166b, made at 43.1 s
+--- sudha-phone's pouch
+   0.001 s  sudha-phone: the coordination server 192.0.2.50:8443 answered under its key UCFmHCR0...: it is Tanvi's; I am sudha-phone (sudha), 10.9.0.5
+   0.001 s  sudha-phone: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.70:47103
+   0.001 s  sudha-phone: my outside address, as 192.0.2.51:3478 saw it: 198.51.100.70:18577
+   0.001 s  sudha-phone: my candidates: v6=[2001:db8:4::5]:51820 in=10.20.0.5:51820 out=198.51.100.70:47103 strict
+   0.002 s  sudha-phone: connected to Tanvi's relay 192.0.2.50:443 over TCP from 10.20.0.5:46862; it checked our key RoKq5QJB...
+   0.002 s  sudha-phone: opened TUN device pouch0; letters go from [::]:51820 (pouch 0.14.0)
+   0.002 s  sudha-phone: new in the register (version 22): press-pc (raghav), 10.9.0.2, key Z4apB93b...; the admin's approval fits; it may start none, we may start tcp/8081
+   0.002 s  sudha-phone: knocking at press-pc: IPv6 [2001:db8:402::10]:51820, then IPv4 198.51.100.7:51820
+   0.002 s  Ekta saw: a TCP connection to 192.0.2.50:8443, frames whose contents are sealed
+   2.072 s  sudha-phone got: the answer to a knock at [2001:db8:402::10]:51820 (IPv6), from [2001:db8:402::10]:51820: press-pc is reached directly there
+   4.006 s  sudha-phone: press-pc: direct, IPv6 [2001:db8:402::10]:51820
+  28.014 s  sudha-phone: sent letter 1 (try 1), 148 bytes, to [2001:db8:402::10]:51820: a packet to send, no usable keys; clock 400000006b1de02600000000
+  28.014 s    if no letter 2 comes, again at 33.051 s (5000 ms + 38 ms of jitter)
+  28.014 s  Ekta saw: [2001:db8:4::5]:51820 to [2001:db8:402::10]:51820, 196 bytes on the wire, first byte 0x01: sender index 0x3e46c5e7, 32 bytes of a fresh public key, then 76 sealed bytes and 32 of checks
+  28.014 s  sudha-phone got: letter 2, 92 bytes, from [2001:db8:402::10]:51820: new keys, send 8d524af6..., receive 68d483e0..., index 0x3e46c5e7; they become current
+  28.014 s  sudha-phone: sent the 32-byte empty letter, counter 0: so the other side knows the keys work
+  28.014 s  Ekta saw: [2001:db8:4::5]:51820 to [2001:db8:402::10]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0x1914e42b, counter 0, then 16 sealed bytes
+  28.321 s  sudha-phone: the TUN gave 84 bytes: IPv4 10.9.0.5 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping); for press-pc, sealed under index 0x1914e42b with counter 1, 128 bytes, to [2001:db8:402::10]:51820
+  30.934 s  sudha-phone: the TUN gave 84 bytes for 10.9.0.3: no peer's AllowedIPs hold it; dropped
+  31.240 s  sudha-phone: the TUN gave 84 bytes for 10.9.0.3: no peer's AllowedIPs hold it; dropped
+  31.542 s  sudha-phone: the TUN gave 84 bytes for 10.9.0.3: no peer's AllowedIPs hold it; dropped
+  31.848 s  sudha-phone: the TUN gave 84 bytes for 10.9.0.3: no peer's AllowedIPs hold it; dropped
+  34.746 s  sudha-phone got: 96 bytes from [2001:db8:402::10]:51820 under index 0x3e46c5e7, counter 0: IPv4 10.9.0.2 to 10.9.0.5, 60 bytes, hops left 64, protocol 6
+  34.746 s  sudha-phone got: 96 bytes from [2001:db8:402::10]:51820 under index 0x3e46c5e7, counter 1: IPv4 10.9.0.2 to 10.9.0.5, 52 bytes, hops left 64, protocol 6
+  44.929 s  sudha-phone: sent the 32-byte empty letter, counter 5768: a keepalive: letters came in and we sent nothing back for 10 s
+  44.929 s  Ekta saw: [2001:db8:4::5]:51820 to [2001:db8:402::10]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0x1914e42b, counter 5768, then 16 sealed bytes
+  54.933 s  sudha-phone: sent the 32-byte empty letter, counter 5769: a keepalive: letters came in and we sent nothing back for 10 s
+  54.933 s  Ekta saw: [2001:db8:4::5]:51820 to [2001:db8:402::10]:51820, 80 bytes on the wire, first byte 0x04: receiver index 0x1914e42b, counter 5769, then 16 sealed bytes
+  75.002 s  sudha-phone: tally: 1228 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 5770 sent, 3 keepalives, 1 packets held back; 1 letters 1 sent, 1 handshakes done
+  75.002 s  sudha-phone: 4 packets from the TUN with no peer for their address; 0 letters that opened but whose inside source is not that peer's; 0 endpoint moves
+  75.002 s  sudha-phone: press-pc: direct, IPv6 [2001:db8:402::10]:51820
+  75.002 s  sudha-phone: 0 packets dropped by the rules
+  75.002 s  sudha-phone: peer press-pc: endpoint [2001:db8:402::10]:51820
+  75.002 s  sudha-phone: keys still held at 75.0 s: 1; index 0x3e46c5e7, made at 28.0 s
+--- Tanvi's coordination server's log
+   0.000 s  Tanvi's coordination server: listening on TCP 192.0.2.50:8443, key UCFmHCR0... (pouch 0.14.0); it holds public keys only
+   0.000 s  Tanvi's coordination server: the first invitation, for the admin's device press-pc: wAACMiD7UCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMpdxSW0ZzTM5u9faXCaVpg=
+   0.506 s  Tanvi's coordination server: press-pc (raghav) joined with an invitation from 198.51.100.7:39898: key Z4apB93b..., mesh address 10.9.0.2; the admin's device
+   0.508 s  Tanvi's coordination server: the admin asked for an invitation for ira-laptop (ira)
+   0.512 s  Tanvi's coordination server: ira-laptop (ira) joined with an invitation from 203.0.113.20:59006: key ZBX2d2EE..., mesh address 10.9.0.1; waiting for the admin's approval
+   0.515 s  Tanvi's coordination server: the admin approved ira-laptop: 2 tags kept (the server cannot make one)
+   0.515 s  Tanvi's coordination server: press-pc went offline
+   0.516 s  Tanvi's coordination server: the admin asked for an invitation for kusum-pc (kusum)
+   0.521 s  Tanvi's coordination server: kusum-pc (kusum) joined with an invitation from 198.51.100.7:43748: key 37iLAsvR..., mesh address 10.9.0.3; waiting for the admin's approval
+   0.525 s  Tanvi's coordination server: the admin approved kusum-pc: 4 tags kept (the server cannot make one)
+   0.525 s  Tanvi's coordination server: press-pc went offline
+   0.526 s  Tanvi's coordination server: the admin asked for an invitation for revati-laptop (revati)
+   0.531 s  Tanvi's coordination server: revati-laptop (revati) joined with an invitation from 203.0.113.80:15940: key UFqKaQKB..., mesh address 10.9.0.4; waiting for the admin's approval
+   0.536 s  Tanvi's coordination server: the admin approved revati-laptop: 6 tags kept (the server cannot make one)
+   0.536 s  Tanvi's coordination server: press-pc went offline
+   0.537 s  Tanvi's coordination server: the admin asked for an invitation for sudha-phone (sudha)
+   0.543 s  Tanvi's coordination server: sudha-phone (sudha) joined with an invitation from 198.51.100.70:12612: key RoKq5QJB..., mesh address 10.9.0.5; waiting for the admin's approval
+   0.548 s  Tanvi's coordination server: the admin approved sudha-phone: 8 tags kept (the server cannot make one)
+   0.548 s  Tanvi's coordination server: press-pc went offline
+   0.550 s  Tanvi's coordination server: the admin asked for an invitation for raghav-laptop (raghav)
+   0.556 s  Tanvi's coordination server: raghav-laptop (raghav) joined with an invitation from 198.51.100.7:60866: key 6f1zRlg8..., mesh address 10.9.0.6; waiting for the admin's approval
+   0.560 s  Tanvi's coordination server: the admin approved raghav-laptop: 10 tags kept (the server cannot make one)
+   0.560 s  Tanvi's coordination server: press-pc went offline
+   0.562 s  Tanvi's coordination server: 203.0.113.20:59016: a join with an unknown or used invitation; refused
+   0.565 s  Tanvi saw: press-pc reports from 198.51.100.7:40010: v6=[2001:db8:402::10]:51820 in=192.168.1.10:51820 out=198.51.100.7:51820
+   0.574 s  Tanvi saw: kusum-pc reports from 198.51.100.7:43762: v6=[2001:db8:402::20]:51820 in=192.168.1.20:51820 out=198.51.100.7:28334
+   0.582 s  Tanvi saw: ira-laptop reports from 203.0.113.20:59024: in=172.16.5.10:51820 out=203.0.113.20:51820
+   0.587 s  Tanvi saw: revati-laptop reports from 203.0.113.80:54921: in=192.168.0.4:51820 out=203.0.113.80:57627 strict
+   0.596 s  Tanvi saw: sudha-phone reports from 198.51.100.70:5075: v6=[2001:db8:4::5]:51820 in=10.20.0.5:51820 out=198.51.100.70:47103 strict
+   0.604 s  Tanvi saw: raghav-laptop reports from 198.51.100.7:60878: v6=[2001:db8:402::30]:51820 in=192.168.1.30:51820
+   0.604 s  Tanvi's coordination server: raghav-laptop went offline
+  40.635 s  Tanvi saw: ira-laptop reports from 198.51.100.70:65362: v6=[2001:db8:4::10]:51820 in=10.20.0.10:51820 out=198.51.100.70:21024 strict
+--- Tanvi's relay's log
+   0.000 s  Tanvi's relay: listening on TCP 192.0.2.50:443, key cftJolhK... (pouch 0.14.0)
+   0.565 s  Tanvi's relay: 198.51.100.7:38022 says it is Z4apB93b...; sent a challenge
+   0.567 s  Tanvi's relay: 198.51.100.7:38022: Z4apB93b... proved it holds the private key; letters for it now go to this connection
+   0.576 s  Tanvi's relay: 198.51.100.7:48068 says it is 37iLAsvR...; sent a challenge
+   0.576 s  Tanvi's relay: 198.51.100.7:48068: 37iLAsvR... proved it holds the private key; letters for it now go to this connection
+   0.582 s  Tanvi's relay: 203.0.113.20:51866 says it is ZBX2d2EE...; sent a challenge
+   0.582 s  Tanvi's relay: 203.0.113.20:51866: ZBX2d2EE... proved it holds the private key; letters for it now go to this connection
+   0.587 s  Tanvi's relay: 203.0.113.80:49995 says it is UFqKaQKB...; sent a challenge
+   0.588 s  Tanvi's relay: 203.0.113.80:49995: UFqKaQKB... proved it holds the private key; letters for it now go to this connection
+   0.597 s  Tanvi's relay: 198.51.100.70:15080 says it is RoKq5QJB...; sent a challenge
+   0.597 s  Tanvi's relay: 198.51.100.70:15080: RoKq5QJB... proved it holds the private key; letters for it now go to this connection
+  10.062 s  Tanvi saw: 183 bytes from ZBX2d2EE... (203.0.113.20:51866) for UFqKaQKB..., a letter of 148 bytes, first byte 0x01: forwarded
+  10.062 s  Tanvi saw: 127 bytes from UFqKaQKB... (203.0.113.80:49995) for ZBX2d2EE..., a letter of 92 bytes, first byte 0x02: forwarded
+  10.062 s  Tanvi saw: 67 bytes from ZBX2d2EE... (203.0.113.20:51866) for UFqKaQKB..., a letter of 32 bytes, first byte 0x04: forwarded
+  10.370 s  Tanvi saw: 163 bytes from ZBX2d2EE... (203.0.113.20:51866) for UFqKaQKB..., a letter of 128 bytes, first byte 0x04: forwarded
+  10.370 s  Tanvi saw: 163 bytes from UFqKaQKB... (203.0.113.80:49995) for ZBX2d2EE..., a letter of 128 bytes, first byte 0x04: forwarded
+  10.673 s  Tanvi saw: 163 bytes from UFqKaQKB... (203.0.113.80:49995) for ZBX2d2EE..., a letter of 128 bytes, first byte 0x04: forwarded
+  15.444 s  Tanvi saw: 183 bytes from Z4apB93b... (198.51.100.7:38022) for UFqKaQKB..., a letter of 148 bytes, first byte 0x01: forwarded
+  15.445 s  Tanvi saw: 127 bytes from UFqKaQKB... (203.0.113.80:49995) for Z4apB93b..., a letter of 92 bytes, first byte 0x02: forwarded
+  15.445 s  Tanvi saw: 67 bytes from Z4apB93b... (198.51.100.7:38022) for UFqKaQKB..., a letter of 32 bytes, first byte 0x04: forwarded
+  15.745 s  Tanvi saw: 163 bytes from Z4apB93b... (198.51.100.7:38022) for UFqKaQKB..., a letter of 128 bytes, first byte 0x04: forwarded
+  15.745 s  Tanvi saw: 163 bytes from UFqKaQKB... (203.0.113.80:49995) for Z4apB93b..., a letter of 128 bytes, first byte 0x04: forwarded
+  16.050 s  Tanvi saw: 163 bytes from UFqKaQKB... (203.0.113.80:49995) for Z4apB93b..., a letter of 128 bytes, first byte 0x04: forwarded
+  20.001 s  Tanvi's relay: so far 6 letters, 732 bytes, from UFqKaQKB... to Z4apB93b...
+  20.001 s  Tanvi's relay: so far 5 letters, 564 bytes, from ZBX2d2EE... to UFqKaQKB...
+  20.001 s  Tanvi's relay: so far 7 letters, 820 bytes, from Z4apB93b... to UFqKaQKB...
+  20.001 s  Tanvi's relay: so far 4 letters, 476 bytes, from UFqKaQKB... to ZBX2d2EE...
+  30.001 s  Tanvi's relay: so far 12 letters, 1500 bytes, from UFqKaQKB... to Z4apB93b...
+  30.001 s  Tanvi's relay: so far 14 letters, 1620 bytes, from ZBX2d2EE... to UFqKaQKB...
+  30.001 s  Tanvi's relay: so far 13 letters, 1588 bytes, from Z4apB93b... to UFqKaQKB...
+  30.001 s  Tanvi's relay: so far 12 letters, 1500 bytes, from UFqKaQKB... to ZBX2d2EE...
+  40.002 s  Tanvi's relay: so far 12 letters, 1500 bytes, from UFqKaQKB... to Z4apB93b...
+  40.002 s  Tanvi's relay: so far 14 letters, 1620 bytes, from ZBX2d2EE... to UFqKaQKB...
+  40.002 s  Tanvi's relay: so far 14 letters, 1620 bytes, from Z4apB93b... to UFqKaQKB...
+  40.002 s  Tanvi's relay: so far 13 letters, 1532 bytes, from UFqKaQKB... to ZBX2d2EE...
+  40.634 s  Tanvi's relay: 198.51.100.70:40362 says it is ZBX2d2EE...; sent a challenge
+  40.634 s  Tanvi's relay: 198.51.100.70:40362: ZBX2d2EE... proved it holds the private key; letters for it now go to this connection (it replaces an older one)
+  50.003 s  Tanvi's relay: so far 12 letters, 1500 bytes, from UFqKaQKB... to Z4apB93b...
+  50.003 s  Tanvi's relay: so far 20 letters, 2312 bytes, from ZBX2d2EE... to UFqKaQKB...
+  50.003 s  Tanvi's relay: so far 15 letters, 1652 bytes, from Z4apB93b... to UFqKaQKB...
+  50.003 s  Tanvi's relay: so far 18 letters, 2136 bytes, from UFqKaQKB... to ZBX2d2EE...
+  60.004 s  Tanvi's relay: so far 12 letters, 1500 bytes, from UFqKaQKB... to Z4apB93b...
+  60.004 s  Tanvi's relay: so far 21 letters, 2344 bytes, from ZBX2d2EE... to UFqKaQKB...
+  60.004 s  Tanvi's relay: so far 15 letters, 1652 bytes, from Z4apB93b... to UFqKaQKB...
+  60.004 s  Tanvi's relay: so far 18 letters, 2136 bytes, from UFqKaQKB... to ZBX2d2EE...
+  70.005 s  Tanvi's relay: so far 13 letters, 1532 bytes, from UFqKaQKB... to Z4apB93b...
+  70.005 s  Tanvi's relay: so far 22 letters, 2376 bytes, from ZBX2d2EE... to UFqKaQKB...
+  70.005 s  Tanvi's relay: so far 16 letters, 1684 bytes, from Z4apB93b... to UFqKaQKB...
+  70.005 s  Tanvi's relay: so far 18 letters, 2136 bytes, from UFqKaQKB... to ZBX2d2EE...
+  75.571 s  Tanvi's relay: 198.51.100.7:38022: Z4apB93b... left
+  75.577 s  Tanvi's relay: 198.51.100.7:48068: 37iLAsvR... left
+  75.583 s  Tanvi's relay: 198.51.100.70:40362: ZBX2d2EE... left
+  75.588 s  Tanvi's relay: 203.0.113.80:49995: UFqKaQKB... left
+  75.598 s  Tanvi's relay: 198.51.100.70:15080: RoKq5QJB... left
