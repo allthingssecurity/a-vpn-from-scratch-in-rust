@@ -38,8 +38,8 @@ header() {
 # --- by hand, then by python3; the tests; the register on loopback ---
 { header "python3 code/ch14-mesh/byhand.py --answers ($(python3 --version))"
   python3 "$HERE/byhand.py" --answers; } >"$RAW/$CH-byhand.txt"
-{ header "cargo test --release -p pouch --lib -- coord"
-  nice -n 19 cargo test --release -j 2 -p pouch --lib -- coord 2>&1 |
+{ header "cargo test --release -p pouch -- coord"
+  nice -n 19 cargo test --release -j 2 -p pouch -- coord 2>&1 |
     grep -E '^test [a-z0-9_]+::|test result: ok. [1-9]'
 } >"$RAW/$CH-test.txt"
 M=$SCRATCH/mac

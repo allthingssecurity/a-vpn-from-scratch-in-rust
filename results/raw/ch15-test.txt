@@ -1,0 +1,10 @@
+# cargo test --release -p pouch --lib -- pqpsk
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+test pqpsk::tests::letters_of_the_wrong_size_are_refused ... ok
+test pqpsk::tests::the_key_depends_on_the_pair_and_the_round ... ok
+test pqpsk::tests::an_offer_sent_twice_gets_the_same_answer ... ok
+test pqpsk::tests::sizes_for_ml_kem_768 ... ok
+test pqpsk::tests::a_changed_answer_gives_a_different_key ... ok
+test pqpsk::tests::the_lockbox_opens_only_with_its_own_key ... ok
+test pqpsk::tests::both_sides_put_the_same_key_in_the_slot ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 115 filtered out; finished in 0.00s

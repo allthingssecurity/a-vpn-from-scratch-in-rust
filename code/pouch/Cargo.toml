@@ -12,3 +12,5 @@ publish = false
 # (../vendor). code/tools/pouch-check.sh enforces it.
 [dependencies]
 libc = "0.2"
+# Chapter 15: ML-KEM, copied unchanged from the PQ book (vendor/NOTE.md).
+bedrock = { path = "../vendor/bedrock" }

@@ -1,0 +1,81 @@
+# pouch-lab$ sudo sh ch15-post-quantum/netns.sh kernel-ira
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools 1.0.20250521-1ubuntu1, tcpdump version 4.99.6, 2026-12-13
+ira# ip link add wg0 type wireguard
+ira# wg set wg0 listen-port 51820 private-key /dev/stdin peer 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= endpoint 192.0.2.2:51820 allowed-ips 10.9.0.2/32
+ira# pouch pq-psk --answer --wg wg0 --on 10.9.0.1:51821 --peer 10.9.0.2:51821 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --for 250
+raghav# pouch up --on 192.0.2.2:51820 --key raghav.key --peer-key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk= --name pouch0 --for 280 --pq offer --pq-on 10.9.0.2:51821 --pq-peer 10.9.0.1:51821
+ira# ping -i 1 -c 250 10.9.0.2
+--- at 5 s: ira# wg show wg0
+  interface: wg0
+    public key: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+    listening port: 51820
+  
+  peer: 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+    preshared key: (hidden)
+    endpoint: 192.0.2.2:51820
+    allowed ips: 10.9.0.2/32
+    latest handshake: 4 seconds ago
+    transfer: 2.12 KiB received, 2.00 KiB sent
+--- at 130 s: ira# wg show wg0
+  interface: wg0
+    public key: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+    listening port: 51820
+  
+  peer: 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+    preshared key: (hidden)
+    endpoint: 192.0.2.2:51820
+    allowed ips: 10.9.0.2/32
+    latest handshake: 10 seconds ago
+    transfer: 18.79 KiB received, 18.48 KiB sent
+--- at 250 s: ira# wg show wg0
+  interface: wg0
+    public key: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+    listening port: 51820
+  
+  peer: 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+    preshared key: (hidden)
+    endpoint: 192.0.2.2:51820
+    allowed ips: 10.9.0.2/32
+    latest handshake: 13 seconds ago
+    transfer: 35.57 KiB received, 35.09 KiB sent
+--- the companion's log (ira, beside the kernel)
+   0.000 s  Ira's companion: on 10.9.0.1:51821, the post-quantum exchange with 10.9.0.2:51821 (2XfeuJDo), as the answering side; keys go into wg0's slot for that peer
+   0.152 s  Ira's companion: round 1: got a lockbox (ek, 1184 bytes) in a 1192-byte letter; locked a fresh 32-byte secret in it (ct, 1088 bytes, a 1096-byte letter back)
+   0.153 s  Ira's companion: wg set wg0 peer 2XfeuJDo... preshared-key /dev/stdin: round 1's key, fingerprint 33480740
+ 100.169 s  Ira's companion: round 2: got a lockbox (ek, 1184 bytes) in a 1192-byte letter; locked a fresh 32-byte secret in it (ct, 1088 bytes, a 1096-byte letter back)
+ 100.170 s  Ira's companion: wg set wg0 peer 2XfeuJDo... preshared-key /dev/stdin: round 2's key, fingerprint bac2571b
+ 220.859 s  Ira's companion: round 3: got a lockbox (ek, 1184 bytes) in a 1192-byte letter; locked a fresh 32-byte secret in it (ct, 1088 bytes, a 1096-byte letter back)
+ 220.860 s  Ira's companion: wg set wg0 peer 2XfeuJDo... preshared-key /dev/stdin: round 3's key, fingerprint c685174d
+ 250.081 s  Ira's companion: done, 3 keys agreed
+--- pouch's log (the post-quantum rounds and the handshakes)
+   0.101 s  Raghav's box got: letter 1 from 192.0.2.1:51820, clock 400000006b1eb9bd3b000000 (2026-12-13 15:28:51 UTC), newer; sent letter 2; new keys 0x3367c675 wait in the next slot until a letter opens under them
+   0.152 s  Raghav: post-quantum round 1: a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 10.9.0.1:51821, inside the tunnel
+   0.154 s  Raghav: post-quantum round 1: got the locked secret (ct, 1088 bytes); opened it with the lockbox's key
+   0.154 s  Raghav: round 1: the extra lock slot for Ira now holds the key with fingerprint 33480740; the next handshake stirs it in
+   0.154 s  Raghav: sent letter 1 (try 1), 148 bytes, to 192.0.2.1:51820: the first post-quantum key is in both slots; clock 400000006b1de00a09000000
+   0.154 s  Raghav got: letter 2, 92 bytes, from 192.0.2.1:51820: new keys, send 6559cfa1..., receive 4475a498..., index 0x59119402; they become current, and 0x3367c675 becomes previous
+ 100.168 s  Raghav: post-quantum round 2: a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 10.9.0.1:51821, inside the tunnel
+ 100.172 s  Raghav: post-quantum round 2: got the locked secret (ct, 1088 bytes); opened it with the lockbox's key
+ 100.172 s  Raghav: round 2: the extra lock slot for Ira now holds the key with fingerprint bac2571b; the next handshake stirs it in
+ 120.810 s  Raghav: sent letter 1 (try 1), 148 bytes, to 192.0.2.1:51820: the keys are 120.655 s old; clock 400000006b1de08230000000
+ 120.810 s  Raghav got: letter 2, 92 bytes, from 192.0.2.1:51820: new keys, send 9ab25924..., receive ded64cac..., index 0x2d9eb225; they become current, and 0x59119402 becomes previous
+ 220.859 s  Raghav: post-quantum round 3: a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 10.9.0.1:51821, inside the tunnel
+ 220.862 s  Raghav: post-quantum round 3: got the locked secret (ct, 1088 bytes); opened it with the lockbox's key
+ 220.862 s  Raghav: round 3: the extra lock slot for Ira now holds the key with fingerprint c685174d; the next handshake stirs it in
+ 241.643 s  Raghav: sent letter 1 (try 1), 148 bytes, to 192.0.2.1:51820: the keys are 120.832 s old; clock 400000006b1de0fb26000000
+ 241.644 s  Raghav got: letter 2, 92 bytes, from 192.0.2.1:51820: new keys, send 171fbe81..., receive 27918cce..., index 0x08721a4c; they become current, and 0x2d9eb225 becomes previous
+--- the pings
+--- 10.9.0.2 ping statistics ---
+250 packets transmitted, 250 received, 0% packet loss, time 254943ms
+rtt min/avg/max/mdev = 0.139/0.641/91.060/5.731 ms
+--- a wrong key in the kernel's slot, and a fresh handshake (the peer removed and added again)
+ira# wg set wg0 peer 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= remove
+ira# wg set wg0 peer 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= preshared-key /dev/stdin endpoint 192.0.2.2:51820 allowed-ips 10.9.0.2/32   (a key nobody agreed)
+ira# ping -c 3 -W 2 10.9.0.2
+3 packets transmitted, 0 received, 100% packet loss, time 2081ms
+
+--- Raghav's pouch, still running, answers with round 3's key
+ 254.987 s  Raghav's box got: letter 1 from 192.0.2.1:51820, clock 400000006b1ebabc39000000 (2026-12-13 15:33:06 UTC), newer; sent letter 2; new keys 0x9512f5b7 wait in the next slot until a letter opens under them
+--- the kernel's log (sudo dmesg | grep wg0)
+      1 wireguard: wg0: Invalid handshake response from 192.0.2.2:51820
+      1 wireguard: wg0: Sending handshake initiation to peer 10 (192.0.2.2:51820)

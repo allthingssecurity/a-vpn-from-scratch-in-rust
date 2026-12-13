@@ -28,9 +28,14 @@
 //! Chapter 14: `coord-server`, the family register on Tanvi's machine;
 //! `join`, `invite`, `members`, `approve`, `conf --wg`, and `up --coord`
 //! (coord.rs, coord_cmd.rs).
+//! Chapter 15: `up --pq`, the extra lock slot filled every two minutes
+//! with an ML-KEM secret; `pq-psk`, the same exchange as a companion
+//! process for the kernel's WireGuard; `pretend-quantum`, Manav with a
+//! machine that undoes X25519 (pqpsk.rs, pq_cmd.rs).
 
 mod coord_cmd;
 mod handshake_cmd;
+mod pq_cmd;
 mod punch_cmd;
 mod relay_cmd;
 mod stun_cmd;
@@ -94,7 +99,14 @@ const USAGE: &str = "usage:
   pouch approve   NAME --coord FILE --key FILE [--expect KEY-START]
   pouch conf      --wg --coord FILE --key FILE --port N [--endpoint A]...
   pouch up        --on [::]:PORT --coord FILE --key FILE
-                  [--quick-fix-no-approval] [--for SECONDS]";
+                  [--quick-fix-no-approval] [--for SECONDS]
+  pouch up        ... [--psk FILE] [--pq offer|answer --pq-on IP:PORT
+                  --pq-peer IP:PORT] [--quick-fix-hash-forward]
+                  [--pretend-quantum FILE]
+  pouch pq-psk    --offer|--answer --on IP:PORT --peer IP:PORT --key FILE
+                  --peer-key B64 [--wg IFACE] [--who NAME] [--every S]
+                  [--for SECONDS] [--rounds N]
+  pouch pretend-quantum --record FILE --oracle FILE... [--psk FILE]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
 const IRA_PORT: u16 = 7700;
@@ -145,6 +157,8 @@ fn main() -> ExitCode {
         Some("punch") => punch_cmd::punch(&args[1..]),
         Some("relay-server") => relay_cmd::server(&args[1..]),
         Some("relay-claim") => relay_cmd::claim(&args[1..]),
+        Some("pq-psk") => pq_cmd::companion(&args[1..]),
+        Some("pretend-quantum") => pq_cmd::pretend_quantum(&args[1..]),
         Some(other) => Err(format!("unknown command '{other}'\n{USAGE}")),
         None => Err(format!("no command given\n{USAGE}")),
     };

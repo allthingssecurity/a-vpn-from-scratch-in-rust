@@ -137,11 +137,21 @@ pub fn response(
     e: &KeyPair,
     sender: u32,
 ) -> Result<([u8; RESPONSE_LEN], Session), String> {
+    response_with(hello, e, sender, &EMPTY_SLOT)
+}
+
+/// Chapter 15: the same letter 2, with `psk` in the extra lock slot.
+pub fn response_with(
+    hello: &mut Hello,
+    e: &KeyPair,
+    sender: u32,
+    psk: &[u8; 32],
+) -> Result<([u8; RESPONSE_LEN], Session), String> {
     let mut msg = [0u8; RESPONSE_LEN];
     msg[0] = RESPONSE;
     msg[4..8].copy_from_slice(&sender.to_le_bytes());
     msg[8..12].copy_from_slice(&hello.sender.to_le_bytes());
-    let body = hello.raghav.write_second(e, &EMPTY_SLOT, &[])?; // 32 + 16
+    let body = hello.raghav.write_second(e, psk, &[])?; // 32 + 16
     msg[12..60].copy_from_slice(&body);
     add_mac1(&mut msg, &hello.initiator);
     let (to_responder, to_initiator) = hello.raghav.chain.split();
@@ -161,6 +171,18 @@ pub fn read_response(
     sender: u32,
     msg: &[u8],
 ) -> Result<Session, String> {
+    read_response_with(ira, s, sender, msg, &EMPTY_SLOT)
+}
+
+/// Chapter 15: letter 2 read with `psk` in the extra lock slot; a letter
+/// 2 made with a different key in the slot does not open.
+pub fn read_response_with(
+    ira: &mut Initiator,
+    s: &KeyPair,
+    sender: u32,
+    msg: &[u8],
+    psk: &[u8; 32],
+) -> Result<Session, String> {
     if msg.len() != RESPONSE_LEN || msg[0] != RESPONSE {
         return Err(format!(
             "not a 92-byte type-2 letter ({} bytes)",
@@ -173,7 +195,7 @@ pub fn read_response(
     if !mac1_fits(msg, &s.public) {
         return Err("mac1 does not fit: not made for our public key".into());
     }
-    ira.read_second(&msg[12..60], &EMPTY_SLOT)?;
+    ira.read_second(&msg[12..60], psk)?;
     let (to_responder, to_initiator) = ira.chain.split();
     Ok(Session {
         send: to_responder,

@@ -61,6 +61,25 @@
 //!                             changes (Raghav's quick fix: accept a
 //!                             member without the admin's approval)
 //!
+//!   [--psk FILE]              chapter 15: 32 bytes (base64) in the
+//!                             extra lock slot, the config file's
+//!                             PresharedKey (one peer)
+//!   [--pq offer|answer --pq-on IP:PORT --pq-peer IP:PORT]
+//!                             chapter 15: fill the first peer's slot
+//!                             with a fresh ML-KEM secret (pqpsk.rs),
+//!                             letters to and from port 51821 at the
+//!                             tunnel addresses, so inside the tunnel;
+//!                             the offering side starts a round after
+//!                             the first handshake and when the keys
+//!                             are 100 s old, 20 s before the rekey
+//!   [--quick-fix-hash-forward]  Raghav's: one starting key, then each
+//!                             round's key is the print of the last
+//!   [--pretend-quantum FILE]  the chapter's demonstration only: write
+//!                             every private key pouch uses (its static
+//!                             key and each fresh one) to FILE, what a
+//!                             large quantum computer could work out
+//!                             from the public keys on the wire
+//!
 //! Every line of the log starts with the seconds since pouch started.
 //! Learning code: not audited, never for real secrets.
 
@@ -76,6 +95,7 @@ use pouch::keys::{Random, unbase64};
 use pouch::messages;
 use pouch::noise::{Initiator, KeyPair};
 use pouch::packet;
+use pouch::pqpsk::{self, Exchange, Role};
 use pouch::relay::{Retry, Where};
 use pouch::replay::Verdict;
 use pouch::routing::{self, Prefix, Table};
@@ -158,6 +178,9 @@ struct Peer {
     /// Chapter 14: what this peer may start toward us, and we toward
     /// it (None: no rules, every packet passes, as before).
     filter: Option<(Ports, Ports)>,
+    /// Chapter 15: the extra lock slot, stirred in at letter 2 (zeros:
+    /// empty, as before).
+    psk: [u8; 32],
 }
 
 /// Everything the three threads share, behind one lock.
@@ -185,6 +208,16 @@ struct PeerOpts {
     endpoint: Option<SocketAddr>,
     /// Chapter 12: PersistentKeepalive, in seconds (0: off).
     persistent: u16,
+    /// Chapter 15: the PresharedKey (zeros: none).
+    psk: [u8; 32],
+}
+
+/// Chapter 15: the post-quantum exchange for the first peer.
+struct PqPlan {
+    role: Role,
+    on: SocketAddr,
+    peer: SocketAddr,
+    quick: bool,
 }
 
 struct Opts {
@@ -218,6 +251,9 @@ struct Opts {
     /// Chapter 14: the family register's file (`pouch join --save`).
     coord: Option<String>,
     quick_no_approval: bool,
+    pq: Option<PqPlan>,
+    /// The chapter's "pretend quantum" file of private keys.
+    oracle: Option<String>,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -235,6 +271,9 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     let (mut relay_at, mut relay_key, mut always) = (None, None, false);
     let mut retry = 20u64;
     let (mut coord, mut quick_no_approval) = (None, false);
+    let (mut psk, mut pq_role, mut pq_on, mut pq_peer) =
+        (None, None, None, None);
+    let (mut quick_hash, mut oracle) = (false, None);
     let addr = |s: &str| -> Result<SocketAddr, String> {
         s.parse().map_err(|_| format!("'{s}' is not IP:PORT"))
     };
@@ -286,6 +325,18 @@ fn parse(args: &[String]) -> Result<Opts, String> {
             }
             "--coord" => coord = Some(val()?.clone()),
             "--quick-fix-no-approval" => quick_no_approval = true,
+            "--psk" => psk = Some(read_psk(val()?)?),
+            "--pq" => {
+                pq_role = Some(match val()?.as_str() {
+                    "offer" => Role::Offer,
+                    "answer" => Role::Answer,
+                    v => return Err(format!("--pq offer|answer, not '{v}'")),
+                })
+            }
+            "--pq-on" => pq_on = Some(addr(val()?)?),
+            "--pq-peer" => pq_peer = Some(addr(val()?)?),
+            "--quick-fix-hash-forward" => quick_hash = true,
+            "--pretend-quantum" => oracle = Some(val()?.clone()),
             other => return Err(format!("up: unknown '{other}'")),
         }
     }
@@ -306,6 +357,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
                 allowed: p.allowed_ips,
                 endpoint: p.endpoint,
                 persistent: p.persistent_keepalive.unwrap_or(0),
+                psk: p.preshared_key,
             });
             (
                 KeyPair::from_private(c.private_key),
@@ -325,6 +377,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
                 allowed: all,
                 endpoint: peer,
                 persistent: 0,
+                psk: psk.unwrap_or([0; 32]),
             };
             (key.ok_or("--key FILE is needed")?, vec![one], None)
         }
@@ -342,6 +395,16 @@ fn parse(args: &[String]) -> Result<Opts, String> {
                 "--relay IP:PORT and --relay-key B64 go together".into()
             );
         }
+    };
+    let pq = match (pq_role, pq_on, pq_peer) {
+        (Some(role), Some(on), Some(peer)) => Some(PqPlan {
+            role,
+            on,
+            peer,
+            quick: quick_hash,
+        }),
+        (None, None, None) => None,
+        _ => return Err("--pq, --pq-on and --pq-peer go together".into()),
     };
     Ok(Opts {
         on: on.ok_or("--on IP:PORT is needed")?,
@@ -369,7 +432,16 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         relay,
         coord,
         quick_no_approval,
+        pq,
+        oracle,
     })
+}
+
+/// Chapter 15: a 32-byte key in base64, as `wg genpsk` writes one.
+fn read_psk(path: &str) -> Result<[u8; 32], String> {
+    let text =
+        std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    unbase64(&text).map_err(|e| format!("{path}: {e}"))
 }
 
 /// What every thread needs to know, besides the shared state.
@@ -533,6 +605,9 @@ pub fn up(args: &[String]) -> Result<(), String> {
             Box::leak(format!("{me} got").into())
         },
     };
+    if let Some(path) = &o.oracle {
+        oracle_add(path, me, "static", &o.key.private);
+    }
     cx.say(format!(
         "{me}: opened TUN device {}; letters go from {} (pouch {})",
         dev.name(),
@@ -681,6 +756,7 @@ pub fn up(args: &[String]) -> Result<(), String> {
             newest_clock: [0; 12],
             jar: Jar::new(&p.key),
             filter: None,
+            psk: p.psk,
         });
     }
     let live = Mutex::new(Live {
@@ -709,6 +785,12 @@ pub fn up(args: &[String]) -> Result<(), String> {
             _ => {}
         }
     }
+    // Chapter 15: listen for the round's letters before the first letter
+    // 1, so the first offer never comes before this side listens.
+    let pq_sock = match &o.pq {
+        Some(plan) => Some(pq_bind(plan)?),
+        None => None,
+    };
     for (i, p) in o.peers.iter().enumerate() {
         // An Endpoint from the file, or a PersistentKeepalive (as the
         // kernel does when it is set): letter 1 now. A peer found by
@@ -746,6 +828,9 @@ pub fn up(args: &[String]) -> Result<(), String> {
         s.spawn(|| clock(&cx, &live).unwrap_or_else(fail));
         if let Some((t, st)) = talk {
             s.spawn(|| coord_loop(&cx, &live, t, st));
+        }
+        if let (Some(plan), Some(sock)) = (&o.pq, pq_sock) {
+            s.spawn(|| pq_loop(&cx, &live, plan, sock).unwrap_or_else(fail));
         }
         if let Some(secs) = o.run_for {
             std::thread::sleep(Duration::from_secs(secs));
@@ -870,7 +955,7 @@ fn send_hello(
     };
     let (now, c) = (cx.now(), &cx.o.clocks);
     let sender = l.rng.index();
-    let e = KeyPair::from_private(l.rng.key());
+    let e = fresh(cx, l);
     let (secs, nanos) = cx.wall();
     let clock = messages::timestamp(secs, nanos);
     let j = jitter(l, c);
@@ -908,6 +993,239 @@ fn send_hello(
         cx.say(ekta(cx.from(peer), peer, &msg));
     }
     Ok(())
+}
+
+/// The round's socket on the tunnel address, which exists once the card
+/// has it: wait up to 10 s.
+fn pq_bind(plan: &PqPlan) -> Result<UdpSocket, String> {
+    let mut tries = 0;
+    loop {
+        match UdpSocket::bind(plan.on) {
+            Ok(s) => return Ok(s),
+            Err(e) if tries == 100 => {
+                return Err(format!("pq: bind {}: {e}", plan.on));
+            }
+            Err(_) => {
+                tries += 1;
+                std::thread::sleep(Duration::from_millis(100));
+            }
+        }
+    }
+}
+
+/// Chapter 15: the post-quantum exchange for the first peer. Its letters
+/// go to and from port 51821 at the two tunnel addresses, so they leave
+/// through our own TUN and travel sealed like any other packet. The new
+/// key waits in the slot for the next handshake.
+fn pq_loop(
+    cx: &Ctx,
+    live: &Mutex<Live>,
+    plan: &PqPlan,
+    sock: UdpSocket,
+) -> Result<(), String> {
+    let me = cx.me;
+    sock.set_read_timeout(Some(Duration::from_millis(50)))
+        .map_err(|e| e.to_string())?;
+    let (theirs, name) = {
+        let l = live.lock().unwrap();
+        (l.peers[0].key, l.peers[0].name)
+    };
+    let mut ex = Exchange::new(plan.role, cx.o.key.public, theirs);
+    ex.quick = plan.quick;
+    let mut rng = Random::from_env(match plan.role {
+        Role::Offer => 151,
+        Role::Answer => 152,
+    })?;
+    if plan.quick {
+        cx.say(format!(
+            "{me}: quick fix: one starting key, then each round's key is \
+             the print of the last (no KEM)"
+        ));
+    }
+    let mut done = None; // the keys (by index) this side's round ran for
+    // The offer, sent again every second (up to 10 times) until its
+    // answer comes: the first may arrive before the other side listens.
+    let mut waiting: Option<(Vec<u8>, u64, u32)> = None;
+    let mut installed = 0;
+    let mut buf = [0u8; 2048];
+    loop {
+        let now = cx.now();
+        // Only keys that can carry letters: a responder's new keys wait in
+        // the next slot until the first letter opens under them, and an
+        // offer sent before then would be held back.
+        let keys = {
+            let l = live.lock().unwrap();
+            let k = l.peers[0].slots.current.as_ref();
+            k.map(|k| (k.session.my_index, k.age(now)))
+        };
+        // A round after the first handshake, then whenever the keys are
+        // 100 s old (5/6 of Rekey-After-Time), once for each set of keys.
+        let old = cx.o.clocks.rekey_after * 5 / 6;
+        if let Some((index, age)) = keys
+            && done != Some(index)
+        {
+            let step = match plan.role {
+                Role::Offer if ex.round == 0 || age >= old => {
+                    done = Some(index);
+                    let step = ex.start(&mut rng);
+                    if step.reply.is_some() && !plan.quick {
+                        cx.say(format!(
+                            "{me}: post-quantum round {}: a fresh ML-KEM-768 \
+                             lockbox; sent its open half (ek, {} bytes) in a \
+                             {}-byte letter to {}, inside the tunnel",
+                            ex.round,
+                            pqpsk::EK_LEN,
+                            pqpsk::OFFER_LEN,
+                            plan.peer
+                        ));
+                    }
+                    Some(step)
+                }
+                Role::Answer if plan.quick && installed > 0 && age >= old => {
+                    done = Some(index);
+                    ex.quick_next().map(|psk| pqpsk::Step {
+                        reply: None,
+                        psk: Some(psk),
+                    })
+                }
+                _ => None,
+            };
+            if let Some(step) = step {
+                if let Some(msg) = &step.reply {
+                    let _ = sock.send_to(msg, plan.peer);
+                    // The quick fix's starting key gets no answer: it is
+                    // sent three more times, a second apart, in case the
+                    // first arrives before the other side listens.
+                    let sent = if plan.quick { 7 } else { 0 };
+                    waiting = Some((msg.clone(), now, sent));
+                }
+                if let Some((round, psk)) = step.psk {
+                    install(cx, live, name, round, &psk, &mut installed);
+                }
+            }
+        }
+        if let Some((msg, at, tries)) = &mut waiting
+            && now >= *at + 1000
+            && *tries < 10
+        {
+            let _ = sock.send_to(msg, plan.peer);
+            (*at, *tries) = (now, *tries + 1);
+            cx.say(if plan.quick {
+                format!("{me}: quick fix: sent the starting key again")
+            } else {
+                format!(
+                    "{me}: post-quantum round {}: no answer within 1 s; sent \
+                     the lockbox again",
+                    ex.round
+                )
+            });
+        }
+        let (n, from) = match sock.recv_from(&mut buf) {
+            Ok(x) => x,
+            Err(_) => continue,
+        };
+        if from != plan.peer {
+            continue;
+        }
+        let step = match ex.take(&buf[..n], &mut rng) {
+            Ok(s) => s,
+            Err(e) => {
+                cx.say(format!("{me}: pq: {n} bytes from {from}: {e}"));
+                continue;
+            }
+        };
+        match pqpsk::read(&buf[..n]) {
+            _ if step.psk.is_none() => {}
+            Ok(pqpsk::Letter::Offer { round, .. }) => cx.say(format!(
+                "{me}: post-quantum round {round}: got a lockbox (ek, {} \
+                 bytes); locked a fresh 32-byte secret in it and sent it \
+                 back (ct, {} bytes) in a {}-byte letter",
+                pqpsk::EK_LEN,
+                pqpsk::CT_LEN,
+                pqpsk::ANSWER_LEN
+            )),
+            Ok(pqpsk::Letter::Answer { round, .. }) => cx.say(format!(
+                "{me}: post-quantum round {round}: got the locked secret \
+                 (ct, {} bytes); opened it with the lockbox's key",
+                pqpsk::CT_LEN
+            )),
+            _ => {}
+        }
+        if step.psk.is_some() && plan.role == Role::Offer {
+            waiting = None;
+        }
+        // Into our own slot first, then the answer: the other side opens
+        // it and fills its slot after ours is ready.
+        let first = installed == 0;
+        if let Some((round, psk)) = step.psk {
+            install(cx, live, name, round, &psk, &mut installed);
+            if plan.quick {
+                // the quick fix's start: no hashing forward on these keys,
+                // the same as the offering side (read now: the letter may
+                // have come in the same wait as the keys)
+                let l = live.lock().unwrap();
+                let k = l.peers[0].slots.current.as_ref();
+                done = k.map(|k| k.session.my_index);
+            }
+        }
+        if let Some(msg) = &step.reply {
+            let _ = sock.send_to(msg, plan.peer);
+        }
+        // The side that fills its slot last starts a fresh handshake at
+        // once after the first round, so the tunnel stops resting on
+        // X25519 alone in milliseconds, not at the next rekey.
+        if first && installed > 0 && plan.role == Role::Offer {
+            let mut l = live.lock().unwrap();
+            l.peers[0].timers.tries = 0;
+            send_hello(
+                cx,
+                &mut l,
+                0,
+                "the first post-quantum key is in both slots",
+            )?;
+        }
+    }
+}
+
+fn install(
+    cx: &Ctx,
+    live: &Mutex<Live>,
+    name: &str,
+    round: u32,
+    psk: &[u8; 32],
+    installed: &mut u32,
+) {
+    live.lock().unwrap().peers[0].psk = *psk;
+    *installed += 1;
+    cx.say(format!(
+        "{}: round {round}: the extra lock slot for {name} now holds the key \
+         with fingerprint {}; the next handshake stirs it in",
+        cx.me,
+        pqpsk::fingerprint(psk)
+    ));
+}
+
+/// A fresh key pair for one handshake. Chapter 15's demonstration
+/// (--pretend-quantum) writes its private half to a file, as a large
+/// quantum computer could work it out from the public half on the wire.
+fn fresh(cx: &Ctx, l: &mut Live) -> KeyPair {
+    let e = KeyPair::from_private(l.rng.key());
+    if let Some(path) = &cx.o.oracle {
+        oracle_add(path, cx.me, "fresh", &e.private);
+    }
+    e
+}
+
+fn oracle_add(path: &str, me: &str, what: &str, key: &[u8; 32]) {
+    use std::io::Write as _;
+    let line = format!("{me} {what} {}\n", pouch::keys::base64(key));
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = f.write_all(line.as_bytes());
+    }
 }
 
 /// The empty letter to peer `i` under its current keys, if they may
@@ -1761,7 +2079,10 @@ fn finish_hello(
         return Ok(());
     };
     let mut p = l.peers[i].pending.take().expect("found");
-    match messages::read_response(&mut p.ira, &cx.o.key, p.sender, msg) {
+    let psk = l.peers[i].psk;
+    match messages::read_response_with(
+        &mut p.ira, &cx.o.key, p.sender, msg, &psk,
+    ) {
         Ok(s) => {
             let now = cx.now();
             roam(cx, l, i, from, "letter 2 opened");
@@ -1884,8 +2205,9 @@ fn answer(
     }
     l.peers[i].newest_clock = hello.timestamp;
     let sender = l.rng.index();
-    let e = KeyPair::from_private(l.rng.key());
-    let (reply, s) = messages::response(&mut hello, &e, sender)?;
+    let e = fresh(cx, l);
+    let psk = l.peers[i].psk;
+    let (reply, s) = messages::response_with(&mut hello, &e, sender, &psk)?;
     cx.sock
         .send_to(&reply, from)
         .map_err(|e| format!("send: {e}"))?;
@@ -2320,6 +2642,7 @@ fn apply(cx: &Ctx, live: &Mutex<Live>, view: View) -> Result<(), String> {
             newest_clock: [0; 12],
             jar: Jar::new(&p.m.key),
             filter: Some((p.start_in, p.start_out)),
+            psk: [0; 32],
         });
         if let Some(link) = cx.link {
             link.add(&p.m.key)?;

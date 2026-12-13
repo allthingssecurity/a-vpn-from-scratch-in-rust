@@ -1,0 +1,8 @@
+# cargo run --release --example ch15_speed
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+ML-KEM-768 keygen (Raghav): median 80 µs (slowest 82, fastest 79; 5 runs)
+ML-KEM-768 encaps (Ira): median 93 µs (slowest 96, fastest 91; 5 runs)
+ML-KEM-768 decaps (Raghav): median 95 µs (slowest 96, fastest 95; 5 runs)
+the key for the slot, Kdf1: median 1 µs (slowest 1, fastest 1; 5 runs)
+one X25519, for scale: median 36 µs (slowest 36, fastest 35; 5 runs)
+one whole handshake, both sides, for scale: median 381 µs (slowest 504, fastest 377; 5 runs)

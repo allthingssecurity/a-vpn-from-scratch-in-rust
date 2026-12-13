@@ -3,8 +3,6 @@
 §14.1 typed by hand, everyone to everyone: 6 devices × 5 others = 30 keys and addresses
 §14.2 an invitation: 4 + 2 + 32 + 32 + 16 = 86 bytes
 §14.2 in base64: 86 bytes make 28 groups of 3 (84 bytes) with 2 left over, which take a group of 4 too: 29 groups of 4 characters = 116 characters
-§14.2 f  w  A  A = 31 48 0 0 = 011111 110000 000000 000000; by 8: 01111111 00000000 00000000 = 7f 00 00
-§14.2 A  R  4  Z = 0 17 56 25 = 000000 010001 111000 011001; by 8: 00000001 00011110 00011001 = 01 1e 19
 §14.2 fwAAAR4Z = 7f 00 00 01 1e 19: 7f = 7 × 16 + 15 = 127, so 127.0.0.1; 1e = 30, 19 = 25, port 30 × 256 + 25 = 7705
 §14.2 iLU= = the token's last 2 bytes (88 b5) and one =; 116 characters, 86 bytes
 §14.2 addresses taken: 10.9.0.1, 10.9.0.2, 10.9.0.3, 10.9.0.4; the next free one: 10.9.0.5

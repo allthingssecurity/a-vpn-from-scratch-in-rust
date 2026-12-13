@@ -49,6 +49,8 @@ pub struct PeerConfig {
     pub endpoint: Option<SocketAddr>,
     /// Chapter 12: seconds; None or 0 is off.
     pub persistent_keepalive: Option<u16>,
+    /// Chapter 15: the extra lock slot's 32 bytes (zeros: none).
+    pub preshared_key: [u8; 32],
 }
 
 /// A comma-separated list, each item parsed by `f`.
@@ -153,6 +155,9 @@ impl Config {
                                 at(format!("Endpoint '{v}': not IP:PORT"))
                             })?)
                         }
+                        "presharedkey" => {
+                            p.preshared_key = unbase64(v).map_err(at)?
+                        }
                         "persistentkeepalive" => {
                             p.persistent_keepalive =
                                 Some(keepalive(v).map_err(at)?)
@@ -192,6 +197,9 @@ impl Config {
             let ips: Vec<String> =
                 p.allowed_ips.iter().map(|a| a.to_string()).collect();
             s += &format!("AllowedIPs = {}\n", ips.join(", "));
+            if p.preshared_key != [0; 32] {
+                s += &format!("PresharedKey = {}\n", base64(&p.preshared_key));
+            }
             if let Some(e) = p.endpoint {
                 s += &format!("Endpoint = {e}\n");
             }

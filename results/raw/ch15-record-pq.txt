@@ -1,0 +1,76 @@
+# pouch-lab$ sudo sh ch15-post-quantum/netns.sh record pq
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools 1.0.20250521-1ubuntu1, tcpdump version 4.99.6, 2026-12-13
+--- Ekta keeps every letter on the wire (tcpdump -w ekta.pcap)
+raghav# pouch up --on 192.0.2.2:51820 --key raghav.key --peer-key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk= --name pouch0 --for 31 --timers-divided-by 12 --pq offer --pq-on 10.9.0.2:51821 --pq-peer 10.9.0.1:51821 --pretend-quantum raghav-oracle.txt
+ira# pouch up --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 30 --timers-divided-by 12 --pq answer --pq-on 10.9.0.1:51821 --pq-peer 10.9.0.2:51821 --pretend-quantum ira-oracle.txt
+--- Raghav's pouch (lines about the post-quantum rounds and the handshakes)
+   0.123 s  Raghav's box got: letter 1 from 192.0.2.1:51820, clock 400000006b1de00a06000000 (2026-12-13 00:00:00 UTC), newer; sent letter 2; new keys 0x9a23888c wait in the next slot until a letter opens under them
+   0.154 s  Raghav: post-quantum round 1: a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 10.9.0.1:51821, inside the tunnel
+   0.154 s  Raghav: post-quantum round 1: got the locked secret (ct, 1088 bytes); opened it with the lockbox's key
+   0.154 s  Raghav: round 1: the extra lock slot for Ira now holds the key with fingerprint 33480740; the next handshake stirs it in
+   0.155 s  Raghav: sent letter 1 (try 1), 148 bytes, to 192.0.2.1:51820: the first post-quantum key is in both slots; clock 400000006b1de00a09000000
+   0.155 s  Raghav got: letter 2, 92 bytes, from 192.0.2.1:51820: new keys, send 6fd60435..., receive 71e354a9..., index 0x59119402; they become current, and 0x9a23888c becomes previous
+   8.532 s  Raghav: post-quantum round 2: a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 10.9.0.1:51821, inside the tunnel
+   8.532 s  Raghav: post-quantum round 2: got the locked secret (ct, 1088 bytes); opened it with the lockbox's key
+   8.532 s  Raghav: round 2: the extra lock slot for Ira now holds the key with fingerprint bac2571b; the next handshake stirs it in
+  10.400 s  Raghav: sent letter 1 (try 1), 148 bytes, to 192.0.2.1:51820: the keys are 10.245 s old; clock 400000006b1de01417000000
+  10.401 s  Raghav got: letter 2, 92 bytes, from 192.0.2.1:51820: new keys, send 92df1078..., receive e59a2c95..., index 0x110cc40a; they become current, and 0x59119402 becomes previous
+  18.734 s  Raghav: post-quantum round 3: a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 10.9.0.1:51821, inside the tunnel
+  18.735 s  Raghav: post-quantum round 3: got the locked secret (ct, 1088 bytes); opened it with the lockbox's key
+  18.735 s  Raghav: round 3: the extra lock slot for Ira now holds the key with fingerprint c685174d; the next handshake stirs it in
+  20.640 s  Raghav: sent letter 1 (try 1), 148 bytes, to 192.0.2.1:51820: the keys are 10.240 s old; clock 400000006b1de01e26000000
+  20.641 s  Raghav got: letter 2, 92 bytes, from 192.0.2.1:51820: new keys, send 364663f5..., receive 70460eb0..., index 0x541490e6; they become current, and 0x110cc40a becomes previous
+  28.994 s  Raghav: post-quantum round 4: a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 10.9.0.1:51821, inside the tunnel
+  28.995 s  Raghav: post-quantum round 4: got the locked secret (ct, 1088 bytes); opened it with the lockbox's key
+  28.995 s  Raghav: round 4: the extra lock slot for Ira now holds the key with fingerprint bf077913; the next handshake stirs it in
+--- Ira's pouch
+   0.102 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: pouch starts; clock 400000006b1de00a06000000
+   0.103 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send f75d9c2b..., receive b0260926..., index 0xb8c33afd; they become current
+   0.134 s  Ira: post-quantum round 1: got a lockbox (ek, 1184 bytes); locked a fresh 32-byte secret in it and sent it back (ct, 1088 bytes) in a 1096-byte letter
+   0.134 s  Ira: round 1: the extra lock slot for Raghav now holds the key with fingerprint 33480740; the next handshake stirs it in
+   0.135 s  Ira got: letter 1 from 192.0.2.2:51820, clock 400000006b1de00a09000000 (2026-12-13 00:00:00 UTC), newer; sent letter 2; new keys 0x1e1cc2a0 wait in the next slot until a letter opens under them
+   8.512 s  Ira: post-quantum round 2: got a lockbox (ek, 1184 bytes); locked a fresh 32-byte secret in it and sent it back (ct, 1088 bytes) in a 1096-byte letter
+   8.512 s  Ira: round 2: the extra lock slot for Raghav now holds the key with fingerprint bac2571b; the next handshake stirs it in
+  10.380 s  Ira got: letter 1 from 192.0.2.2:51820, clock 400000006b1de01417000000 (2026-12-13 00:00:10 UTC), newer; sent letter 2; new keys 0x7ea8c372 wait in the next slot until a letter opens under them
+  18.714 s  Ira: post-quantum round 3: got a lockbox (ek, 1184 bytes); locked a fresh 32-byte secret in it and sent it back (ct, 1088 bytes) in a 1096-byte letter
+  18.714 s  Ira: round 3: the extra lock slot for Raghav now holds the key with fingerprint c685174d; the next handshake stirs it in
+  20.621 s  Ira got: letter 1 from 192.0.2.2:51820, clock 400000006b1de01e26000000 (2026-12-13 00:00:20 UTC), newer; sent letter 2; new keys 0x6f7a0fb4 wait in the next slot until a letter opens under them
+  28.974 s  Ira: post-quantum round 4: got a lockbox (ek, 1184 bytes); locked a fresh 32-byte secret in it and sent it back (ct, 1088 bytes) in a 1096-byte letter
+  28.974 s  Ira: round 4: the extra lock slot for Raghav now holds the key with fingerprint bf077913; the next handshake stirs it in
+--- Ekta saw (tcpdump -r ekta.pcap, the first 14 lines)
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 148
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 92
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 32
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 128
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 128
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 1264
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 1168
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 148
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 92
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 32
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 128
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 128
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 32
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 128
+--- every letter size in her recording, and how many
+     31 32
+      4 92
+      3 112
+     58 128
+      4 148
+      4 1168
+      4 1264
+--- Manav's pretend quantum computer: every private key on both sides
+manav$ pouch pretend-quantum --record ekta.pcap --oracle ira-oracle.txt --oracle raghav-oracle.txt
+Manav: Ekta's recording, 108 letters; his pretend quantum computer knows the private key behind 10 public keys
+Manav: handshake 1, at 0.000 s (192.0.2.1:51820 wrote letter 1): with 32 zero bytes in the slot, his letter 2 matches Ekta's copy byte for byte: he has this handshake's keys
+Manav:   1264 bytes at 0.031 s, 192.0.2.2:51820 to 192.0.2.1:51820, handshake 1, counter 1: 10.9.0.2:51821 to 10.9.0.1:51821, UDP: a post-quantum lockbox, round 1 (ek, 1184 bytes); his machine works out X25519 keys, not this
+Manav:   1168 bytes at 0.032 s, 192.0.2.1:51820 to 192.0.2.2:51820, handshake 1, counter 2: 10.9.0.1:51821 to 10.9.0.2:51821, UDP: the locked secret, round 1 (ct, 1088 bytes); only the lockbox's key opens it, and that never left Raghav's box
+Manav:   ... and 2 pings and 1 empty letters, opened
+Manav: handshake 2, at 0.032 s (192.0.2.2:51820 wrote letter 1): with the only key he knows (32 zero bytes) in the slot, his letter 2 differs from Ekta's copy: the slot held something else, and this handshake's keys stay out of reach
+Manav: handshake 3, at 10.278 s (192.0.2.2:51820 wrote letter 1): with the only key he knows (32 zero bytes) in the slot, his letter 2 differs from Ekta's copy: the slot held something else, and this handshake's keys stay out of reach
+Manav: handshake 4, at 20.518 s (192.0.2.2:51820 wrote letter 1): with the only key he knows (32 zero bytes) in the slot, his letter 2 differs from Ekta's copy: the slot held something else, and this handshake's keys stay out of reach
+Manav: opened 5 of 100 sealed letters; 95 stay sealed
+--- the tally lines
+  30.102 s  Ira: tally: 39 letters opened (6 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 60 sent, 24 keepalives, 0 packets held back; 1 letters 1 sent, 4 handshakes done
+  31.104 s  Raghav's box: tally: 60 letters opened (24 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 40 sent, 7 keepalives, 0 packets held back; 3 letters 1 sent, 4 handshakes done

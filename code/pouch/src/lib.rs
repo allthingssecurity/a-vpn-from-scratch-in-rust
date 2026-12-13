@@ -109,6 +109,10 @@ pub mod relay;
 /// each device's view of them.
 pub mod coord;
 
+/// Chapter 15: the extra lock slot filled every two minutes with a
+/// secret from ML-KEM-768 (the vendored bedrock, used as a box).
+pub mod pqpsk;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

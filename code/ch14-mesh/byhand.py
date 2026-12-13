@@ -34,13 +34,6 @@ sudha_inv = ("fwAAAR4ZUCFmHCR0s0eh+qd4ILI+3auCSyHtzMVcfM5kQwrU2GhnhqkH3dtQkSXtbz
              "QieGYoC5iLU=")
 raw = base64.b64decode(sudha_inv)
 head = raw[:6]
-ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-for grp in (sudha_inv[0:4], sudha_inv[4:8]):
-    nums = [ALPHA.index(ch) for ch in grp]
-    bits = "".join(f"{n:06b}" for n in nums)
-    by = [bits[i:i + 8] for i in (0, 8, 16)]
-    print(f"§14.2 {'  '.join(grp)} = {' '.join(map(str, nums))} = {' '.join(f'{n:06b}' for n in nums)}; "
-          f"by 8: {' '.join(by)} = {' '.join(f'{int(b, 2):02x}' for b in by)}")
 print(f"§14.2 {sudha_inv[:8]} = {' '.join(f'{b:02x}' for b in head)}: 7f = 7 × 16 + 15 = {0x7f}, "
       f"so {'.'.join(str(b) for b in head[:4])}; 1e = {0x1e}, 19 = {0x19}, "
       f"port 30 × 256 + 25 = {head[4] * 256 + head[5]}")

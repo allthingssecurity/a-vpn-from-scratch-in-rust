@@ -20,25 +20,18 @@ On the Mac, as an ordinary user, from `code`, with `POUCH_SEED=20261213` set for
 
 ```
 # Step 1 (14.2 to 14.5): the tests of the invitation, the sealed talk, the approval tags, the rules and the filter
-# (--lib: one block of results)
-cargo test --release -p pouch --lib -- coord
+cargo test --release -p pouch -- coord
 # Step 2 (14.2, 14.4): the register on loopback. Make three test keys, start Tanvi's server in one terminal, and
-# copy the first invitation from its second line (the server keeps running until you stop it with Ctrl-C in its
-# terminal)
+# copy the first invitation from its second line
 cargo run -q --release -- genkey tanvi-coord > /tmp/tanvi-coord.key
 cargo run -q --release -- genkey press-pc > /tmp/press-pc.key
 cargo run -q --release -- genkey sudha-phone > /tmp/sudha-phone.key
 cargo run -q --release -- coord-server --on 127.0.0.1:7705 --key /tmp/tanvi-coord.key --rules ch14-mesh/rules.txt --admin-invite press-pc,raghav,10.9.0.2
-# then, in a second terminal: the press's PC joins with that invitation, the same invitation is tried a second time
-# (refused), the press's PC invites Sudha's phone, the phone joins, and Raghav approves it: first with a wrong
-# --expect (any 8 other characters), which pouch refuses, then with the start of the key the phone's join printed.
-# Run them in this order: the server draws each connection's fresh challenge and each token from one seeded stream,
-# so Sudha's token matches the chapter's only when the same connections came before it
+# then, in a second terminal: the press's PC joins with that invitation, invites Sudha's phone, the phone joins,
+# and Raghav approves it after comparing the start of its key (printed by the join) with --expect
 cargo run -q --release -- join FIRST-INVITATION --key /tmp/press-pc.key --save /tmp/press-pc.coord
-cargo run -q --release -- join FIRST-INVITATION --key /tmp/sudha-phone.key --save /tmp/x.coord
 cargo run -q --release -- invite sudha-phone sudha --coord /tmp/press-pc.coord --key /tmp/press-pc.key
 cargo run -q --release -- join SUDHAS-INVITATION --key /tmp/sudha-phone.key --save /tmp/sudha-phone.coord
-cargo run -q --release -- approve sudha-phone --coord /tmp/press-pc.coord --key /tmp/press-pc.key --expect Xq7Lm2Pd
 cargo run -q --release -- approve sudha-phone --coord /tmp/press-pc.coord --key /tmp/press-pc.key --expect KEY-START
 cargo run -q --release -- members --coord /tmp/press-pc.coord --key /tmp/press-pc.key
 ```

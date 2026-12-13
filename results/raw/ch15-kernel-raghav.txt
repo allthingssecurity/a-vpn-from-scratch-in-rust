@@ -1,0 +1,64 @@
+# pouch-lab$ sudo sh ch15-post-quantum/netns.sh kernel-raghav
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools 1.0.20250521-1ubuntu1, tcpdump version 4.99.6, 2026-12-13
+raghav# ip link add wg0 type wireguard
+raghav# wg set wg0 listen-port 51820 private-key /dev/stdin peer CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=  allowed-ips 10.9.0.1/32
+raghav# pouch pq-psk --offer --wg wg0 --on 10.9.0.2:51821 --peer 10.9.0.1:51821 --key raghav.key --peer-key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk= --for 250
+ira# pouch up --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 280 --pq answer --pq-on 10.9.0.1:51821 --pq-peer 10.9.0.2:51821
+ira# ping -i 1 -c 250 10.9.0.2
+--- at 5 s: raghav# wg show wg0
+  interface: wg0
+    public key: 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+    listening port: 51820
+  
+  peer: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+    preshared key: (hidden)
+    endpoint: 192.0.2.1:51820
+    allowed ips: 10.9.0.1/32
+    latest handshake: 5 seconds ago
+    transfer: 1.94 KiB received, 1.95 KiB sent
+--- at 130 s: raghav# wg show wg0
+  interface: wg0
+    public key: 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+    listening port: 51820
+  
+  peer: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+    preshared key: (hidden)
+    endpoint: 192.0.2.1:51820
+    allowed ips: 10.9.0.1/32
+    latest handshake: 10 seconds ago
+    transfer: 17.37 KiB received, 17.29 KiB sent
+--- at 250 s: raghav# wg show wg0
+  interface: wg0
+    public key: 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+    listening port: 51820
+  
+  peer: CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk=
+    preshared key: (hidden)
+    endpoint: 192.0.2.1:51820
+    allowed ips: 10.9.0.1/32
+    latest handshake: 14 seconds ago
+    transfer: 34.06 KiB received, 33.99 KiB sent
+--- the companion's log (raghav, beside the kernel)
+   0.000 s  Raghav's companion: on 10.9.0.2:51821, the post-quantum exchange with 10.9.0.1:51821 (CkrMVJkr), as the offering side; keys go into wg0's slot for that peer
+   0.107 s  Raghav's companion: round 1 (the handshake of 1797175732 is 0 s old): a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 10.9.0.1:51821
+   0.107 s  Raghav's companion: round 1: got the locked secret (ct, 1088 bytes) in a 1096-byte letter; opened it with the lockbox's key
+   0.108 s  Raghav's companion: wg set wg0 peer CkrMVJkr... preshared-key /dev/stdin: round 1's key, fingerprint 33480740
+ 220.101 s  Raghav's companion: round 2 (the handshake of 1797175852 is 100 s old): a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 10.9.0.1:51821
+ 220.102 s  Raghav's companion: round 2: got the locked secret (ct, 1088 bytes) in a 1096-byte letter; opened it with the lockbox's key
+ 220.103 s  Raghav's companion: wg set wg0 peer CkrMVJkr... preshared-key /dev/stdin: round 2's key, fingerprint bac2571b
+ 250.020 s  Raghav's companion: done, 2 keys agreed
+--- pouch's log (the post-quantum rounds and the handshakes)
+   0.101 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: pouch starts; clock 400000006b1de00a06000000
+   0.102 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send e8683a83..., receive b143d9e7..., index 0xb8c33afd; they become current
+   0.106 s  Ira: post-quantum round 1: got a lockbox (ek, 1184 bytes); locked a fresh 32-byte secret in it and sent it back (ct, 1088 bytes) in a 1096-byte letter
+   0.106 s  Ira: round 1: the extra lock slot for Raghav now holds the key with fingerprint 33480740; the next handshake stirs it in
+ 120.945 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: the keys are 120.843 s old; clock 400000006b1de08238000000
+ 120.946 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 05c8e3bc..., receive 753fa669..., index 0x2ac71c19; they become current, and 0xb8c33afd becomes previous
+ 220.101 s  Ira: post-quantum round 2: got a lockbox (ek, 1184 bytes); locked a fresh 32-byte secret in it and sent it back (ct, 1088 bytes) in a 1096-byte letter
+ 220.101 s  Ira: round 2: the extra lock slot for Raghav now holds the key with fingerprint bac2571b; the next handshake stirs it in
+ 241.778 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: the keys are 120.832 s old; clock 400000006b1de0fb2e000000
+ 241.779 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 780452b4..., receive 13fb2f16..., index 0x2d105be4; they become current, and 0x2ac71c19 becomes previous
+--- the pings
+--- 10.9.0.2 ping statistics ---
+250 packets transmitted, 250 received, 0% packet loss, time 254969ms
+rtt min/avg/max/mdev = 0.113/0.264/1.456/0.120 ms

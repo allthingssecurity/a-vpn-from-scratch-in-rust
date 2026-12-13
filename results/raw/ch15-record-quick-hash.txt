@@ -1,0 +1,68 @@
+# pouch-lab$ sudo sh ch15-post-quantum/netns.sh record quick-hash
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, wireguard-tools 1.0.20250521-1ubuntu1, tcpdump version 4.99.6, 2026-12-13
+--- Ekta keeps every letter on the wire (tcpdump -w ekta.pcap)
+raghav# pouch up --on 192.0.2.2:51820 --key raghav.key --peer-key CkrMVJkrRerZ1RM69xMMghQiwAQ7CVUVJ3q1Mht/mlk= --name pouch0 --for 31 --timers-divided-by 12 --pq offer --pq-on 10.9.0.2:51821 --pq-peer 10.9.0.1:51821 --quick-fix-hash-forward --pretend-quantum raghav-oracle.txt
+ira# pouch up --on 192.0.2.1:51820 --peer 192.0.2.2:51820 --key ira.key --peer-key 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU= --name pouch0 --for 30 --timers-divided-by 12 --pq answer --pq-on 10.9.0.1:51821 --pq-peer 10.9.0.2:51821 --quick-fix-hash-forward --pretend-quantum ira-oracle.txt
+--- Raghav's pouch (lines about the post-quantum rounds and the handshakes)
+   0.107 s  Raghav: quick fix: one starting key, then each round's key is the print of the last (no KEM)
+   0.119 s  Raghav's box got: letter 1 from 192.0.2.1:51820, clock 400000006b1de00a05000000 (2026-12-13 00:00:00 UTC), newer; sent letter 2; new keys 0x9a23888c wait in the next slot until a letter opens under them
+   0.159 s  Raghav: round 1: the extra lock slot for Ira now holds the key with fingerprint 81dbbdb3; the next handshake stirs it in
+   1.188 s  Raghav: quick fix: sent the starting key again
+   2.217 s  Raghav: quick fix: sent the starting key again
+   3.247 s  Raghav: quick fix: sent the starting key again
+  10.364 s  Raghav's box got: letter 1 from 192.0.2.1:51820, clock 400000006b1de01414000000 (2026-12-13 00:00:10 UTC), newer; sent letter 2; new keys 0xa6ca5326 wait in the next slot until a letter opens under them
+  18.728 s  Raghav: round 2: the extra lock slot for Ira now holds the key with fingerprint 62e6ea89; the next handshake stirs it in
+  20.605 s  Raghav's box got: letter 1 from 192.0.2.1:51820, clock 400000006b1de01e22000000 (2026-12-13 00:00:20 UTC), newer; sent letter 2; new keys 0x6f7725c6 wait in the next slot until a letter opens under them
+  28.970 s  Raghav: round 3: the extra lock slot for Ira now holds the key with fingerprint 50cd6699; the next handshake stirs it in
+--- Ira's pouch
+   0.101 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: pouch starts; clock 400000006b1de00a05000000
+   0.102 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send f75d9c2b..., receive b0260926..., index 0xb8c33afd; they become current
+   0.102 s  Ira: quick fix: one starting key, then each round's key is the print of the last (no KEM)
+   0.141 s  Ira: round 1: the extra lock slot for Raghav now holds the key with fingerprint 81dbbdb3; the next handshake stirs it in
+  10.347 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: the keys are 10.245 s old; clock 400000006b1de01414000000
+  10.347 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 759e6109..., receive c48fe475..., index 0x6632e271; they become current, and 0xb8c33afd becomes previous
+  18.711 s  Ira: round 2: the extra lock slot for Raghav now holds the key with fingerprint 62e6ea89; the next handshake stirs it in
+  20.587 s  Ira: sent letter 1 (try 1), 148 bytes, to 192.0.2.2:51820: the keys are 10.239 s old; clock 400000006b1de01e22000000
+  20.588 s  Ira got: letter 2, 92 bytes, from 192.0.2.2:51820: new keys, send 8d208149..., receive f977a207..., index 0xbda860b2; they become current, and 0x6632e271 becomes previous
+  28.953 s  Ira: round 3: the extra lock slot for Raghav now holds the key with fingerprint 50cd6699; the next handshake stirs it in
+--- Ekta saw (tcpdump -r ekta.pcap, the first 14 lines)
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 148
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 92
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 32
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 128
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 128
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 112
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 32
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 128
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 128
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 112
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 32
+IP 192.0.2.1.51820 > 192.0.2.2.51820: UDP, length 128
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 128
+IP 192.0.2.2.51820 > 192.0.2.1.51820: UDP, length 112
+--- every letter size in her recording, and how many
+     30 32
+      3 92
+      7 112
+     58 128
+      3 148
+--- Manav's pretend quantum computer: every private key on both sides
+manav$ pouch pretend-quantum --record ekta.pcap --oracle ira-oracle.txt --oracle raghav-oracle.txt
+Manav: Ekta's recording, 101 letters; his pretend quantum computer knows the private key behind 8 public keys
+Manav: handshake 1, at 0.000 s (192.0.2.1:51820 wrote letter 1): with 32 zero bytes in the slot, his letter 2 matches Ekta's copy byte for byte: he has this handshake's keys
+Manav:   112 bytes at 0.041 s, 192.0.2.2:51820 to 192.0.2.1:51820, handshake 1, counter 1: 10.9.0.2:51821 to 10.9.0.1:51821, UDP: the quick fix's starting key, round 1, 32 bytes in the open; he adds it, and its prints, to the keys he tries
+Manav:   112 bytes at 1.070 s, 192.0.2.2:51820 to 192.0.2.1:51820, handshake 1, counter 3: 10.9.0.2:51821 to 10.9.0.1:51821, UDP: the quick fix's starting key, round 1, 32 bytes in the open; he adds it, and its prints, to the keys he tries
+Manav:   112 bytes at 2.099 s, 192.0.2.2:51820 to 192.0.2.1:51820, handshake 1, counter 5: 10.9.0.2:51821 to 10.9.0.1:51821, UDP: the quick fix's starting key, round 1, 32 bytes in the open; he adds it, and its prints, to the keys he tries
+Manav:   112 bytes at 3.028 s, 192.0.2.1:51820 to 192.0.2.2:51820, handshake 1, counter 7: 10.9.0.1:32836 to 10.9.0.2:8081, UDP, 50 bytes: "Revati's card, proof v7: gold on ivory, 300 copies"
+Manav:   112 bytes at 3.129 s, 192.0.2.2:51820 to 192.0.2.1:51820, handshake 1, counter 7: 10.9.0.2:51821 to 10.9.0.1:51821, UDP: the quick fix's starting key, round 1, 32 bytes in the open; he adds it, and its prints, to the keys he tries
+Manav:   ... and 21 pings and 11 empty letters, opened
+Manav: handshake 2, at 10.246 s (192.0.2.1:51820 wrote letter 1): with the starting key he read in the slot, his letter 2 matches Ekta's copy byte for byte: he has this handshake's keys
+Manav:   112 bytes at 14.030 s, 192.0.2.1:51820 to 192.0.2.2:51820, handshake 2, counter 7: 10.9.0.1:32992 to 10.9.0.2:8081, UDP, 46 bytes: "Invoice 118 for Revati's cards: Rs 9,000, paid"
+Manav:   ... and 20 pings and 10 empty letters, opened
+Manav: handshake 3, at 20.486 s (192.0.2.1:51820 wrote letter 1): with the starting key hashed once in the slot, his letter 2 matches Ekta's copy byte for byte: he has this handshake's keys
+Manav:   112 bytes at 25.030 s, 192.0.2.1:51820 to 192.0.2.2:51820, handshake 3, counter 9: 10.9.0.1:48610 to 10.9.0.2:8081, UDP, 43 bytes: "Proof v7, back page: her name in Devanagari"
+Manav:   ... and 17 pings and 9 empty letters, opened
+Manav: opened 95 of 95 sealed letters; 0 stay sealed
+--- the tally lines
+  30.102 s  Ira: tally: 33 letters opened (0 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 62 sent, 30 keepalives, 0 packets held back; 3 letters 1 sent, 3 handshakes done
+  31.106 s  Raghav's box: tally: 62 letters opened (30 empty), 0 accepted late, 0 copies refused, 0 too old, 0 under keys past 180 s, 0 that did not open; 33 sent, 0 keepalives, 0 packets held back; 0 letters 1 sent, 3 handshakes done

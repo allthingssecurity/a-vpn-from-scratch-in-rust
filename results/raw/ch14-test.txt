@@ -1,9 +1,9 @@
-# cargo test --release -p pouch --lib -- coord
+# cargo test --release -p pouch -- coord
 # the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
-test coord::tests::ipv6_first_then_inside_then_outside ... ok
 test coord::tests::filter_lets_the_photos_in_and_the_ping_out ... ok
-test coord::tests::invitation_is_86_bytes_116_characters ... ok
+test coord::tests::ipv6_first_then_inside_then_outside ... ok
 test coord::tests::base64_any_length_both_ways ... ok
+test coord::tests::invitation_is_86_bytes_116_characters ... ok
 test coord::tests::rules_give_sudha_only_the_photo_folder ... ok
 test coord::tests::view_reads_back ... ok
 test coord::tests::talk_keys_match_only_with_the_servers_key ... ok

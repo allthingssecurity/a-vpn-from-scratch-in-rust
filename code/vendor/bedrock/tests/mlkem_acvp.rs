@@ -1,11 +1,13 @@
-// Copied unchanged from the PQ book's bedrock (MIT, the author's own
-// code): pq-book commit 1d0ccf07582431f8ca5e8f79b09ba9f040a2516a,
-// code/bedrock/tests/mlkem_acvp.rs.
+// Copied from the PQ book's bedrock (MIT, the author's own code): pq-book
+// commit 1d0ccf07582431f8ca5e8f79b09ba9f040a2516a,
+// code/bedrock/tests/mlkem_acvp.rs. Changed here (vendor/NOTE.md): the
+// path when ACVP_DIR is unset, and missing files fail unless ACVP_SKIP=1.
 
 //! Chapter 8's referee: NIST's ML-KEM test files (ACVP-Server, commit
 //! c719d09), every keyGen and encapDecap test, read from ACVP_DIR
-//! (code/lab/env.sh) or the main checkout's code/lab/acvp. Fetch them once
-//! with `sh code/lab/setup.sh acvp`.
+//! (code/lab/env.sh) or else code/lab/acvp. Fetch them once with
+//! `sh code/lab/setup.sh acvp`. Without them each test fails, unless
+//! ACVP_SKIP=1 says to skip it.
 
 use bedrock::json::{self, Json};
 use bedrock::kpke::Params;
@@ -13,7 +15,7 @@ use bedrock::mlkem;
 
 fn dir() -> String {
     std::env::var("ACVP_DIR").unwrap_or_else(|_| {
-        concat!(env!("CARGO_MANIFEST_DIR"), "/../lab/acvp").to_string()
+        concat!(env!("CARGO_MANIFEST_DIR"), "/../../lab/acvp").to_string()
     })
 }
 
@@ -21,13 +23,15 @@ fn load(folder: &str) -> Option<Json> {
     let path = format!("{}/{folder}/internalProjection.json", dir());
     match std::fs::read_to_string(&path) {
         Ok(t) => Some(json::parse(&t).expect("the file parses")),
-        Err(_) => {
-            eprintln!(
-                "{path} is missing: `sh code/lab/setup.sh acvp` fetches it \
-                 (or set ACVP_DIR); skipping"
-            );
+        Err(_) if std::env::var("ACVP_SKIP").as_deref() == Ok("1") => {
+            eprintln!("{path} is missing; ACVP_SKIP=1, so skipping");
             None
         }
+        Err(e) => panic!(
+            "{path}: {e}: no NIST files, so no case was checked. \
+             `sh code/lab/setup.sh acvp` fetches them (or set ACVP_DIR; \
+             ACVP_SKIP=1 skips this test)"
+        ),
     }
 }
 

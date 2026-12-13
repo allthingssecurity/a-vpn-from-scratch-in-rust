@@ -1,0 +1,18 @@
+# README step 2: pouch pq-psk on loopback, ports 7700 and 7701, a round every 5 s (keys printed only)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+--- Raghav's side (second terminal)
+   0.000 s  Raghav's companion: on 127.0.0.1:7701, the post-quantum exchange with 127.0.0.1:7700 (CkrMVJkr), as the offering side; keys go nowhere (printed only)
+   0.000 s  Raghav's companion: round 1 (every 5 s): a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 127.0.0.1:7700
+   0.001 s  Raghav's companion: round 1: got the locked secret (ct, 1088 bytes) in a 1096-byte letter; opened it with the lockbox's key
+   0.001 s  Raghav's companion: round 1's key, fingerprint 33480740
+   5.048 s  Raghav's companion: round 2 (every 5 s): a fresh ML-KEM-768 lockbox; sent its open half (ek, 1184 bytes) in a 1192-byte letter to 127.0.0.1:7700
+   5.049 s  Raghav's companion: round 2: got the locked secret (ct, 1088 bytes) in a 1096-byte letter; opened it with the lockbox's key
+   5.049 s  Raghav's companion: round 2's key, fingerprint bac2571b
+   5.049 s  Raghav's companion: done, 2 keys agreed
+--- Ira's side (first terminal)
+   0.000 s  Ira's companion: on 127.0.0.1:7700, the post-quantum exchange with 127.0.0.1:7701 (2XfeuJDo), as the answering side; keys go nowhere (printed only)
+   0.360 s  Ira's companion: round 1: got a lockbox (ek, 1184 bytes) in a 1192-byte letter; locked a fresh 32-byte secret in it (ct, 1088 bytes, a 1096-byte letter back)
+   0.360 s  Ira's companion: round 1's key, fingerprint 33480740
+   5.408 s  Ira's companion: round 2: got a lockbox (ek, 1184 bytes) in a 1192-byte letter; locked a fresh 32-byte secret in it (ct, 1088 bytes, a 1096-byte letter back)
+   5.408 s  Ira's companion: round 2's key, fingerprint bac2571b
+   5.408 s  Ira's companion: done, 2 keys agreed
