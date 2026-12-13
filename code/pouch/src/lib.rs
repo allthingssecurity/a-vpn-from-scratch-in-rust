@@ -96,6 +96,10 @@ pub mod config;
 /// port did my letter arrive from?", its answer, and FINGERPRINT's CRC-32.
 pub mod stun;
 
+/// Chapter 12: hole punching: the meeting point's two lines of text and
+/// the knocking habit.
+pub mod punch;
+
 /// X25519 (RFC 7748), copied unchanged from the TLS book's veil
 /// (pouch/NOTE.md). Chapter 5's handshake uses it for its three key
 /// agreements.

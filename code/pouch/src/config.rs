@@ -15,6 +15,9 @@
 //!   PublicKey = <base64>
 //!   AllowedIPs = 10.9.0.0/24, 0.0.0.0/0
 //!   Endpoint = 198.51.100.2:51820
+//!   PersistentKeepalive = 25   chapter 12: an empty letter after 25 s
+//!                              with no letter either way (off, or 1 to
+//!                              65535 seconds, as wg(8) says)
 //!
 //! `wg` itself reads only PrivateKey, ListenPort, FwMark and the [Peer]
 //! lines; Address, DNS and MTU are for whoever sets up the card (wg-quick,
@@ -44,6 +47,8 @@ pub struct PeerConfig {
     pub public_key: [u8; 32],
     pub allowed_ips: Vec<Prefix>,
     pub endpoint: Option<SocketAddr>,
+    /// Chapter 12: seconds; None or 0 is off.
+    pub persistent_keepalive: Option<u16>,
 }
 
 /// A comma-separated list, each item parsed by `f`.
@@ -69,6 +74,14 @@ fn mark(v: &str) -> Result<u32, String> {
         }
         None => num("FwMark", v),
     }
+}
+
+/// PersistentKeepalive as wg(8) reads it: "off", 0, or 1 to 65535.
+fn keepalive(v: &str) -> Result<u16, String> {
+    if v.eq_ignore_ascii_case("off") {
+        return Ok(0);
+    }
+    num("PersistentKeepalive", v)
 }
 
 impl Config {
@@ -140,6 +153,10 @@ impl Config {
                                 at(format!("Endpoint '{v}': not IP:PORT"))
                             })?)
                         }
+                        "persistentkeepalive" => {
+                            p.persistent_keepalive =
+                                Some(keepalive(v).map_err(at)?)
+                        }
                         _ => return Err(at(format!("unknown key '{k}'"))),
                     }
                 }
@@ -177,6 +194,9 @@ impl Config {
             s += &format!("AllowedIPs = {}\n", ips.join(", "));
             if let Some(e) = p.endpoint {
                 s += &format!("Endpoint = {e}\n");
+            }
+            if let Some(k) = p.persistent_keepalive.filter(|&k| k > 0) {
+                s += &format!("PersistentKeepalive = {k}\n");
             }
         }
         s
@@ -235,5 +255,24 @@ Endpoint = 198.51.100.2:51820
         let bad = IRA.replace("198.51.100.2:51820", "press.example:51820");
         assert!(Config::parse(&bad).unwrap_err().starts_with("line 12:"));
         assert!(Config::parse("[Peer]\nPublicKey = x").is_err());
+    }
+
+    #[test]
+    fn persistent_keepalive_is_read() {
+        let with = IRA.replace(
+            "Endpoint = 198.51.100.2:51820",
+            "PersistentKeepalive = 25",
+        );
+        let c = Config::parse(&with).unwrap();
+        assert_eq!(c.peers[0].persistent_keepalive, Some(25));
+        assert!(c.strip().contains("PersistentKeepalive = 25"));
+        let off = with.replace("= 25", "= off");
+        let c = Config::parse(&off).unwrap();
+        assert_eq!(c.peers[0].persistent_keepalive, Some(0));
+        let bad = with.replace("= 25", "= 70000");
+        assert_eq!(
+            Config::parse(&bad).unwrap_err(),
+            "line 12: PersistentKeepalive '70000'"
+        );
     }
 }

@@ -1,0 +1,11 @@
+# pouch-lab$ sudo sh ch12-hole-punching/netns.sh matrix 3
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, wireguard-tools 1.0.20250521-1ubuntu1, 2026-12-13
+Ekta's box ordinary, the provider's ordinary, trial 1: Ira's knocks in: 14 of 15; Raghav's knocks in: 15 of 15; STUN said strict: no
+Ekta's box ordinary, the provider's ordinary, trial 2: Ira's knocks in: 14 of 15; Raghav's knocks in: 15 of 15; STUN said strict: no
+Ekta's box ordinary, the provider's ordinary, trial 3: Ira's knocks in: 14 of 15; Raghav's knocks in: 15 of 15; STUN said strict: no
+Ekta's box ordinary, the provider's strict, trial 1: Ira's knocks in: 0 of 15; Raghav's knocks in: 0 of 15; STUN said strict: yes
+Ekta's box ordinary, the provider's strict, trial 2: Ira's knocks in: 0 of 15; Raghav's knocks in: 0 of 15; STUN said strict: yes
+Ekta's box ordinary, the provider's strict, trial 3: Ira's knocks in: 0 of 15; Raghav's knocks in: 0 of 15; STUN said strict: yes
+Ekta's box strict, the provider's strict, trial 1: Ira's knocks in: 0 of 15; Raghav's knocks in: 0 of 15; STUN said strict: yes
+Ekta's box strict, the provider's strict, trial 2: Ira's knocks in: 0 of 15; Raghav's knocks in: 0 of 15; STUN said strict: yes
+Ekta's box strict, the provider's strict, trial 3: Ira's knocks in: 0 of 15; Raghav's knocks in: 0 of 15; STUN said strict: yes

@@ -1,0 +1,13 @@
+# pouch-lab$ sudo sh ch12-hole-punching/netns.sh one-punch 1
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, wireguard-tools 1.0.20250521-1ubuntu1, 2026-12-13
+--- Raghav's quick fix: one knock each, no meeting point; Ira's 1 s after Raghav's
+--- Raghav's box
+   0.000 s  Raghav: knock 1 of 1, 28 bytes, to 203.0.113.20:51820
+   1.003 s  Raghav's box got: a knock from Ira at 203.0.113.20:51820, 28 bytes (1 so far); answered it
+   4.003 s  Raghav: knocked 1 times, 0 answered; heard 1 knocks from Ira: their knocks got in, but none of mine
+--- Ira
+   0.000 s  Ira: knock 1 of 1, 28 bytes, to 198.51.100.7:51820
+   0.000 s  Ira got: the answer to knock 1, 40 bytes, from 198.51.100.7:51820: it saw me as 203.0.113.20:51820
+   2.001 s  Ira: knocked 1 times, 1 answered; heard 0 knocks from Raghav: my knocks got in, but none of theirs
+The provider's gate turned away at its own door: 0 letters, 0 bytes
+Ekta's Wi-Fi box turned away at its own door: 1 letters, 56 bytes

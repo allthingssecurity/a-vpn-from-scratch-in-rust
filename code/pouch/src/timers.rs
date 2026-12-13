@@ -232,6 +232,9 @@ pub enum Action {
     /// We sent letters and heard nothing at all for 10 + 5 s (+ jitter):
     /// the keys may be lost on the other side, so a new handshake.
     NewHandshake,
+    /// Chapter 12: no sealed letter either way for PersistentKeepalive
+    /// seconds: an empty letter, so the gates keep their register lines.
+    Persistent,
 }
 
 /// The per-peer habits, each a deadline in milliseconds or nothing.
@@ -246,6 +249,9 @@ pub struct Timers {
     last_hello: Option<u64>,
     /// Sent the 165 s handshake for the current keys already.
     pub lastminute: bool,
+    /// Chapter 12: PersistentKeepalive in ms (0: off), and when it is due.
+    pub persistent: u64,
+    persistent_at: Option<u64>,
 }
 
 impl Timers {
@@ -303,6 +309,16 @@ impl Timers {
         self.new_handshake_at = None;
     }
 
+    /// Chapter 12: any sealed letter, sent or received (a handshake
+    /// letter, data or an empty one) starts the persistent keepalive's
+    /// count again (the kernel's timers.c,
+    /// wg_timers_any_authenticated_packet_traversal).
+    pub fn traversal(&mut self, now: u64) {
+        if self.persistent > 0 {
+            self.persistent_at = Some(now + self.persistent);
+        }
+    }
+
     /// The first timer that has run out at `now`, if any.
     pub fn due(&mut self, now: u64) -> Option<Action> {
         let out = |t: Option<u64>| t.is_some_and(|t| now >= t);
@@ -313,6 +329,10 @@ impl Timers {
                 return Some(Action::GiveUp);
             }
             return Some(Action::Retry);
+        }
+        if out(self.persistent_at) {
+            self.persistent_at = None;
+            return Some(Action::Persistent);
         }
         if out(self.keepalive_at) {
             self.keepalive_at = None;
@@ -440,6 +460,21 @@ mod tests {
         assert_eq!(letters, 18);
         assert_eq!(now, 18 * 5_100); // 91.8 s with 100 ms of jitter each
         assert!(!t.trying());
+    }
+
+    #[test]
+    fn persistent_keepalive_after_25_s_either_way() {
+        let mut t = Timers {
+            persistent: 25_000,
+            ..Timers::default()
+        };
+        t.traversal(1_000); // a letter out at 1 s
+        t.traversal(9_000); // one in at 9 s: count again
+        assert_eq!(t.due(33_999), None);
+        assert_eq!(t.due(34_000), Some(Action::Persistent));
+        let mut off = Timers::default();
+        off.traversal(0);
+        assert_eq!(off.due(100_000), None);
     }
 
     #[test]

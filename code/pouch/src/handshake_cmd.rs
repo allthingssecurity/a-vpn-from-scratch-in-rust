@@ -88,7 +88,8 @@ pub fn keys_line(name: &str, s: &Session) -> String {
 /// What Ekta reads on the cable: addresses, the size with the 28 bytes of
 /// IP and UDP header, the type byte, and the fields in the open.
 pub fn ekta(from: SocketAddr, to: SocketAddr, msg: &[u8]) -> String {
-    let wire = 20 + 8 + msg.len();
+    // the IP header: 20 bytes for IPv4, 40 for IPv6 (chapter 12)
+    let wire = if to.is_ipv6() { 40 } else { 20 } + 8 + msg.len();
     let idx =
         |at: usize| u32::from_le_bytes(msg[at..at + 4].try_into().unwrap());
     let open = match msg[0] {

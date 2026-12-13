@@ -87,6 +87,7 @@ up() {
   echo "$K# ip link set wg0 up"
   ip -n "$K" link set wg0 up
   # The kernel's own notes on letters it drops (dynamic debug).
+  modprobe wireguard 2>/dev/null || true
   echo 'module wireguard +p' >/sys/kernel/debug/dynamic_debug/control 2>/dev/null || true
 }
 # ira_writes [FLAGS]: pouch in ira writes letter 1 to the kernel.

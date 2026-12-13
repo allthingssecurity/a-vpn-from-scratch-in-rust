@@ -19,8 +19,12 @@
 //! `conf FILE`, what pouch reads in a config file.
 //! Chapter 11: `stun-server` and `stun`, asking a server outside which
 //! address and port a letter arrived from (stun_cmd.rs, stun.rs).
+//! Chapter 12: `meet-server` and `punch`, and `up --meet`: a meeting
+//! point that tells two sides each other's outside address, and the
+//! knocks that open both gates at once (punch_cmd.rs, punch.rs).
 
 mod handshake_cmd;
+mod punch_cmd;
 mod stun_cmd;
 mod up_cmd;
 
@@ -60,7 +64,12 @@ const USAGE: &str = "usage:
   pouch conf      FILE [--strip]
   pouch stun-server --on IP:PORT [--on IP:PORT] [--count N] [--as NAME]
   pouch stun      --server IP:PORT [--server IP:PORT] --on IP:PORT
-                  [--as NAME] [--hex]";
+                  [--as NAME] [--hex]
+  pouch meet-server --on IP:PORT [--as NAME]
+  pouch punch     --on IP:PORT [--stun IP:PORT]... [--meet IP:PORT]
+                  [--peer IP:PORT] --as NAME --with NAME [--knocks N]
+                  [--knock-every MS] [--linger MS] [--wait-first MS]
+  pouch up        ... [--stun IP:PORT]... --meet IP:PORT [--knocks N]";
 
 /// Ira's flat number on the Mac (code/lab/env.sh, PORT_I).
 const IRA_PORT: u16 = 7700;
@@ -99,6 +108,8 @@ fn main() -> ExitCode {
         Some("conf") => up_cmd::conf(&args[1..]),
         Some("stun-server") => stun_cmd::server(&args[1..]),
         Some("stun") => stun_cmd::client(&args[1..]),
+        Some("meet-server") => punch_cmd::meet_server(&args[1..]),
+        Some("punch") => punch_cmd::punch(&args[1..]),
         Some(other) => Err(format!("unknown command '{other}'\n{USAGE}")),
         None => Err(format!("no command given\n{USAGE}")),
     };

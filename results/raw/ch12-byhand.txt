@@ -1,0 +1,54 @@
+# python3 code/ch12-hole-punching/byhand.py --answers (Python 3.15.2)
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+§12.1 a knock: 28 bytes (chapter 11's Binding request) + 8 + 20 = 56 bytes on the wire
+§12.1 56 × 8 = 448 bits at 10,000,000 a second = 0.0448 ms; then 200 km of glass, 1 ms: about 1.04 ms gate to gate
+§12.1 Ira knocks at 0 ms; her knock reaches the provider's gate at about 1 ms, before Raghav's has left: dropped
+§12.1 Raghav's box hears the meeting point 1.5 ms later and knocks at 1.5 ms; it writes its lines on the way out
+§12.1 it reaches Ekta's box at 1.5 + 1 = 2.5 ms, where Ira's line is 2.5 ms old: let in
+§12.1 Ira's knock 2 at 200 ms: Raghav's line is 198.5 ms old, far inside its 30 s: let in
+§12.2 a line that saw one letter out and nothing back: 30 s (chapter 11's measurement)
+§12.2 a line that saw a conversation: 120 s
+§12.2 fifteen knocks, 200 ms apart: the last at 14 × 200 = 2800 ms; listen 1,000 ms more: 3800 ms in all
+§12.2 a knock lost in every 15 still leaves 14 of 15
+§12.3 'meet Ira 203.0.113.20:51820 Raghav' = 34 bytes
+§12.3 'peer Raghav 198.51.100.7:51820' = 30 bytes
+§12.3 Raghav's: 'meet Raghav 198.51.100.7:51820 Ira' = 34 bytes; 'peer Ira 203.0.113.20:51820' = 27 bytes
+§12.4 the answer: 40 bytes (20 + 12 + 8) + 8 + 20 = 68 bytes on the wire
+§12.5 letter 1: 148 + 8 + 20 = 176 bytes; 176 × 8 = 1408 bits at 10 Mbit/s = 0.1408 ms, about 0.14 ms at Ekta's box
+§12.5 then 200 km of glass, 1 ms: 0.14 + 1 = 1.14 ms at the provider's gate
+§12.5 the empty letter: 32 + 8 + 20 = 60 bytes; a ping: 84 sealed as 128, + 28 = 156
+§12.6 no keepalive: at 30 s the line is 30 − 9 = 21 s past its last letter: 120 − 21 = 99 s left
+§12.6 then 30 fewer at each check: 69, 39, 9; gone at about 129 s
+§12.6 without the wave, turned away at the provider's gate: Ira's first knock, letter 1 and three pings: 56 + 176 + 3 × 156 = 700 bytes in 5 letters
+§12.6 25 s against the 30 s line: 5 s to spare; against 120 s: 120 ÷ 25 = 4.8 waves
+§12.6 a wave every 25 s: the line never falls below 120 − 25 = 95 s
+§12.6 the checks read 119, 114, 109, 114: 120 − 1 = 119, 120 − 6 = 114, 120 − 11 = 109, 120 − 6 = 114 (1, 6, 11 and 6 s after a wave)
+§12.6 a day: 24 × 60 × 60 = 86,400 s
+§12.6 every 25 s: 86,400 ÷ 25 = 3,456 empty letters × 60 bytes = 207,360 bytes a day, about 0.2 MB
+§12.8 one knock each, 35 s apart: Raghav's line is 35 s old, its life is 30 s: 5 s too late
+§12.8 every 1 s: 86,400 empty letters × 60 bytes = 5,184,000 bytes a day, about 5.2 MB
+§12.8 a 30-day month: 30 × 5,184,000 = 155,520,000 bytes, about 156 MB
+§12.8 every 1 s against every 25 s: 86,400 ÷ 3,456 = 25 times the letters
+§12.9 the strict run: 15 knocks turned away at each gate, 15 × 56 = 840 bytes
+§12.9 the toy gate: 8 ports, 2 opened: one knock hits 2 in 8 = 1 in 4, misses 3 in 4
+§12.9 two knocks both miss: 3/4 × 3/4 = 9/16; at least one hits: 7/16 = 43.8%
+§12.9 three knocks all miss: 9/16 × 3/4 = 27/64; at least one hits: 37/64 = 57.8%
+§12.9 ports on one outside address: 2^16 = 65,536
+§12.9 one strict side opens 256 lines: a random knock hits one with chance 256 in 65,536 = 1 in 256; misses 255 in 256
+§12.9 174 knocks: all miss with chance (255/256)^174 = 0.5061; at least one hits: 1 − 0.5061 = 49.39%; at 100 knocks a second, 1.7 s
+§12.9 256 knocks: all miss with chance (255/256)^256 = 0.3672; at least one hits: 1 − 0.3672 = 63.28%; at 100 knocks a second, 2.6 s
+§12.9 1024 knocks: all miss with chance (255/256)^1024 = 0.0182; at least one hits: 1 − 0.0182 = 98.18%; at 100 knocks a second, 10.2 s
+§12.9 2048 knocks: all miss with chance (255/256)^2048 = 0.0003; at least one hits: 1 − 0.0003 = 99.97%; at 100 knocks a second, 20.5 s
+§12.9 the article's 174 is its count for an even chance; the first count past one half is 178 knocks: 50.18% (177: 49.98%)
+§12.9 two strict sides: a knock from each side makes a pair, and a pair works with chance
+§12.9   1 in 65,536 × 65,536 = 2^32 = 4,294,967,296
+§12.9 the birthday puzzle: 23 children make 23 × 22 ÷ 2 = 253 pairs; two share a birthday: 50.7%
+§12.9 for 50.0%: ln 2 = 0.69; n × n = 0.69 × 2^32 = 2,977,044,472, n = 54,562 knocks each; at 100 a second, 9.1 minutes
+§12.9 for 99.9%: ln 1,000 = 6.91; n × n = 6.91 × 2^32 = 29,668,583,012, n = 172,246 knocks each; at 100 a second, 28.7 minutes
+§12.10 a knock over IPv6: 28 + 8 + 40 = 76 bytes; three of them: 228 bytes
+§12.10 letter 1 over IPv6: 148 + 8 + 40 = 196 bytes; the empty letter: 80
+§12.10 APNIC's IPv6 capability, read 2026-12-11: Jio (AS55836) 96.08%, Airtel mobile (AS45609) 87.65%, India 79.18%
+-- answers --
+1. the empty letter over IPv6: 32 + 8 + 40 = 80 bytes; every 25 s for a day: 3,456 × 80 = 276,480 bytes
+2. every 10 s: 86,400 ÷ 10 = 8,640 letters × 60 = 518,400 bytes a day; 10 s is under the 30 s line, so the door stays open, at 2.5 times the cost
+3. 512 knocks at 256 open lines: 1 - (255/256)^512 = 86.5%; at 100 a second, 5.12 s

@@ -1,6 +1,7 @@
 # python3 code/ch08-cookies/byhand.py --answers (Python 3.15.2)
 # the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
-§8.1 one stranger without cookies on the Mac (chapter 7): 29.4 µs, so 1,000,000 / 29.4 = 34013 a second
+§8 opening: 439257 refusals over the flood's 20 s: 439257 / 20 = 21962 a second
+§8.1 one stranger without cookies on the Mac (chapter 7): 29.3 µs, so 1,000,000 / 29.3 = 34129 a second
 §8.1 100000 letters 1 a second, 176 bytes on the wire each: 17600000 bytes a second
 §8.1 pouch without cookies read about 22300 of 100000 a second: 77700 a second never reach it
 §8.2 Ira's letter 1: sender index 0xb8c33afd
@@ -34,7 +35,7 @@
 §8.4 a year of cookie replies at 100000 a second: 3153600000000 nonces
 §8.4 their pairs: 4,972,596,479,998,423,200,000,000, a 25-digit number
 §8.4 12 random bytes: 2^96 = 79228162514264337593543950336, a 29-digit number
-§8.4 pairs / values: a repeat about 1 time in 15933
+§8.4 pairs / values: about 5.0 × 10^24 / about 7.9 × 10^28 = 0.0000628, a repeat about 1 time in 15933
 §8.4 24 random bytes: 2^192, a 58-digit number; values / pairs = a 34-digit number
 §8.4 (curious) n × n / 2^97 = 1 in 15933; n × n / 2^193 = 1 in 2^110
 §8.5 Ira's retry: 5000 ms + 23 ms of jitter = 5023 ms after try 1

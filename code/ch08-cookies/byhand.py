@@ -130,7 +130,8 @@ SENDER = 0xB8C33AFD
 MAC1 = bytes.fromhex("c3864181dd058d6e26e64bad5122417b")
 
 # §8.1 the flood and what it costs
-say("§8.1 one stranger without cookies on the Mac (chapter 7): 29.4 µs, so 1,000,000 / 29.4 = %d a second" % (1000000 // 29.4))
+say("§8 opening: 439257 refusals over the flood's 20 s: 439257 / 20 = %d a second" % (439257 // 20))
+say("§8.1 one stranger without cookies on the Mac (chapter 7): 29.3 µs, so 1,000,000 / 29.3 = %d a second" % (1000000 // 29.3))
 say("§8.1 100000 letters 1 a second, 176 bytes on the wire each: %d bytes a second" % (100000 * 176))
 say("§8.1 pouch without cookies read about 22300 of 100000 a second: %d a second never reach it" % (100000 - 22300))
 
@@ -185,7 +186,8 @@ pairs = year * (year - 1) // 2
 say("§8.4 a year of cookie replies at 100000 a second: %d nonces" % year)
 say("§8.4 their pairs: %s, a %d-digit number" % ("{:,}".format(pairs), len(str(pairs))))
 say("§8.4 12 random bytes: 2^96 = %d, a %d-digit number" % (2 ** 96, len(str(2 ** 96))))
-say("§8.4 pairs / values: a repeat about 1 time in %d" % round(2 ** 96 / pairs))
+say("§8.4 pairs / values: about %.1f × 10^24 / about %.1f × 10^28 = %.7f, a repeat about 1 time in %d"
+    % (pairs / 1e24, 2 ** 96 / 1e28, pairs / 2 ** 96, round(2 ** 96 / pairs)))
 say("§8.4 24 random bytes: 2^192, a %d-digit number; values / pairs = a %d-digit number"
     % (len(str(2 ** 192)), len(str(2 ** 192 // pairs))))
 say("§8.4 (curious) n × n / 2^97 = 1 in %d; n × n / 2^193 = 1 in 2^%.0f"

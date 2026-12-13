@@ -38,6 +38,12 @@
 //!                             (32; 1 is chapter 9's one at a time)
 //!   [--workers N]             chapter 10: N threads seal and open each
 //!                             batch (1)
+//!   [--stun IP:PORT]... [--meet IP:PORT] [--knocks N] [--knock-every MS]
+//!                             chapter 12: before the tunnel, learn our
+//!                             outside address, hear the peer's from the
+//!                             meeting point, and knock (punch_cmd.rs)
+//! Chapter 12: a peer's PersistentKeepalive (config file): an empty
+//! letter after that many seconds with no sealed letter either way.
 //!
 //! Every line of the log starts with the seconds since pouch started.
 //! Learning code: not audited, never for real secrets.
@@ -60,6 +66,7 @@ use pouch::transport::{self, TRANSPORT};
 use pouch::tun::{self, Tun};
 
 use crate::handshake_cmd::{ekta, hexs, read_key, short};
+use crate::punch_cmd::{self, Plan};
 
 /// The biggest packet the TUN takes (chapter 9): 1,500 on the cable,
 /// minus 40 of IPv6 header (the bigger of the two), 8 of UDP and the
@@ -146,6 +153,8 @@ struct PeerOpts {
     key: [u8; 32],
     allowed: Vec<Prefix>,
     endpoint: Option<SocketAddr>,
+    /// Chapter 12: PersistentKeepalive, in seconds (0: off).
+    persistent: u16,
 }
 
 struct Opts {
@@ -172,6 +181,8 @@ struct Opts {
     batch: usize,
     /// Chapter 10: threads that seal (and open) each batch.
     workers: usize,
+    /// Chapter 12: STUN, the meeting point and the knocks.
+    plan: Plan,
 }
 
 fn parse(args: &[String]) -> Result<Opts, String> {
@@ -185,6 +196,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
     let (mut config, mut who, mut peer_names) = (None, None, Vec::new());
     let mut quick_roam_any = false;
     let (mut batch, mut workers) = (BATCH, 1);
+    let mut plan = Plan::new();
     let addr = |s: &str| -> Result<SocketAddr, String> {
         s.parse().map_err(|_| format!("'{s}' is not IP:PORT"))
     };
@@ -224,6 +236,9 @@ fn parse(args: &[String]) -> Result<Opts, String> {
                 workers = val()?.parse().map_err(|_| "--workers N")?;
                 workers = workers.clamp(1, 16);
             }
+            "--stun" | "--meet" | "--knocks" | "--knock-every" | "--linger" => {
+                plan.take(a, val()?)?;
+            }
             other => return Err(format!("up: unknown '{other}'")),
         }
     }
@@ -243,6 +258,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
                 key: p.public_key,
                 allowed: p.allowed_ips,
                 endpoint: p.endpoint,
+                persistent: p.persistent_keepalive.unwrap_or(0),
             });
             (
                 KeyPair::from_private(c.private_key),
@@ -257,6 +273,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
                 key: peer_key.ok_or("--peer-key BASE64 is needed")?,
                 allowed: all,
                 endpoint: peer,
+                persistent: 0,
             };
             (key.ok_or("--key FILE is needed")?, vec![one], None)
         }
@@ -283,6 +300,7 @@ fn parse(args: &[String]) -> Result<Opts, String> {
         quick_ip_only,
         batch,
         workers,
+        plan,
     })
 }
 
@@ -433,6 +451,17 @@ pub fn up(args: &[String]) -> Result<(), String> {
     if let Some(mark) = o.fwmark {
         cx.say(format!("{me}: our own letters carry the mark {mark}"));
     }
+    // Chapter 12: find the first peer through the meeting point, and
+    // knock, before any tunnel letter (the same socket, the same port).
+    let mut found = None;
+    let mut early = vec![];
+    if o.plan.meet.is_some() {
+        let say = |line: String| cx.say(line);
+        let at = punch_cmd::find_peer(&sock, &o.plan, me, peer_names[0], &say)?;
+        let k = punch_cmd::knock(&sock, at, &o.plan, me, peer_names[0], &say)?;
+        found = Some(at);
+        early = k.early;
+    }
     let mut checker = Checker::new(&o.key.public);
     checker.ip_only = o.quick_ip_only;
     let mut table = Table::default();
@@ -443,22 +472,36 @@ pub fn up(args: &[String]) -> Result<(), String> {
         }
         let list: Vec<String> =
             p.allowed.iter().map(|a| a.to_string()).collect();
+        let endpoint = if i == 0 {
+            found.or(p.endpoint)
+        } else {
+            p.endpoint
+        };
         cx.say(format!(
             "{me}: peer {} ({}...), AllowedIPs {}, endpoint {}",
             peer_names[i],
             &pouch::keys::base64(&p.key)[..8],
             list.join(", "),
-            p.endpoint.map_or("not known yet".into(), |e| e.to_string())
+            endpoint.map_or("not known yet".into(), |e| e.to_string())
         ));
+        let mut timers = Timers::default();
+        if p.persistent > 0 {
+            timers.persistent = u64::from(p.persistent) * 1000 / o.divided;
+            cx.say(format!(
+                "{me}: peer {}: PersistentKeepalive {} s: an empty letter \
+                 after {} s with no letter either way",
+                peer_names[i], p.persistent, p.persistent
+            ));
+        }
         peers.push(Peer {
             name: peer_names[i],
             key: p.key,
-            endpoint: p.endpoint,
+            endpoint,
             slots: Slots {
                 keep_all: o.keep_keys,
                 ..Slots::default()
             },
-            timers: Timers::default(),
+            timers,
             pending: None,
             newest_clock: [0; 12],
             jar: Jar::new(&p.key),
@@ -479,8 +522,27 @@ pub fn up(args: &[String]) -> Result<(), String> {
         under: false,
         shown: (0, 0, 0, 0, 0),
     });
-    for i in 0..o.peers.len() {
-        send_hello(&cx, &mut live.lock().unwrap(), i, "pouch starts")?;
+    // Chapter 12: a tunnel letter that came through the hole while we
+    // knocked (a letter 1 from the kernel's side, say) is read now.
+    for (msg, from) in &early {
+        match msg.first() {
+            Some(&messages::INITIATION) => answer(&cx, &live, msg, *from)?,
+            Some(&messages::RESPONSE) => finish_hello(&cx, &live, msg, *from)?,
+            _ => {}
+        }
+    }
+    for (i, p) in o.peers.iter().enumerate() {
+        // An Endpoint from the file, or a PersistentKeepalive (as the
+        // kernel does when it is set): letter 1 now. A peer found by
+        // knocking waits for the first packet to send.
+        let punched = i == 0 && found.is_some();
+        let answered = {
+            let l = live.lock().unwrap();
+            l.peers[i].pending.is_some() || l.peers[i].slots.next.is_some()
+        };
+        if (!punched || p.persistent > 0) && !answered {
+            send_hello(&cx, &mut live.lock().unwrap(), i, "pouch starts")?;
+        }
     }
     fn fail(e: String) {
         eprintln!("pouch: error: {e}");
@@ -623,6 +685,7 @@ fn send_hello(
     }
     p.timers.hello_sent(now, j, c);
     p.timers.any_sent();
+    p.timers.traversal(now);
     p.pending = Some(Pending { ira, sender });
     let tries = p.timers.tries;
     l.tally.hellos += 1;
@@ -673,6 +736,7 @@ fn send_empty(
         return Ok(());
     }
     p.timers.any_sent();
+    p.timers.traversal(now);
     l.tally.sent += 1;
     l.tally.keepalives += 1;
     cx.say(format!(
@@ -755,6 +819,48 @@ fn tick(cx: &Ctx, l: &mut Live, i: usize, now: u64) -> Result<(), String> {
                 )?;
             }
             Some(Action::NewHandshake) => {}
+            Some(Action::Persistent) => persistent(cx, l, i, now)?,
+        }
+    }
+    Ok(())
+}
+
+/// Chapter 12: PersistentKeepalive ran out: nothing sealed either way
+/// for that long. The empty letter if the keys may still seal (and a
+/// fresh handshake too once they are 120 s old, as for any letter we
+/// send); letter 1 if there are no usable keys (the kernel's
+/// wg_packet_send_keepalive, which stages the letter and so starts a
+/// handshake).
+fn persistent(
+    cx: &Ctx,
+    l: &mut Live,
+    i: usize,
+    now: u64,
+) -> Result<(), String> {
+    let c = &cx.o.clocks;
+    let secs = l.peers[i].timers.persistent / 1000;
+    let usable = l.peers[i].slots.current.as_ref();
+    match usable.filter(|k| k.usable(now, c)) {
+        Some(k) => {
+            let rekey = k.rekey_after_send(now, c);
+            let why = format!(
+                "a persistent keepalive: no letter either way for {secs} s"
+            );
+            send_empty(cx, l, i, &why)?;
+            let t = &mut l.peers[i].timers;
+            if rekey && !t.trying() && t.may_send_hello(now, c) {
+                t.tries = 0;
+                send_hello(cx, l, i, "a persistent keepalive, keys 120 s old")?;
+            }
+        }
+        None => {
+            let t = &mut l.peers[i].timers;
+            if !t.trying() && t.may_send_hello(now, c) {
+                t.tries = 0;
+                send_hello(cx, l, i, "a persistent keepalive, no usable keys")?;
+            } else {
+                t.traversal(now);
+            }
         }
     }
     Ok(())
@@ -959,6 +1065,7 @@ fn number(
     let name = l.peers[i].name;
     let t = &mut l.peers[i].timers;
     t.any_sent();
+    t.traversal(now);
     t.data_sent(now, j, c);
     if o.log || counter < 2 {
         let size =
@@ -1011,6 +1118,16 @@ fn inward(cx: &Ctx, dev: &Tun, live: &Mutex<Live>) -> Result<(), String> {
             let msg = &bufs[b][..len];
             let job = match msg.first() {
                 Some(&TRANSPORT) => find_keys(cx, live, msg, from),
+                _ if punch_cmd::late_knock(
+                    cx.sock,
+                    msg,
+                    from,
+                    cx.me,
+                    &|s| cx.say(s),
+                ) =>
+                {
+                    None
+                }
                 _ => {
                     // a handshake letter: letters before it are opened
                     // first, so the order holds
@@ -1227,6 +1344,7 @@ fn judge(
         ));
     }
     p.timers.any_received();
+    p.timers.traversal(now);
     let packet = match transport::unpad(padded) {
         Ok(p) => p,
         Err(e) => {
@@ -1330,6 +1448,7 @@ fn finish_hello(
             peer.slots.add(Keys::new(s, now, true));
             peer.timers.handshake_done();
             peer.timers.any_received();
+            peer.timers.traversal(now);
             l.tally.handshakes += 1;
             cx.say(format!(
                 "{} got: letter 2, {} bytes, from {from}: new keys, send {}, \
@@ -1454,6 +1573,7 @@ fn answer(
     let p = &mut l.peers[i];
     p.slots.add(Keys::new(s, now, false));
     p.timers.any_sent();
+    p.timers.traversal(now);
     l.tally.handshakes += 1;
     cx.say(format!(
         "{got}: letter 1 from {from}, clock {} ({}), newer; sent letter 2; \

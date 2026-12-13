@@ -1,0 +1,77 @@
+# pouch-lab$ sudo sh ch12-hole-punching/netns.sh punch provider
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, wireguard-tools 1.0.20250521-1ubuntu1, 2026-12-13
+--- the gates: Ganpat kaka's ordinary; the provider's strict; Ekta's ordinary
+raghav# pouch punch --on 192.168.1.10:51820 --stun 192.0.2.50:3478 --stun 192.0.2.51:3478 --meet 192.0.2.50:3479 --as Raghav --with Ira 
+ira# pouch punch --on 172.16.5.10:51820 --stun 192.0.2.50:3478 --stun 192.0.2.51:3478 --meet 192.0.2.50:3479 --as Ira --with Raghav 
+--- Raghav's box
+   0.000 s  Raghav: letters go from 192.168.1.10:51820 (pouch 0.12.0)
+   0.000 s  Raghav: my outside address, as 192.0.2.50:3478 saw it: 198.51.100.7:40741
+   0.000 s  Raghav: my outside address, as 192.0.2.51:3478 saw it: 198.51.100.7:46155
+   0.000 s  Raghav: two servers saw two ports, 40741 and 46155: my gate writes a new line for every destination, so a knock at the address I give will not find a line
+   0.000 s  Raghav: told the meeting point 192.0.2.50:3479: 'meet Raghav 198.51.100.7:40741 Ira' (34 bytes)
+   0.508 s  Raghav got: 'peer Ira 203.0.113.20:51820' from the meeting point, 27 bytes, after 1 tries: knock now
+   0.508 s  Raghav: knock 1 of 15, 28 bytes, to 203.0.113.20:51820
+   0.508 s  Ekta saw: 192.168.1.10:51820 to 203.0.113.20:51820, 56 bytes on the wire, first bytes 00 01, magic cookie 21 12 a4 42: a STUN Binding request, readable whole
+   0.708 s  Raghav: knock 2 of 15, 28 bytes, to 203.0.113.20:51820
+   0.915 s  Raghav: knock 3 of 15, 28 bytes, to 203.0.113.20:51820
+   1.112 s  Raghav: knock 4 of 15, 28 bytes, to 203.0.113.20:51820
+   1.314 s  Raghav: knock 5 of 15, 28 bytes, to 203.0.113.20:51820
+   1.508 s  Raghav: knock 6 of 15, 28 bytes, to 203.0.113.20:51820
+   1.710 s  Raghav: knock 7 of 15, 28 bytes, to 203.0.113.20:51820
+   1.913 s  Raghav: knock 8 of 15, 28 bytes, to 203.0.113.20:51820
+   2.115 s  Raghav: knock 9 of 15, 28 bytes, to 203.0.113.20:51820
+   2.314 s  Raghav: knock 10 of 15, 28 bytes, to 203.0.113.20:51820
+   2.509 s  Raghav: knock 11 of 15, 28 bytes, to 203.0.113.20:51820
+   2.713 s  Raghav: knock 12 of 15, 28 bytes, to 203.0.113.20:51820
+   2.912 s  Raghav: knock 13 of 15, 28 bytes, to 203.0.113.20:51820
+   3.114 s  Raghav: knock 14 of 15, 28 bytes, to 203.0.113.20:51820
+   3.310 s  Raghav: knock 15 of 15, 28 bytes, to 203.0.113.20:51820
+   4.312 s  Raghav: knocked 15 times, 0 answered; heard 0 knocks from Ira: no knock got through either way
+   4.312 s  Raghav: Ira is at 203.0.113.20:51820
+--- Ira
+   0.000 s  Ira: letters go from 172.16.5.10:51820 (pouch 0.12.0)
+   0.000 s  Ira: my outside address, as 192.0.2.50:3478 saw it: 203.0.113.20:51820
+   0.000 s  Ira: my outside address, as 192.0.2.51:3478 saw it: 203.0.113.20:51820
+   0.000 s  Ira: both servers saw 203.0.113.20:51820: one register line for every destination, so the other side can knock at it
+   0.000 s  Ira: told the meeting point 192.0.2.50:3479: 'meet Ira 203.0.113.20:51820 Raghav' (34 bytes)
+   0.000 s  Ira got: 'peer Raghav 198.51.100.7:40741' from the meeting point, 30 bytes, after 1 tries: knock now
+   0.000 s  Ira: knock 1 of 15, 28 bytes, to 198.51.100.7:40741
+   0.000 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:40741, 56 bytes on the wire, first bytes 00 01, magic cookie 21 12 a4 42: a STUN Binding request, readable whole
+   0.201 s  Ira: knock 2 of 15, 28 bytes, to 198.51.100.7:40741
+   0.408 s  Ira: knock 3 of 15, 28 bytes, to 198.51.100.7:40741
+   0.605 s  Ira: knock 4 of 15, 28 bytes, to 198.51.100.7:40741
+   0.807 s  Ira: knock 5 of 15, 28 bytes, to 198.51.100.7:40741
+   1.001 s  Ira: knock 6 of 15, 28 bytes, to 198.51.100.7:40741
+   1.203 s  Ira: knock 7 of 15, 28 bytes, to 198.51.100.7:40741
+   1.406 s  Ira: knock 8 of 15, 28 bytes, to 198.51.100.7:40741
+   1.608 s  Ira: knock 9 of 15, 28 bytes, to 198.51.100.7:40741
+   1.807 s  Ira: knock 10 of 15, 28 bytes, to 198.51.100.7:40741
+   2.002 s  Ira: knock 11 of 15, 28 bytes, to 198.51.100.7:40741
+   2.206 s  Ira: knock 12 of 15, 28 bytes, to 198.51.100.7:40741
+   2.405 s  Ira: knock 13 of 15, 28 bytes, to 198.51.100.7:40741
+   2.607 s  Ira: knock 14 of 15, 28 bytes, to 198.51.100.7:40741
+   2.803 s  Ira: knock 15 of 15, 28 bytes, to 198.51.100.7:40741
+   3.805 s  Ira: knocked 15 times, 0 answered; heard 0 knocks from Raghav: no knock got through either way
+   3.805 s  Ira: Raghav is at 198.51.100.7:40741
+--- Ganpat kaka's gate's register (conntrack -L -p udp, in c12-gate)
+udp      17 25 src=192.168.1.10 dst=192.0.2.50 sport=51820 dport=3478 src=192.0.2.50 dst=100.64.7.2 sport=3478 dport=51820 mark=0 use=1
+udp      17 26 src=192.168.1.10 dst=192.0.2.50 sport=51820 dport=3479 src=192.0.2.50 dst=100.64.7.2 sport=3479 dport=51820 mark=0 use=1
+udp      17 25 src=192.168.1.10 dst=192.0.2.51 sport=51820 dport=3478 src=192.0.2.51 dst=100.64.7.2 sport=3478 dport=51820 mark=0 use=1
+udp      17 28 src=192.168.1.10 dst=203.0.113.20 sport=51820 dport=51820 [UNREPLIED] src=203.0.113.20 dst=100.64.7.2 sport=51820 dport=51820 mark=0 use=1
+--- The provider's gate's register (conntrack -L -p udp, in c12-provider)
+udp      17 25 src=100.64.7.2 dst=192.0.2.50 sport=51820 dport=3478 src=192.0.2.50 dst=198.51.100.7 sport=3478 dport=40741 mark=0 use=1
+udp      17 26 src=100.64.7.2 dst=192.0.2.50 sport=51820 dport=3479 src=192.0.2.50 dst=198.51.100.7 sport=3479 dport=39841 mark=0 use=1
+udp      17 25 src=100.64.7.2 dst=192.0.2.51 sport=51820 dport=3478 src=192.0.2.51 dst=198.51.100.7 sport=3478 dport=46155 mark=0 use=1
+udp      17 28 src=100.64.7.2 dst=203.0.113.20 sport=51820 dport=51820 [UNREPLIED] src=203.0.113.20 dst=198.51.100.7 sport=51820 dport=10439 mark=0 use=1
+--- Ekta's Wi-Fi box's register (conntrack -L -p udp, in c12-ekta)
+udp      17 26 src=172.16.5.10 dst=192.0.2.50 sport=51820 dport=3478 src=192.0.2.50 dst=203.0.113.20 sport=3478 dport=51820 mark=0 use=1
+udp      17 26 src=172.16.5.10 dst=192.0.2.50 sport=51820 dport=3479 src=192.0.2.50 dst=203.0.113.20 sport=3479 dport=51820 mark=0 use=1
+udp      17 26 src=172.16.5.10 dst=192.0.2.51 sport=51820 dport=3478 src=192.0.2.51 dst=203.0.113.20 sport=3478 dport=51820 mark=0 use=1
+udp      17 28 src=172.16.5.10 dst=198.51.100.7 sport=51820 dport=40741 [UNREPLIED] src=198.51.100.7 dst=203.0.113.20 sport=40741 dport=51820 mark=0 use=1
+The provider's gate turned away at its own door: 15 letters, 840 bytes
+Ekta's Wi-Fi box turned away at its own door: 15 letters, 840 bytes
+--- Tanvi's meeting point's log
+Tanvi's meeting point: answering on 192.0.2.50:3479
+Tanvi's meeting point 192.0.2.50:3479: Raghav says the outside address is 198.51.100.7:40741 (the letter came from 198.51.100.7:39841), 34 bytes, waiting for Ira
+Tanvi's meeting point 192.0.2.50:3479: Ira says the outside address is 203.0.113.20:51820 (the letter came from 203.0.113.20:51820), 34 bytes, waiting for Raghav
+Tanvi's meeting point 192.0.2.50:3479: Ira and Raghav are both here: sent 'peer Raghav 198.51.100.7:40741' to 203.0.113.20:51820 and 'peer Ira 203.0.113.20:51820' to 198.51.100.7:39841, at the same moment

@@ -42,8 +42,8 @@ header() {
 # --- by hand, then by python3; the tests; one question on the Mac ---
 { header "python3 code/ch11-nat/byhand.py --answers ($(python3 --version))"
   python3 "$HERE/byhand.py" --answers; } >"$RAW/$CH-byhand.txt"
-{ header "cargo test --release -p pouch --lib stun"
-  nice -n 19 cargo test --release -j 2 -p pouch --lib stun 2>&1 | grep -E '^test [a-z0-9_]+::|test result: ok. [1-9]'
+{ header "cargo test --release -p pouch stun"
+  nice -n 19 cargo test --release -j 2 -p pouch stun 2>&1 | grep -E '^test [a-z0-9_]+::|test result: ok. [1-9]'
 } >"$RAW/$CH-test.txt"
 { header "cargo run -q --release -- stun --server 127.0.0.1:7703 --on 127.0.0.1:$PORT_R (a second shell: stun-server --on 127.0.0.1:7703)"
   "$BIN/pouch" stun-server --on "$PARTY_HOST:$PORT_STUN" --count 1 --as "Tanvi's STUN server" >"$SCRATCH/mac-server.txt" &

@@ -1,0 +1,40 @@
+# pouch-lab$ sudo sh ch12-hole-punching/netns.sh door ira.conf 140
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, wireguard-tools 1.0.20250521-1ubuntu1, 2026-12-13
+raghav# pouch up --config ch12-hole-punching/raghav.conf --name pouch0 --on 192.168.1.10:51820 --stun 192.0.2.50:3478 --meet 192.0.2.50:3479
+ira# pouch up --config ch12-hole-punching/ira.conf --name pouch0 --who Ira --on 172.16.5.10:51820 --stun 192.0.2.50:3478 --meet 192.0.2.50:3479
+ira# ping -c 5 -i 0.5 10.9.0.2
+64 bytes from 10.9.0.2: icmp_seq=2 ttl=64 time=0.306 ms
+64 bytes from 10.9.0.2: icmp_seq=3 ttl=64 time=0.282 ms
+64 bytes from 10.9.0.2: icmp_seq=4 ttl=64 time=0.273 ms
+64 bytes from 10.9.0.2: icmp_seq=5 ttl=64 time=0.238 ms
+5 packets transmitted, 4 received, 20% packet loss, time 2022ms
+--- quiet for 140 s
+after 30 s: the provider's line for Ira: 99 s left
+after 60 s: the provider's line for Ira: 69 s left
+after 90 s: the provider's line for Ira: 39 s left
+after 120 s: the provider's line for Ira: 9 s left
+after 140 s: the provider's line for Ira: gone
+ira# ping -c 3 -i 0.5 10.9.0.2
+3 packets transmitted, 0 received, 100% packet loss, time 1011ms
+--- Ira's pouch, from the first ping on
+   3.801 s  Ira: knocked 15 times, 14 answered; heard 15 knocks from Raghav: the hole is open both ways
+   3.801 s  Ira: peer Raghav (2XfeuJDo...), AllowedIPs 10.9.0.2/32, endpoint 198.51.100.7:51820
+   5.015 s  Ira: sent letter 1 (try 1), 148 bytes, to 198.51.100.7:51820: a packet to send, no usable keys; clock 400000006b1de00f00000000
+   5.015 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 176 bytes on the wire, first byte 0x01: sender index 0xb8c33afd, 32 bytes of a fresh public key, then 76 sealed bytes and 32 of checks
+   5.015 s  Ira got: letter 2, 92 bytes, from 198.51.100.7:51820: new keys, send 1ab0ea20..., receive c1aab9ad..., index 0xb8c33afd; they become current
+   5.016 s  Ira: sent the 32-byte empty letter, counter 0: so the other side knows the keys work
+   5.016 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 0, then 16 sealed bytes
+   5.525 s  Ira: the TUN gave 84 bytes: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping); for Raghav, sealed under index 0x3367c675 with counter 1, 128 bytes, to 198.51.100.7:51820
+   5.525 s  Ira got: 128 bytes from 198.51.100.7:51820 under index 0xb8c33afd, counter 0: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+   6.027 s  Ira got: 128 bytes from 198.51.100.7:51820 under index 0xb8c33afd, counter 1: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+  17.046 s  Ira: sent the 32-byte empty letter, counter 5: a keepalive: letters came in and we sent nothing back for 10 s
+  17.046 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 5, then 16 sealed bytes
+ 147.632 s  Ira: sent letter 1 (try 1), 148 bytes, to 198.51.100.7:51820: the keys are 142.616 s old; clock 400000006b1de09d25000000
+--- Raghav's pouch, its last lines
+   5.630 s  Raghav's box got: 32 bytes from 203.0.113.20:51820, counter 0: the empty letter
+   5.639 s  Raghav: the last second: 1 letters 1, 0 cookie replies, 0 with mac2, 1 X25519 runs
+   6.139 s  Raghav's box got: 128 bytes from 203.0.113.20:51820 under index 0x3367c675, counter 1: IPv4 10.9.0.1 to 10.9.0.2, 84 bytes, hops left 64, ICMP echo request (ping)
+   6.140 s  Raghav: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; for Ira, sealed under index 0xb8c33afd with counter 0, 128 bytes, to 203.0.113.20:51820
+   6.641 s  Raghav: the TUN gave 84 bytes: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply; for Ira, sealed under index 0xb8c33afd with counter 1, 128 bytes, to 203.0.113.20:51820
+  17.661 s  Raghav's box got: 32 bytes from 203.0.113.20:51820, counter 5: the empty letter
+The provider's gate turned away at its own door: 5 letters, 700 bytes

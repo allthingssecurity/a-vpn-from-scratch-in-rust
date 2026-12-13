@@ -1,0 +1,160 @@
+# pouch-lab$ sudo sh ch12-hole-punching/netns.sh door ira-every-second.conf 60
+# the lab VM: Ubuntu 26.04 LTS, kernel 7.0.0-28-generic, aarch64, nftables v1.1.6, wireguard-tools 1.0.20250521-1ubuntu1, 2026-12-13
+raghav# pouch up --config ch12-hole-punching/raghav.conf --name pouch0 --on 192.168.1.10:51820 --stun 192.0.2.50:3478 --meet 192.0.2.50:3479
+ira# pouch up --config ch12-hole-punching/ira-every-second.conf --name pouch0 --who Ira --on 172.16.5.10:51820 --stun 192.0.2.50:3478 --meet 192.0.2.50:3479
+ira# ping -c 5 -i 0.5 10.9.0.2
+64 bytes from 10.9.0.2: icmp_seq=1 ttl=64 time=0.441 ms
+64 bytes from 10.9.0.2: icmp_seq=2 ttl=64 time=0.217 ms
+64 bytes from 10.9.0.2: icmp_seq=3 ttl=64 time=0.229 ms
+64 bytes from 10.9.0.2: icmp_seq=4 ttl=64 time=0.308 ms
+64 bytes from 10.9.0.2: icmp_seq=5 ttl=64 time=0.205 ms
+5 packets transmitted, 5 received, 0% packet loss, time 2020ms
+--- quiet for 60 s
+after 30 s: the provider's line for Ira: 119 s left
+after 60 s: the provider's line for Ira: 119 s left
+ira# ping -c 3 -i 0.5 10.9.0.2
+64 bytes from 10.9.0.2: icmp_seq=1 ttl=64 time=0.189 ms
+64 bytes from 10.9.0.2: icmp_seq=2 ttl=64 time=0.210 ms
+64 bytes from 10.9.0.2: icmp_seq=3 ttl=64 time=0.196 ms
+3 packets transmitted, 3 received, 0% packet loss, time 1010ms
+--- Ira's pouch, from the first ping on
+   3.806 s  Ira: knocked 15 times, 14 answered; heard 15 knocks from Raghav: the hole is open both ways
+   3.806 s  Ira: peer Raghav (2XfeuJDo...), AllowedIPs 10.9.0.2/32, endpoint 198.51.100.7:51820
+   3.806 s  Ira: peer Raghav: PersistentKeepalive 1 s: an empty letter after 1 s with no letter either way
+   3.806 s  Ira: sent letter 1 (try 1), 148 bytes, to 198.51.100.7:51820: pouch starts; clock 400000006b1de00d30000000
+   3.806 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 176 bytes on the wire, first byte 0x01: sender index 0xb8c33afd, 32 bytes of a fresh public key, then 76 sealed bytes and 32 of checks
+   3.806 s  Ira got: letter 2, 92 bytes, from 198.51.100.7:51820: new keys, send 1ab0ea20..., receive c1aab9ad..., index 0xb8c33afd; they become current
+   3.806 s  Ira: sent the 32-byte empty letter, counter 0: so the other side knows the keys work
+   3.806 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 0, then 16 sealed bytes
+   4.807 s  Ira: sent the 32-byte empty letter, counter 1: a persistent keepalive: no letter either way for 1 s
+   4.807 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 1, then 16 sealed bytes
+   5.013 s  Ira got: 128 bytes from 198.51.100.7:51820 under index 0xb8c33afd, counter 0: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+   5.519 s  Ira got: 128 bytes from 198.51.100.7:51820 under index 0xb8c33afd, counter 1: IPv4 10.9.0.2 to 10.9.0.1, 84 bytes, hops left 64, ICMP echo reply
+   8.042 s  Ira: sent the 32-byte empty letter, counter 7: a persistent keepalive: no letter either way for 1 s
+   8.042 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 7, then 16 sealed bytes
+   9.047 s  Ira: sent the 32-byte empty letter, counter 8: a persistent keepalive: no letter either way for 1 s
+   9.047 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 8, then 16 sealed bytes
+  10.048 s  Ira: sent the 32-byte empty letter, counter 9: a persistent keepalive: no letter either way for 1 s
+  10.048 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 9, then 16 sealed bytes
+  11.058 s  Ira: sent the 32-byte empty letter, counter 10: a persistent keepalive: no letter either way for 1 s
+  11.058 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 10, then 16 sealed bytes
+  12.063 s  Ira: sent the 32-byte empty letter, counter 11: a persistent keepalive: no letter either way for 1 s
+  12.063 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 11, then 16 sealed bytes
+  13.066 s  Ira: sent the 32-byte empty letter, counter 12: a persistent keepalive: no letter either way for 1 s
+  13.066 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 12, then 16 sealed bytes
+  14.074 s  Ira: sent the 32-byte empty letter, counter 13: a persistent keepalive: no letter either way for 1 s
+  14.074 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 13, then 16 sealed bytes
+  15.084 s  Ira: sent the 32-byte empty letter, counter 14: a persistent keepalive: no letter either way for 1 s
+  15.084 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 14, then 16 sealed bytes
+  16.092 s  Ira: sent the 32-byte empty letter, counter 15: a persistent keepalive: no letter either way for 1 s
+  16.092 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 15, then 16 sealed bytes
+  17.092 s  Ira: sent the 32-byte empty letter, counter 16: a persistent keepalive: no letter either way for 1 s
+  17.092 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 16, then 16 sealed bytes
+  18.093 s  Ira: sent the 32-byte empty letter, counter 17: a persistent keepalive: no letter either way for 1 s
+  18.093 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 17, then 16 sealed bytes
+  19.099 s  Ira: sent the 32-byte empty letter, counter 18: a persistent keepalive: no letter either way for 1 s
+  19.099 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 18, then 16 sealed bytes
+  20.103 s  Ira: sent the 32-byte empty letter, counter 19: a persistent keepalive: no letter either way for 1 s
+  20.103 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 19, then 16 sealed bytes
+  21.109 s  Ira: sent the 32-byte empty letter, counter 20: a persistent keepalive: no letter either way for 1 s
+  21.109 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 20, then 16 sealed bytes
+  22.114 s  Ira: sent the 32-byte empty letter, counter 21: a persistent keepalive: no letter either way for 1 s
+  22.114 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 21, then 16 sealed bytes
+  23.120 s  Ira: sent the 32-byte empty letter, counter 22: a persistent keepalive: no letter either way for 1 s
+  23.120 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 22, then 16 sealed bytes
+  24.131 s  Ira: sent the 32-byte empty letter, counter 23: a persistent keepalive: no letter either way for 1 s
+  24.132 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 23, then 16 sealed bytes
+  25.139 s  Ira: sent the 32-byte empty letter, counter 24: a persistent keepalive: no letter either way for 1 s
+  25.139 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 24, then 16 sealed bytes
+  26.144 s  Ira: sent the 32-byte empty letter, counter 25: a persistent keepalive: no letter either way for 1 s
+  26.144 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 25, then 16 sealed bytes
+  27.155 s  Ira: sent the 32-byte empty letter, counter 26: a persistent keepalive: no letter either way for 1 s
+  27.155 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 26, then 16 sealed bytes
+  28.157 s  Ira: sent the 32-byte empty letter, counter 27: a persistent keepalive: no letter either way for 1 s
+  28.157 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 27, then 16 sealed bytes
+  29.166 s  Ira: sent the 32-byte empty letter, counter 28: a persistent keepalive: no letter either way for 1 s
+  29.166 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 28, then 16 sealed bytes
+  30.178 s  Ira: sent the 32-byte empty letter, counter 29: a persistent keepalive: no letter either way for 1 s
+  30.178 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 29, then 16 sealed bytes
+  31.187 s  Ira: sent the 32-byte empty letter, counter 30: a persistent keepalive: no letter either way for 1 s
+  31.187 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 30, then 16 sealed bytes
+  32.189 s  Ira: sent the 32-byte empty letter, counter 31: a persistent keepalive: no letter either way for 1 s
+  32.189 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 31, then 16 sealed bytes
+  33.194 s  Ira: sent the 32-byte empty letter, counter 32: a persistent keepalive: no letter either way for 1 s
+  33.194 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 32, then 16 sealed bytes
+  34.202 s  Ira: sent the 32-byte empty letter, counter 33: a persistent keepalive: no letter either way for 1 s
+  34.202 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 33, then 16 sealed bytes
+  35.211 s  Ira: sent the 32-byte empty letter, counter 34: a persistent keepalive: no letter either way for 1 s
+  35.211 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 34, then 16 sealed bytes
+  36.216 s  Ira: sent the 32-byte empty letter, counter 35: a persistent keepalive: no letter either way for 1 s
+  36.216 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 35, then 16 sealed bytes
+  37.219 s  Ira: sent the 32-byte empty letter, counter 36: a persistent keepalive: no letter either way for 1 s
+  37.219 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 36, then 16 sealed bytes
+  38.224 s  Ira: sent the 32-byte empty letter, counter 37: a persistent keepalive: no letter either way for 1 s
+  38.224 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 37, then 16 sealed bytes
+  39.224 s  Ira: sent the 32-byte empty letter, counter 38: a persistent keepalive: no letter either way for 1 s
+  39.224 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 38, then 16 sealed bytes
+  40.231 s  Ira: sent the 32-byte empty letter, counter 39: a persistent keepalive: no letter either way for 1 s
+  40.231 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 39, then 16 sealed bytes
+  41.234 s  Ira: sent the 32-byte empty letter, counter 40: a persistent keepalive: no letter either way for 1 s
+  41.234 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 40, then 16 sealed bytes
+  42.246 s  Ira: sent the 32-byte empty letter, counter 41: a persistent keepalive: no letter either way for 1 s
+  42.246 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 41, then 16 sealed bytes
+  43.253 s  Ira: sent the 32-byte empty letter, counter 42: a persistent keepalive: no letter either way for 1 s
+  43.253 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 42, then 16 sealed bytes
+  44.257 s  Ira: sent the 32-byte empty letter, counter 43: a persistent keepalive: no letter either way for 1 s
+  44.257 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 43, then 16 sealed bytes
+  45.263 s  Ira: sent the 32-byte empty letter, counter 44: a persistent keepalive: no letter either way for 1 s
+  45.263 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 44, then 16 sealed bytes
+  46.267 s  Ira: sent the 32-byte empty letter, counter 45: a persistent keepalive: no letter either way for 1 s
+  46.267 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 45, then 16 sealed bytes
+  47.269 s  Ira: sent the 32-byte empty letter, counter 46: a persistent keepalive: no letter either way for 1 s
+  47.269 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 46, then 16 sealed bytes
+  48.272 s  Ira: sent the 32-byte empty letter, counter 47: a persistent keepalive: no letter either way for 1 s
+  48.272 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 47, then 16 sealed bytes
+  49.274 s  Ira: sent the 32-byte empty letter, counter 48: a persistent keepalive: no letter either way for 1 s
+  49.274 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 48, then 16 sealed bytes
+  50.285 s  Ira: sent the 32-byte empty letter, counter 49: a persistent keepalive: no letter either way for 1 s
+  50.285 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 49, then 16 sealed bytes
+  51.292 s  Ira: sent the 32-byte empty letter, counter 50: a persistent keepalive: no letter either way for 1 s
+  51.292 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 50, then 16 sealed bytes
+  52.293 s  Ira: sent the 32-byte empty letter, counter 51: a persistent keepalive: no letter either way for 1 s
+  52.293 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 51, then 16 sealed bytes
+  53.296 s  Ira: sent the 32-byte empty letter, counter 52: a persistent keepalive: no letter either way for 1 s
+  53.296 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 52, then 16 sealed bytes
+  54.304 s  Ira: sent the 32-byte empty letter, counter 53: a persistent keepalive: no letter either way for 1 s
+  54.304 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 53, then 16 sealed bytes
+  55.305 s  Ira: sent the 32-byte empty letter, counter 54: a persistent keepalive: no letter either way for 1 s
+  55.306 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 54, then 16 sealed bytes
+  56.310 s  Ira: sent the 32-byte empty letter, counter 55: a persistent keepalive: no letter either way for 1 s
+  56.310 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 55, then 16 sealed bytes
+  57.321 s  Ira: sent the 32-byte empty letter, counter 56: a persistent keepalive: no letter either way for 1 s
+  57.321 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 56, then 16 sealed bytes
+  58.321 s  Ira: sent the 32-byte empty letter, counter 57: a persistent keepalive: no letter either way for 1 s
+  58.321 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 57, then 16 sealed bytes
+  59.323 s  Ira: sent the 32-byte empty letter, counter 58: a persistent keepalive: no letter either way for 1 s
+  59.323 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 58, then 16 sealed bytes
+  60.323 s  Ira: sent the 32-byte empty letter, counter 59: a persistent keepalive: no letter either way for 1 s
+  60.323 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 59, then 16 sealed bytes
+  61.324 s  Ira: sent the 32-byte empty letter, counter 60: a persistent keepalive: no letter either way for 1 s
+  61.324 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 60, then 16 sealed bytes
+  62.326 s  Ira: sent the 32-byte empty letter, counter 61: a persistent keepalive: no letter either way for 1 s
+  62.326 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 61, then 16 sealed bytes
+  63.329 s  Ira: sent the 32-byte empty letter, counter 62: a persistent keepalive: no letter either way for 1 s
+  63.329 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 62, then 16 sealed bytes
+  64.336 s  Ira: sent the 32-byte empty letter, counter 63: a persistent keepalive: no letter either way for 1 s
+  64.336 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 63, then 16 sealed bytes
+  65.339 s  Ira: sent the 32-byte empty letter, counter 64: a persistent keepalive: no letter either way for 1 s
+  65.339 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 64, then 16 sealed bytes
+  66.344 s  Ira: sent the 32-byte empty letter, counter 65: a persistent keepalive: no letter either way for 1 s
+  66.344 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 65, then 16 sealed bytes
+  69.088 s  Ira: sent the 32-byte empty letter, counter 69: a persistent keepalive: no letter either way for 1 s
+  69.088 s  Ekta saw: 172.16.5.10:51820 to 198.51.100.7:51820, 60 bytes on the wire, first byte 0x04: receiver index 0x3367c675, counter 69, then 16 sealed bytes
+--- Raghav's pouch, its last lines
+  62.837 s  Raghav's box got: 32 bytes from 203.0.113.20:51820, counter 61: the empty letter
+  63.840 s  Raghav's box got: 32 bytes from 203.0.113.20:51820, counter 62: the empty letter
+  64.847 s  Raghav's box got: 32 bytes from 203.0.113.20:51820, counter 63: the empty letter
+  65.850 s  Raghav's box got: 32 bytes from 203.0.113.20:51820, counter 64: the empty letter
+  66.854 s  Raghav's box got: 32 bytes from 203.0.113.20:51820, counter 65: the empty letter
+  69.598 s  Raghav's box got: 32 bytes from 203.0.113.20:51820, counter 69: the empty letter
+The provider's gate turned away at its own door: 1 letters, 56 bytes

@@ -1,0 +1,10 @@
+# cargo run -q --release -- conf ch12-hole-punching/ira-keepalive.conf --strip
+# the Mac: macOS 27.2.1, Apple M4 Pro, rustc 1.100.1 (20ddd0171 2026-11-25), 2026-12-13
+[Interface]
+PrivateKey = (test key, hidden here)
+ListenPort = 51820
+
+[Peer]
+PublicKey = 2XfeuJDoB2vdBr4JY09+ZyjAyT/zEOd+bcJeyDznPiU=
+AllowedIPs = 10.9.0.2/32
+PersistentKeepalive = 25

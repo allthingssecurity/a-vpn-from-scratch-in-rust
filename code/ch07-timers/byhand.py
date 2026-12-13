@@ -80,7 +80,7 @@ for key, t in (("A", 0), ("B", 120000), ("C", 240000)):
 # §7.4 the limits on letters
 say("7.4", "Rekey-After-Messages 2^60 = %d" % 2 ** 60)
 say("7.4", "Reject-After-Messages 2^64 - 2^13 - 1 = %d" % (2 ** 64 - 2 ** 13 - 1))
-say("7.4", "at a million letters a second, 2^60 letters take %.0f years" % (2 ** 60 / 1e6 / 31557600))
+say("7.4", "at a million letters a second, 2^60 letters take %.0f years" % (2 ** 60 / 1e6 / 31536000))
 
 # §7.6 the stolen laptop (results/raw/ch07-thief-long.txt)
 say("7.6", "Ekta's log: 1153 letters before the rekey at 120.1 s + 841 after = %d" % (1153 + 841))
@@ -131,7 +131,7 @@ say("7.10", "0.034 s = %d ns with the low 24 bits cleared: %d (%#010x), 2 steps 
 # §7.11 the far clock
 ahead = 4102444800 - 1797120000
 say("7.11", "2100-01-01 is %d s after 2026-12-13 00:00:00, about %.1f years"
-    % (ahead, ahead / 31557600))
+    % (ahead, ahead / 31536000))
 say("7.11", "the log's %d s is %d s less: Raghav's clock was %d h %d min %d s past the book's start"
     % (2305293057, ahead - 2305293057, (ahead - 2305293057) // 3600, (ahead - 2305293057) % 3600 // 60,
        (ahead - 2305293057) % 60))
