@@ -1,6 +1,6 @@
 # A VPN from Scratch in Rust: the code
 
-This is the code for the book **A VPN from Scratch in Rust**. The book starts on a railway platform: Ira opens her
+This is the code for the book **[A VPN from Scratch in Rust](https://leanpub.com/vpnfromscratchinrust)**. The book starts on a railway platform: Ira opens her
 laptop on the station Wi-Fi, and everyone on the path can read what she sends home. On the way to a tunnel she can
 trust, the book builds `pouch`, a small VPN written from scratch that speaks the WireGuard protocol byte for byte: a
 packet inside a packet, a network card made of software (TUN), ChaCha20-Poly1305, BLAKE2s and HMAC, the Noise IKpsk2
